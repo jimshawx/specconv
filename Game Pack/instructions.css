@@ -1,0 +1,35 @@
+body {
+	font: 8pt/12pt verdana, arial, sans-serif;
+}
+
+td {
+	font: 8pt/12pt verdana, arial, sans-serif;
+}
+
+h1 {
+	font: bold 18pt/21pt verdana, arial, sans-serif;
+	margin-bottom : 10pt;
+}
+
+h2 {
+	font: bold 13pt/16pt verdana, arial, sans-serif;
+	margin-bottom : 8pt;
+}
+
+h3 {
+	font: bold 10pt/13pt verdana, arial, sans-serif;
+	margin-top: 6pt;
+	margin-bottom : 6pt;
+}
+
+li {
+	margin-bottom: 3pt;
+}
+a:link {
+	color: red;
+}
+
+a:visited {
+	color: #4e4e4e;
+}
+

@@ -1,0 +1,153 @@
+<html>
+<body>
+<pre>
+<h1>Build Log</h1>
+<h3>
+--------------------Configuration: z80toC - Win32 Debug--------------------
+</h3>
+<h3>Command Lines</h3>
+Creating temporary file "C:\DOCUME~1\shawj\LOCALS~1\Temp\RSP208.tmp" with contents
+[
+/nologo /MLd /W3 /Gm /GX /ZI /Od /D "WIN32" /D "_DEBUG" /D "_CONSOLE" /D "_MBCS" /FR"Debug/" /Fp"Debug/z80toC.pch" /YX /Fo"Debug/" /Fd"Debug/" /FD /GZ /c 
+"C:\source\play\edpegg\z80toC\quaz.c"
+]
+Creating command line "cl.exe @C:\DOCUME~1\shawj\LOCALS~1\Temp\RSP208.tmp" 
+<h3>Output Window</h3>
+Compiling...
+quaz.c
+c:\source\play\edpegg\z80toc\quaz.h(703) : error C2143: syntax error : missing '{' before '+'
+c:\source\play\edpegg\z80toc\quaz.h(703) : error C2059: syntax error : '+'
+c:\source\play\edpegg\z80toc\quaz.c(1170) : error C2059: syntax error : '}'
+c:\source\play\edpegg\z80toc\quaz.c(1237) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(1249) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(1272) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(1375) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(1376) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2094) : error C2065: 'loc_B153' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2094) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(2095) : error C2065: 'loc_B191' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2095) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(2096) : error C2065: 'loc_B1B5' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2096) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(2128) : error C2065: 'loc_B15F' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2129) : error C2065: 'loc_B164' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2130) : error C2065: 'loc_B1DA' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2131) : error C2065: 'loc_B1C2' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2132) : error C2065: 'loc_B19D' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2134) : error C2065: 'loc_B15E' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2135) : error C2065: 'loc_B163' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2136) : error C2065: 'loc_B19C' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2137) : error C2065: 'loc_B1C1' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2138) : error C2065: 'loc_B1D9' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(2494) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2723) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2724) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2729) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2754) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2756) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2827) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2835) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(2993) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(3146) : error C2065: 'loc_B4D2' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(3146) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(3151) : error C2065: 'loc_B4C0' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(3151) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(3298) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(3691) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(3917) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4042) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4101) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4309) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4799) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4801) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4863) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(4989) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5097) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5329) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(5612) : warning C4244: '=' : conversion from 'unsigned short ' to 'unsigned char ', possible loss of data
+c:\source\play\edpegg\z80toc\quaz.c(5719) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5720) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5751) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5762) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5763) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5794) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5805) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5806) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5837) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5849) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5933) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(5950) : warning C4244: '=' : conversion from 'unsigned short ' to 'unsigned char ', possible loss of data
+c:\source\play\edpegg\z80toc\quaz.c(6089) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(6215) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(6253) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7160) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7316) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7319) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7830) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7836) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7843) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7850) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(7886) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8147) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8160) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8367) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8384) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8480) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8484) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8754) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(8884) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9171) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9173) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9180) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(9375) : error C2106: '=' : left operand must be l-value
+c:\source\play\edpegg\z80toc\quaz.c(9547) : warning C4244: '=' : conversion from 'unsigned short ' to 'unsigned char ', possible loss of data
+c:\source\play\edpegg\z80toc\quaz.c(9652) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9701) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9705) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9709) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(9713) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(10037) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(10275) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(10312) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(10315) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(11270) : error C2059: syntax error : '}'
+c:\source\play\edpegg\z80toc\quaz.c(11579) : warning C4244: '=' : conversion from 'unsigned short ' to 'unsigned char ', possible loss of data
+c:\source\play\edpegg\z80toc\quaz.c(11622) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(11696) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(11714) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(11951) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12056) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12076) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12099) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12114) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12123) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12125) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12158) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12210) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12336) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12474) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12475) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12484) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12485) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12494) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12495) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12510) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12511) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12867) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(12875) : error C2065: '_loc_CFB7' : undeclared identifier
+c:\source\play\edpegg\z80toc\quaz.c(12875) : error C2064: term does not evaluate to a function
+c:\source\play\edpegg\z80toc\quaz.c(12992) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(13026) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(13127) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(13175) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(13342) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+c:\source\play\edpegg\z80toc\quaz.c(13530) : warning C4047: '=' : 'unsigned short ' differs in levels of indirection from 'unsigned char *'
+Error executing cl.exe.
+
+
+
+<h3>Results</h3>
+quaz.obj - 29 error(s), 98 warning(s)
+</pre>
+</body>
+</html>

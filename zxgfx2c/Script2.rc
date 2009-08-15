@@ -1,0 +1,129 @@
+//Microsoft Developer Studio generated resource script.
+//
+#include "resource.h"
+
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include "afxres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
+
+/////////////////////////////////////////////////////////////////////////////
+// English (Australia) resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENA)
+#ifdef _WIN32
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_AUS
+#pragma code_page(1252)
+#endif //_WIN32
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Dialog
+//
+
+IDD_GFXDIALOG DIALOGEX 0, 0, 379, 237
+STYLE WS_CHILD | WS_CLIPCHILDREN
+FONT 8, "MS Sans Serif"
+BEGIN
+    PUSHBUTTON      "&Generate",IDC_GENERATE,144,18,50,14
+    PUSHBUTTON      "&Save",IDC_SAVE,254,18,50,14
+    DEFPUSHBUTTON   "&Quit",IDC_QUIT,309,18,50,14
+    EDITTEXT        IDC_SOURCE,20,22,118,169,ES_MULTILINE | ES_AUTOVSCROLL | 
+                    ES_AUTOHSCROLL | WS_VSCROLL | WS_HSCROLL,
+                    WS_EX_ACCEPTFILES
+    EDITTEXT        IDC_HEIGHT_EDIT,140,73,39,14,ES_AUTOHSCROLL,WS_EX_RIGHT
+    CONTROL         "Spin1",IDC_HEIGHT,"msctls_updown32",UDS_SETBUDDYINT | 
+                    UDS_ALIGNLEFT | UDS_AUTOBUDDY | UDS_ARROWKEYS | 
+                    UDS_NOTHOUSANDS,150,65,29,14
+    EDITTEXT        IDC_WIDTH_EDIT,140,57,39,14,ES_AUTOHSCROLL,WS_EX_RIGHT
+    CONTROL         "Spin2",IDC_WIDTH,"msctls_updown32",UDS_SETBUDDYINT | 
+                    UDS_ALIGNLEFT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_HORZ | 
+                    UDS_NOTHOUSANDS,150,49,29,14
+    CONTROL         "",IDC_PICCY,"Static",SS_BITMAP | SS_REALSIZEIMAGE,195,
+                    58,16,14
+    CONTROL         "Sprite",IDC_SPRITE_FORMAT,"Button",BS_AUTORADIOBUTTON,
+                    145,137,34,10
+    CONTROL         "Screen",IDC_SCREEN_FORMAT,"Button",BS_AUTORADIOBUTTON,
+                    145,123,39,10
+    CONTROL         "Raw",IDC_RAW_FORMAT,"Button",BS_AUTORADIOBUTTON,145,165,
+                    31,10
+    CONTROL         "Char",IDC_CHAR_FORMAT,"Button",BS_AUTORADIOBUTTON,145,
+                    151,31,10
+    PUSHBUTTON      "&Load",IDC_LOAD,199,18,50,14
+    CONTROL         "Binary File",IDC_BINARY,"Button",BS_AUTOCHECKBOX | 
+                    WS_TABSTOP,25,204,48,10
+    EDITTEXT        IDC_OFFSET_EDIT,140,89,39,14,ES_AUTOHSCROLL | ES_NUMBER,
+                    WS_EX_RIGHT
+    CONTROL         "Spin2",IDC_OFFSET,"msctls_updown32",UDS_SETBUDDYINT | 
+                    UDS_ALIGNLEFT | UDS_AUTOBUDDY | UDS_ARROWKEYS | 
+                    UDS_NOTHOUSANDS,150,81,29,14
+    GROUPBOX        "Format",IDC_BOX,140,110,50,85,0,WS_EX_TRANSPARENT
+    CONTROL         "Attributes",IDC_ATTRIBUTES,"Button",BS_AUTOCHECKBOX | 
+                    WS_TABSTOP,144,179,45,10
+END
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// DESIGNINFO
+//
+
+#ifdef APSTUDIO_INVOKED
+GUIDELINES DESIGNINFO DISCARDABLE 
+BEGIN
+    IDD_GFXDIALOG, DIALOG
+    BEGIN
+        LEFTMARGIN, 7
+        RIGHTMARGIN, 372
+        TOPMARGIN, 7
+        BOTTOMMARGIN, 230
+    END
+END
+#endif    // APSTUDIO_INVOKED
+
+
+#ifdef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// TEXTINCLUDE
+//
+
+1 TEXTINCLUDE DISCARDABLE 
+BEGIN
+    "resource.h\0"
+END
+
+2 TEXTINCLUDE DISCARDABLE 
+BEGIN
+    "#include ""afxres.h""\r\n"
+    "\0"
+END
+
+3 TEXTINCLUDE DISCARDABLE 
+BEGIN
+    "\r\n"
+    "\0"
+END
+
+#endif    // APSTUDIO_INVOKED
+
+#endif    // English (Australia) resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+
+
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
+
