@@ -37,8 +37,9 @@ static AY_STATE ay_state;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+static void AY_null(void);
 static unsigned char curr_reg;
-static const void (*curr_fn)(void);
+static const void (*curr_fn)(void) = AY_null;
 
 //---------------------------------------------------------------------------------------
 //
@@ -191,6 +192,10 @@ void update_pitch(int channel)
 	ay_state.period[channel] = period;
 	if (ay_state.count[channel] <= 0)
 		ay_state.count[channel] = 1;
+}
+
+static void AY_null(void)
+{
 }
 
 //---------------------------------------------------------------------------------------
