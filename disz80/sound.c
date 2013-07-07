@@ -230,8 +230,8 @@ static void reset_clicks()
 {
 	click_buffer = clicks;
 	click_buffer2 = clicks2;
-	memset(click_buffer,  127, BUFFER_SIZE/2);
-	memset(click_buffer2, 127, BUFFER_SIZE/2);
+	memset(click_buffer,  128, BUFFER_SIZE/2);
+	memset(click_buffer2, 128, BUFFER_SIZE/2);
 }
 
 void add_click(unsigned char click)
@@ -276,4 +276,9 @@ void send_byte(int a)
 void toggle_sound(void)
 {
 	sound_on ^= 1;
+}
+
+int is_sound_on(void)
+{
+	return sound_on;
 }

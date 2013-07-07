@@ -1847,7 +1847,7 @@ void reset_tape(void)
 	curr_entry = curr_tape;
 }
 
-unsigned char get_next_bit(unsigned int elapsed)
+unsigned char get_next_bit(int elapsed)
 {
 	while (elapsed > 0)
 	{

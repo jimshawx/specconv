@@ -61,7 +61,7 @@ typedef struct
 	unsigned char iff1, iff2, im;
 	IXIY_PACK ix[2];
 	WORD_REGS exregs;
-	unsigned char secret;
+	unsigned short memptr;
 } REG_PACK;
 #pragma warning(pop)
 

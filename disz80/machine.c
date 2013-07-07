@@ -691,6 +691,14 @@ void toggle_fastscreen(void)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+int get_screen_mode(void)
+{
+	return fast_screen;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 static void load_ram(unsigned char *code)
 {
 	int x;
@@ -748,12 +756,22 @@ unsigned short emulate_start_game(START_REGS *start_regs)
 
 	sregs->r7 = start_regs->R7;
 
+	sregs->memptr = 0;
+
 	machine.cycle = 0;
 
 	machine.port_7FFD = start_regs->port_7ffd;
 	out(0x7ffd, machine.port_7FFD);
 
 return sregs->pc;
+}
+
+FILE *logfile=NULL;
+void logout(unsigned short addr, char *l)
+{
+	if (logfile == NULL)
+		logfile = fopen("inslog.txt", "w");
+	fprintf(logfile, "%u %s\n", (unsigned int)addr, l);
 }
 
 //---------------------------------------------------------------------------------------
@@ -772,6 +790,15 @@ unsigned short emulate_next(void)
 	cycles_used = 0;
 
 	pc_trace(sregs->pc);
+
+	/*{
+		int code, loc;
+		char instr[256];
+		DAsm(instr, sregs->pc, &code, &loc,0);
+		logout(sregs->pc, instr);
+	}*/
+
+
 	i = get_imm8();
 
 	do_stats(CS_NORMAL, i);
@@ -812,6 +839,7 @@ unsigned short emulate_next(void)
 		interrupt();
 		machine.interrupt_timer = machine.frame_length;
 	}
+	machine.last_was_ei = 0;
 
 	if (fast_screen == 2)
 	{
@@ -899,8 +927,6 @@ unsigned short emulate_next(void)
 			AY_update(machine.cycle);
 		}
 	}
-
-	machine.last_was_ei = 0;
 
 	machine.cycle += cycles_used;
 return sregs->pc;

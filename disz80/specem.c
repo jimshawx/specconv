@@ -1209,10 +1209,19 @@ LRESULT CALLBACK DialogProc(
 
 				case IDC_SOUND:
 					toggle_sound();
+					SendMessage(status_window, SB_SETTEXT, 1, (LPARAM)(is_sound_on()?"ON":"OFF"));
 					break;
 
 				case IDC_FASTSCREEN:
 					toggle_fastscreen();
+					{
+						switch (get_screen_mode())
+						{
+							case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0"); break;
+							case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1"); break;
+							case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2"); break;
+						}
+					}
 					break;
 
 			}
@@ -1308,30 +1317,30 @@ void update_display()
 						);
 	SendDlgItemMessage(reg_dialog, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)regs_text);
 
-	//memory window
-	mem = 0;
-	out = mem_text;
-	for (y = 0; y < 512; y++)
-	{
-		out += sprintf(out, "%04X ", mem);
-		for (x = 0; x < 128; x++)
-		{
-			out += sprintf(out, "%02X ", peek_fast(mem++));
-		}
-		if ((y%16)==0)
-		{
-			out += sprintf(out, "\x0d\x0a");
-			out += sprintf(out, "     ");
-			for (x = 0; x < 128; x++)
-				out += sprintf(out, "%02X ", (mem+x)&0x7f);
-			out += sprintf(out, "\x0d\x0a");
-			out += sprintf(out, "     ");
-			for (x = 0; x < 128; x++)
-				out += sprintf(out, "%02X ", (mem+x));
-		}
-		out += sprintf(out, "\x0d\x0a");
-	}
-	SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
+	////memory window
+	//mem = 0;
+	//out = mem_text;
+	//for (y = 0; y < 512; y++)
+	//{
+	//	out += sprintf(out, "%04X ", mem);
+	//	for (x = 0; x < 128; x++)
+	//	{
+	//		out += sprintf(out, "%02X ", peek_fast(mem++));
+	//	}
+	//	if ((y%16)==0)
+	//	{
+	//		out += sprintf(out, "\x0d\x0a");
+	//		out += sprintf(out, "     ");
+	//		for (x = 0; x < 128; x++)
+	//			out += sprintf(out, "%02X ", (mem+x)&0x7f);
+	//		out += sprintf(out, "\x0d\x0a");
+	//		out += sprintf(out, "     ");
+	//		for (x = 0; x < 128; x++)
+	//			out += sprintf(out, "%02X ", (mem+x));
+	//	}
+	//	out += sprintf(out, "\x0d\x0a");
+	//}
+	//SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//stack window (last 16 stack entries)
 	out = mem_text;

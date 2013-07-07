@@ -14,3 +14,4 @@ void kill_sound(void);
 void add_click(unsigned char click);
 void send_byte(int a);
 void toggle_sound(void);
+int is_sound_on(void);

@@ -579,11 +579,13 @@ static void retn(void)
 {
 	regs.iff1 = regs.iff2;
 	regs.pc = pop();
+	//regs.memptr = regs.pc;?
 }
 
 static void reti(void)
 {
 	regs.pc = pop();
+	regs.memptr = regs.pc;
 }
 
 static void im(unsigned char m)
@@ -681,11 +683,16 @@ static void cpi(void)
 	if (regs.w.bc)
 		regs.b.f |= FLAGS_PF;
 	regs.b.f |= c;
+
+	regs.memptr++;
 }
 
 static void ini(void)
 {
 	unsigned char c;
+
+	regs.memptr = regs.w.bc+1;
+
 	dec8(&regs.b.b);
 	c = in(regs.w.bc);
 
@@ -708,6 +715,7 @@ static void outi(void)
 	c = peek(regs.w.hl);
 	out(regs.w.bc, c);
 	dec8(&regs.b.b);
+	regs.memptr = regs.w.bc+1;
 	regs.w.hl++;
 	regs.b.f &= FLAGS_SF|FLAGS_ZF|FLAGS_XF|FLAGS_YF;
 	if (((int)c + regs.b.l)>0xff)//&0x100)
@@ -758,11 +766,14 @@ static void cpd(void)
 	if (regs.w.bc)
 		regs.b.f |= FLAGS_PF;
 	regs.b.f |= c;
+
+	regs.memptr--;
 }
 
 static void ind(void)
 {
 	unsigned char c;
+	regs.memptr = regs.w.bc-1;
 	dec8(&regs.b.b);
 	c = in(regs.w.bc);
 
@@ -785,6 +796,7 @@ static void outd(void)
 	c = peek(regs.w.hl);	
 	out(regs.w.bc, c);
 	dec8(&regs.b.b);
+	regs.memptr = regs.w.bc-1;
 	regs.w.hl--;
 	regs.b.f &= FLAGS_SF|FLAGS_ZF|FLAGS_XF|FLAGS_YF;
 	if (((int)c + regs.b.l)>0xff)//&0x100)
@@ -837,9 +849,12 @@ static void add16(unsigned short *d, unsigned short r)
 	v = (unsigned int)*d+r;
 	if (v&0x10000)
 		regs.b.f |= FLAGS_CF;
+	
+	if (((*d & 0xfff) + (r & 0xfff)) & 0x1000)
+		regs.b.f |= FLAGS_HF;
 
 	*d = (unsigned short)v;
-	regs.b.f |= (*d>>8)&(FLAGS_XF|FLAGS_YF|FLAGS_HF);
+	regs.b.f |= (*d>>8)&(FLAGS_XF|FLAGS_YF);
 }
 
 //SZ***V0C
@@ -852,7 +867,9 @@ static void adc16(unsigned short *a, unsigned short *b)
 	c = (unsigned char)!!(regs.b.f&FLAGS_CF);
 	v = (int)*a + *b + c;
 
-	regs.b.f = (unsigned char)((v>>8)&(FLAGS_XF|FLAGS_YF|FLAGS_SF|FLAGS_HF));
+	regs.b.f = (unsigned char)((v>>8)&(FLAGS_XF|FLAGS_YF|FLAGS_SF));
+	if (((*a & 0xfff) + (*b & 0xfff) + c) & 0x1000)
+		regs.b.f |= FLAGS_HF;
 
 //	if (~(*a^*b)&(*a^v)&0x8000)
 //	if( (c^regs.b.a^0x80) & (c^b) & 0x80 )
@@ -879,8 +896,10 @@ static void sbc16(unsigned short *a, unsigned short *b)
 	c = (unsigned char)!!(regs.b.f&FLAGS_CF);
 	v = (int)*a - *b - c;
 
-	regs.b.f = (unsigned char)((v>>8)&(FLAGS_XF|FLAGS_YF|FLAGS_SF|FLAGS_HF));
+	regs.b.f = (unsigned char)((v>>8)&(FLAGS_XF|FLAGS_YF|FLAGS_SF));
 	regs.b.f |= FLAGS_NF;
+	if (((*a & 0xfff) - (*b & 0xfff) - c) & 0x1000)
+		regs.b.f |= FLAGS_HF;
 
 //	if ((*a^*b)&(*a^v)&0x8000)
 //	if( (c^regs.b.a) & (regs.b.a^b) & 0x80 )
@@ -946,11 +965,13 @@ static void ld_bci16(void)
 {
 	cycles_used += 10;
 	regs.w.bc = get_imm16();
+	//regs.memptr = regs.w.bc+1;
 }
 
 static void ld_bca(void)
 {
 	cycles_used += 7;
+	regs.memptr = ((regs.w.bc+1)&0xff)|(((unsigned short)regs.b.a)<<8);
 	poke(regs.w.bc, regs.b.a);
 }
 
@@ -1010,13 +1031,14 @@ static void exafaf(void)
 static void add_hlbc(void)
 {
 	cycles_used += 11;
-	regs.secret = regs.b.h;
+	regs.memptr = regs.w.hl+1;
 	add16(&regs.w.hl, regs.w.bc);
 }
 
 static void ld_abc(void)
 {
 	cycles_used += 7;
+	regs.memptr = regs.w.bc+1;
 	regs.b.a = peek(regs.w.bc);
 }
 
@@ -1067,6 +1089,7 @@ static void djnz(void)
 	{
 		cycles_used += 13;
 		regs.pc += (signed char)get_imm8();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -1079,11 +1102,13 @@ static void ld_dei16(void)
 {
 	cycles_used += 10;
 	regs.w.de = get_imm16();
+	//regs.memptr = regs.w.de+1;
 }
 
 static void ld_dea(void)
 {
 	cycles_used += 7;
+	regs.memptr = ((regs.w.de+1)&0xff)|(((unsigned short)regs.b.a)<<8);
 	poke(regs.w.de, regs.b.a);
 }
 
@@ -1135,19 +1160,20 @@ static void jr(void)
 {
 	cycles_used += 12;
 	regs.pc += (signed char)get_imm8();
-	regs.secret = (unsigned char)(regs.pc>>8);
+	regs.memptr = regs.pc;
 }
 
 static void add_hlde(void)
 {
 	cycles_used += 11;
-	regs.secret = regs.b.h;
+	regs.memptr = regs.w.hl+1;
 	add16(&regs.w.hl, regs.w.de);
 }
 
 static void ld_ade(void)
 {
 	cycles_used += 7;
+	regs.memptr = regs.w.de+1;
 	regs.b.a = peek(regs.w.de);
 }
 
@@ -1201,6 +1227,7 @@ static void jr_nz(void)
 	{
 		cycles_used += 12;
 		regs.pc += (signed char)get_imm8();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -1213,12 +1240,15 @@ static void ld_hli16(void)
 {
 	cycles_used += 10;
 	regs.w.hl = get_imm16();
+	//regs.memptr = regs.w.hl;
 }
 
 static void ld_i16hl(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 16;
-	pokew(get_imm16(), regs.w.hl);
+	regs.memptr = ea+1;
+	pokew(ea, regs.w.hl);
 }
 
 static void inc_hl(void)
@@ -1245,95 +1275,56 @@ static void ld_hi8(void)
 	regs.b.h = get_imm8();
 }
 
-//SZ5*3P-*  H from internal correction, C for cascade BCD
 static void daa(void)
 {
+	unsigned char c = regs.b.f & FLAGS_CF;
+	unsigned char h = !!(regs.b.f & FLAGS_HF);
+	unsigned char lo = regs.b.a&0xf;
+	unsigned char hi = regs.b.a>>4;
 
-#if (0)
-
-	unsigned char i;
-	unsigned char c;
-	unsigned char a;
+	unsigned char d=0;
 
 	cycles_used += 4;
 
-	if (regs.b.a > 0x9F || (regs.b.f & FLAGS_CF))
+	regs.b.f &= ~(FLAGS_XF|FLAGS_YF|FLAGS_SF|FLAGS_ZF|FLAGS_CF|FLAGS_HF);
+
+	if (c)
 	{
-		i = 0x60; c = FLAGS_CF;
+		d = 0x60;
+		if (h || lo>9) d |= 0x06;
+
+		regs.b.f |= FLAGS_CF;
 	}
 	else
 	{
-		i = 0; c = 0;
+		if (hi <= 9 && !h && lo <= 9) d = 0x00;
+		else if (hi <= 9 &&  h && lo <= 9) d = 0x06;
+		else if (hi <= 8 &&  1 && lo >  9) d = 0x06;
+		else if (hi >  9 && !h && lo <= 9) d = 0x60;
+		else if (hi >= 9 &&  1 && lo >  9) d = 0x66;
+		else if (hi >  9 &&  h && lo <= 9) d = 0x66;
+
+		if (hi >= 9 && lo > 9) regs.b.f |= FLAGS_CF;
+		else if (hi > 9 && lo <= 9) regs.b.f |= FLAGS_CF;
 	}
-
-	if ((regs.b.a & 0xf) > 0x9 || (regs.b.f & FLAGS_HF))
-		i |= 0x6;
-
-	a = regs.b.a;
 
 	if (regs.b.f & FLAGS_NF)
-		sub(i);
+	{
+		regs.b.a -= d;
+		if (h && lo <= 5) regs.b.f |= FLAGS_HF;
+	}
 	else
-		add(i);
-
-	regs.b.f &= ~(FLAGS_CF|FLAGS_HF);
-	regs.b.f |= (a ^ regs.b.a)&FLAGS_HF;
-	regs.b.f |= c;
-
-#elif (1)
-	
-	cycles_used += 4;
-	if (regs.b.f&FLAGS_NF)	// previous instruction was SUB
 	{
-		if (regs.b.f&FLAGS_HF) 		regs.b.a -= 0x06;
-		if (regs.b.f&FLAGS_CF) 		regs.b.a -= 0x60;
+		regs.b.a += d;
+		if (lo > 9) regs.b.f |= FLAGS_HF;
 	}
-	else		// previous instruction was ADD
-	{
-		if ((regs.b.a&0x0F)>0x09)	regs.b.f |= FLAGS_HF;
-		if (regs.b.f&FLAGS_HF) 		regs.b.a += 0x06;
-		if (regs.b.a>0x99) 			regs.b.f |= FLAGS_CF;
-		if (regs.b.f&FLAGS_CF)		regs.b.a += 0x60;
-	}
-
-	regs.b.f &= FLAGS_CF|FLAGS_NF;
-	regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
 	if (!regs.b.a)
 		regs.b.f |= FLAGS_ZF;
 
+	regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
+
 	regs.b.f &= ~FLAGS_PF;
 	regs.b.f |= parity[regs.b.a];
-	
-#else
-
-	unsigned char i;
-	unsigned char c;
-
-	cycles_used += 4;
-
-	i = 0;
-	c = regs.b.f & FLAGS_CF;
-	if ((regs.b.f & FLAGS_HF) || ((regs.b.a & 0x0f) > 9))
-			i |= 0x6;
-	if ((regs.b.f & FLAGS_CF) || regs.b.a > 0x9f)
-			i |= 0x60;
-
-	if (regs.b.a > 0x8F && (regs.b.a &0x0f) > 9)
-			i |= 0x60;
-
-	if (regs.b.a > 0x99)
-		c = FLAGS_CF;
-
-	if (regs.b.f & FLAGS_NF)
-		sub(i);
-	else
-		add(i);
-
-	regs.b.f &= ~FLAGS_CF;
-	regs.b.f |= c;
-
-#endif
-
 }
 
 static void jr_z(void)
@@ -1342,6 +1333,7 @@ static void jr_z(void)
 	{
 		cycles_used += 12;
 		regs.pc += (signed char)get_imm8();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -1353,14 +1345,16 @@ static void jr_z(void)
 static void add_hlhl(void)
 {
 	cycles_used += 11;
-	regs.secret = regs.b.h;
+	regs.memptr = regs.w.hl+1;
 	add16(&regs.w.hl, regs.w.hl);
 }
 
 static void ld_hlci16(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 16;
-	regs.w.hl = peekw(get_imm16());
+	regs.memptr = ea+1;
+	regs.w.hl = peekw(ea);
 }
 
 static void dec_hl(void)
@@ -1402,6 +1396,7 @@ static void jr_nc(void)
 	{
 		cycles_used += 12;
 		regs.pc += (signed char)get_imm8();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -1414,12 +1409,15 @@ static void ld_spi16(void)
 {
 	cycles_used += 10;
 	regs.sp = get_imm16();
+	//regs.memptr = regs.sp+1;
 }
 
 static void ld_i16a(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 13;
-	poke(get_imm16(), regs.b.a);
+	regs.memptr = ((ea+1)&0xff)|(((unsigned short)regs.b.a)<<8);
+	poke(ea, regs.b.a);
 }
 
 static void inc_sp(void)
@@ -1459,6 +1457,7 @@ static void jr_c(void)
 	{
 		cycles_used += 12;
 		regs.pc += (signed char)get_imm8();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -1470,14 +1469,16 @@ static void jr_c(void)
 static void add_hlsp(void)
 {
 	cycles_used += 11;
-	regs.secret = regs.b.h;
+	regs.memptr = regs.w.hl+1;
 	add16(&regs.w.hl, regs.sp);
 }
 
 static void ld_ai16(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 13;
-	regs.b.a = peek(get_imm16());
+	regs.memptr = ea+1;
+	regs.b.a = peek(ea);
 }
 
 static void dec_sp(void)
@@ -2168,6 +2169,7 @@ static void retnz(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2188,12 +2190,14 @@ static void jp_nzi16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc+=2;
+	regs.memptr = regs.pc;
 }
 
 static void jp_i16(void)
 {
 	cycles_used += 10;
 	regs.pc = get_imm16();
+	regs.memptr = regs.pc;
 }
 
 static void call_nzi16(void)
@@ -2211,6 +2215,7 @@ static void call_nzi16(void)
 		cycles_used += 10;
 		regs.pc += 2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void push_bc(void)
@@ -2230,6 +2235,7 @@ static void rst_00h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0;
+	regs.memptr = regs.pc;
 } 
 
 static void retz(void)
@@ -2238,6 +2244,7 @@ static void retz(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2249,6 +2256,7 @@ static void ret(void)
 {
 	cycles_used += 10;
 	regs.pc = pop();
+	regs.memptr = regs.pc;
 }
 
 static void jp_zi16(void)
@@ -2258,6 +2266,7 @@ static void jp_zi16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 
@@ -2268,6 +2277,7 @@ static void pfx_cb(void)
 	unsigned char v;
 	signed char o;
 	unsigned char mask;
+	unsigned char b = 0;
 
 	incr();
 
@@ -2286,7 +2296,11 @@ static void pfx_cb(void)
 
 	if (ix_iy == R_CBIX)
 	{
-		r = peeka(regs.ix[R_IX].i + o);
+		unsigned short ea = regs.ix[R_IX].i + o;
+		r = peeka(ea);
+
+		regs.memptr = ea;
+
 		//undocumented
 		switch (i&7)
 		{
@@ -2302,7 +2316,11 @@ static void pfx_cb(void)
 	}
 	else if (ix_iy == R_CBIY)
 	{
-		r = peeka(regs.ix[R_IY].i + o);
+		unsigned short ea = regs.ix[R_IY].i + o;
+		r = peeka(ea);
+
+		regs.memptr = ea;
+
 		//undocumented
 		switch (i&7)
 		{
@@ -2326,7 +2344,7 @@ static void pfx_cb(void)
 			case 3: r = &regs.b.e; break;
 			case 4: r = &regs.b.h; break;
 			case 5: r = &regs.b.l; break;
-			case 6:	r = peeka(regs.w.hl);break;
+			case 6:	r = peeka(regs.w.hl);b=1;break;
 			case 7: r = &regs.b.a; break;
 		}
 		r2 = NULL;
@@ -2382,13 +2400,13 @@ static void pfx_cb(void)
 				//bit n,(IY+d) get XF and YF from high byte of IY+d
 				regs.b.f |= ((regs.ix[R_IY].i + o)>>8)&(FLAGS_XF|FLAGS_YF);
 			}
-			else if ((i&7)==6)
+			else if (b)//(i&7)==6)
 			{
-				regs.b.f |= regs.secret&(FLAGS_XF|FLAGS_YF);
+				regs.b.f |= (regs.memptr>>8)&(FLAGS_XF|FLAGS_YF);
 			}
 			else
 			{
-				regs.b.f |= v&(FLAGS_XF|FLAGS_YF);
+				regs.b.f |= *r&(FLAGS_XF|FLAGS_YF);
 			}
 			break;
 
@@ -2441,6 +2459,7 @@ static void call_zi16(void)
 		cycles_used += 10;
 		regs.pc += 2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void call_i16(void)
@@ -2450,6 +2469,7 @@ static void call_i16(void)
 	t = get_imm16();
 	push(regs.pc);
 	regs.pc = t;
+	regs.memptr = regs.pc;
 }
 
 static void adc_i8(void)
@@ -2463,6 +2483,7 @@ static void rst_08h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 8;
+	regs.memptr = regs.pc;
 } 
 
 static void retnc(void)
@@ -2471,6 +2492,7 @@ static void retnc(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2491,12 +2513,15 @@ static void jp_nci16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 static void outai8(void)
 {
+	unsigned short ep = (unsigned short)get_imm8();
 	cycles_used += 11;
-	out((unsigned short)get_imm8(), regs.b.a);
+	regs.memptr = ((ep+1)&0xff) + (((unsigned short)regs.b.a)<<8);
+	out(ep, regs.b.a);
 }
 
 static void call_nci16(void)
@@ -2514,6 +2539,7 @@ static void call_nci16(void)
 		cycles_used += 10;
 		regs.pc += 2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void push_de(void)
@@ -2533,6 +2559,7 @@ static void rst_10h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x10;
+	regs.memptr = regs.pc;
 } 
 
 static void retc(void)
@@ -2541,6 +2568,7 @@ static void retc(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2574,12 +2602,15 @@ static void jp_ci16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 static void inai8(void)
 {
+	unsigned short ep = ((unsigned short)regs.b.a<<8)|get_imm8();
 	cycles_used += 11;
-	regs.b.a = in(((unsigned short)regs.b.a<<8)|get_imm8());
+	regs.memptr = ep+1;
+	regs.b.a = in(ep);
 
 	regs.b.f &= FLAGS_CF;
 	regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
@@ -2601,6 +2632,7 @@ static void call_ci16(void)
 		cycles_used += 10;
 		regs.pc += 2;
 	}
+	regs.memptr = regs.pc;
 }
 
 //0xDD
@@ -2616,6 +2648,7 @@ static void rst_18h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x18;
+	regs.memptr = regs.pc;
 } 
 
 static void retpo(void)
@@ -2624,6 +2657,7 @@ static void retpo(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2644,6 +2678,7 @@ static void jp_poi16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 static void exhlsp(void)
@@ -2653,6 +2688,7 @@ static void exhlsp(void)
 	hl = regs.w.hl;
 	regs.w.hl = peekw(regs.sp);
 	pokew(regs.sp, hl);
+	regs.memptr = regs.w.hl;
 }
 
 static void call_poi16(void)
@@ -2670,6 +2706,7 @@ static void call_poi16(void)
 		cycles_used += 10;
 		regs.pc+=2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void push_hl(void)
@@ -2689,6 +2726,7 @@ static void rst_20h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x20;
+	regs.memptr = regs.pc;
 } 
 
 static void retpe(void)
@@ -2697,6 +2735,7 @@ static void retpe(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -2717,6 +2756,7 @@ static void jp_pei16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc+=2;
+	regs.memptr = regs.pc;
 }
 
 static void exdehl(void)
@@ -2743,6 +2783,7 @@ static void call_pei16(void)
 		cycles_used += 10;
 		regs.pc += 2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void pfx_ed(void)
@@ -2779,6 +2820,8 @@ static void pfx_ed(void)
 				cycles_used += 12;
 				*r = in(regs.w.bc);
 
+				regs.memptr = regs.w.bc+1;
+
 				regs.b.f &= FLAGS_CF;
 				regs.b.f |= *r&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
 				regs.b.f |= parity[*r];
@@ -2801,6 +2844,7 @@ static void pfx_ed(void)
 				}
 				cycles_used += 12;
 				out(regs.w.bc, *r);
+				regs.memptr = regs.w.bc+1;
 				}
 				break;
 			case 2: //sbc hl,RR
@@ -2816,6 +2860,7 @@ static void pfx_ed(void)
 					case 7:	rr = &regs.sp; break;
 				}
 				cycles_used += 15;
+				regs.memptr = regs.w.hl+1;
 				if (((i-2)>>3)&1)
 					adc16(&regs.w.hl, rr);
 				else
@@ -2823,7 +2868,9 @@ static void pfx_ed(void)
 				break;
 
 			case 3: //ld RR,(i16) or ld (i16),RR
-				
+				{
+				unsigned short ea = get_imm16();
+				regs.memptr = ea+1;
 				switch (i>>3)
 				{
 					case 0:
@@ -2849,11 +2896,12 @@ static void pfx_ed(void)
 				}
 				if (((i-3)>>3)&1)
 				{
-					*rr = peekw(get_imm16());
+					*rr = peekw(ea);
 				}
 				else
 				{
-					pokew(get_imm16(), *rr);
+					pokew(ea, *rr);
+				}
 				}
 				break;
 
@@ -2958,8 +3006,11 @@ static void pfx_ed(void)
 						regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
 						if (!regs.b.a)
 							regs.b.f |= FLAGS_ZF;
-						if (regs.iff2)
-							regs.b.f |= FLAGS_PF;
+						//if (regs.iff2)
+						//	regs.b.f |= FLAGS_PF;
+						regs.b.f |= parity[regs.b.a];
+
+						regs.memptr = regs.w.hl+1;
 						}
 						break;
 					case 5:
@@ -2980,8 +3031,11 @@ static void pfx_ed(void)
 						regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
 						if (!regs.b.a)
 							regs.b.f |= FLAGS_ZF;
-						if (regs.iff2)
-							regs.b.f |= FLAGS_PF;
+						//if (regs.iff2)
+						//	regs.b.f |= FLAGS_PF;
+						regs.b.f |= parity[regs.b.a];
+
+						regs.memptr = regs.w.hl+1;
 						}
 						break;
 					default:
@@ -3005,13 +3059,13 @@ static void pfx_ed(void)
 			case 170: cycles_used += 16; ind(); break;
 			case 171: cycles_used += 16; outd();break;
 
-			case 176: cycles_used += 16; ldi(); if (regs.w.bc) { cycles_used+=5; regs.pc -= 2;} break;
-			case 177: cycles_used += 16; cpi(); if ((regs.b.f&(FLAGS_ZF|FLAGS_PF))==FLAGS_PF) { cycles_used+=5; regs.pc -= 2;} break;
+			case 176: cycles_used += 16; if (regs.w.bc!=1) regs.memptr = regs.pc+1-2; ldi(); if (regs.w.bc) { cycles_used+=5; regs.pc -= 2;} break;
+			case 177: cycles_used += 16; if (regs.w.bc!=1) regs.memptr = regs.pc-2; cpi(); if ((regs.b.f&(FLAGS_ZF|FLAGS_PF))==FLAGS_PF) { cycles_used+=5; regs.pc -= 2;} break;
 			case 178: cycles_used += 16; ini(); if (regs.b.b) { cycles_used+=5; regs.pc -= 2;} break;
 			case 179: cycles_used += 16; outi();if (regs.b.b) { cycles_used+=5; regs.pc -= 2;} break;
 				    
-			case 184: cycles_used += 16; ldd(); if (regs.w.bc) { incr(); cycles_used+=5; regs.pc -= 2;} break;
-			case 185: cycles_used += 16; cpd(); if ((regs.b.f&(FLAGS_ZF|FLAGS_PF))==FLAGS_PF) { cycles_used+=5; regs.pc -= 2;} break;
+			case 184: cycles_used += 16; if (regs.w.bc!=1) regs.memptr = regs.pc+1-2; ldd(); if (regs.w.bc) { cycles_used+=5; regs.pc -= 2;} break;
+			case 185: cycles_used += 16; if (regs.w.bc!=1) regs.memptr = regs.pc+1-1; cpd(); if ((regs.b.f&(FLAGS_ZF|FLAGS_PF))==FLAGS_PF) { cycles_used+=5; regs.pc -= 2;} break;
 			case 186: cycles_used += 16; ind(); if (regs.b.b) { cycles_used+=5; regs.pc -= 2;} break;
 			case 187: cycles_used += 16; outd();if (regs.b.b) { cycles_used+=5; regs.pc -= 2;} break;
 
@@ -3033,6 +3087,7 @@ static void rst_28h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x28;
+	regs.memptr = regs.pc;
 } 
 
 static void retp(void)
@@ -3041,6 +3096,7 @@ static void retp(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -3061,6 +3117,7 @@ static void jp_pi16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 static void di(void)
@@ -3084,6 +3141,7 @@ static void call_pi16(void)
 		cycles_used += 10;
 		regs.pc+=2;
 	}
+	regs.memptr = regs.pc;
 }
 
 static void push_af(void)
@@ -3103,6 +3161,7 @@ static void rst_30h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x30;
+	regs.memptr = regs.pc;
 } 
 
 static void retm(void)
@@ -3111,6 +3170,7 @@ static void retm(void)
 	{
 		cycles_used += 11;
 		regs.pc = pop();
+		regs.memptr = regs.pc;
 	}
 	else
 	{
@@ -3131,6 +3191,7 @@ static void jp_mi16(void)
 		regs.pc = get_imm16();
 	else
 		regs.pc += 2;
+	regs.memptr = regs.pc;
 }
 
 static void ei(void)
@@ -3155,6 +3216,7 @@ static void call_mi16(void)
 		cycles_used += 10;
 		regs.pc+=2;
 	}
+	regs.memptr = regs.pc;
 }
 
 //0xFD
@@ -3170,6 +3232,7 @@ static void rst_38h(void)
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 0x38;
+	regs.memptr = regs.pc;
 } 
 
 //---------------------------------------------------------------------------------------
@@ -3180,6 +3243,7 @@ typedef signed char offset_type;
 static void add_ixbc(void)
 {
 	cycles_used += 15;
+	regs.memptr = regs.ix[ix_iy].i+1;
 	add16(&regs.ix[ix_iy].i, regs.w.bc);
 }
 
@@ -3197,8 +3261,10 @@ static void ld_ixi16(void)
 
 static void ld_i16ix(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 20;
-	pokew(get_imm16(), regs.ix[ix_iy].i);
+	regs.memptr = ea+1;
+	pokew(ea, regs.ix[ix_iy].i);
 }
 
 static void inc_ix(void)
@@ -3233,8 +3299,10 @@ static void add_ixix(void)
 
 static void ld_ixci16(void)
 {
+	unsigned short ea = get_imm16();
 	cycles_used += 20;
-	regs.ix[ix_iy].i = peekw(get_imm16());
+	regs.memptr = ea+1;
+	regs.ix[ix_iy].i = peekw(ea);
 }
 
 static void dec_ix(void)
@@ -3304,7 +3372,7 @@ static void ld_bix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.b = peek(ea);
-	regs.secret = (unsigned char)(ea>>8);
+	regs.memptr = (unsigned char)(ea>>8);
 }
 
 static void ld_cixh(void)
@@ -3324,7 +3392,7 @@ static void ld_cix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.c = peek(ea);
-	regs.secret = (unsigned char)(ea>>8);
+	regs.memptr = (unsigned char)(ea>>8);
 }
 
 static void ld_dixh(void)
@@ -3344,7 +3412,7 @@ static void ld_dix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.d = peek(ea);
-	regs.secret = (unsigned char)(ea>>8);
+	regs.memptr = (unsigned char)(ea>>8);
 }
 
 static void ld_eixh(void)
@@ -3364,7 +3432,7 @@ static void ld_eix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.e = peek(ea);
-	regs.secret = (unsigned char)(ea>>8);
+	regs.memptr = (unsigned char)(ea>>8);
 }
 
 static void ld_ixhb(void)
@@ -3403,7 +3471,7 @@ static void ld_hix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.h = peek(ea);
-	regs.secret = (unsigned char)(ea>>8);
+	regs.memptr = (unsigned char)(ea>>8);
 }
 static void ld_ixha(void)
 {
@@ -3447,7 +3515,7 @@ static void ld_lix(void)
 	cycles_used += 19;
 	ea = regs.ix[ix_iy].i+ (offset_type)get_imm8();
 	regs.b.l = peek(ea);
-	regs.secret = (unsigned char)(ea>> 8);
+	regs.memptr = (unsigned char)(ea>> 8);
 }
 static void ld_ixla(void)
 {
@@ -3647,6 +3715,7 @@ static void ex_ixsp(void)
 	cycles_used += 23;
 	hl = regs.ix[ix_iy].i;
 	regs.ix[ix_iy].i = peekw(regs.sp);
+	regs.memptr = regs.ix[ix_iy].i;
 	pokew(regs.sp, hl);
 }
 
@@ -3743,9 +3812,9 @@ static void pfx_fd(void)
 //---------------------------------------------------------------------------------------
 void interrupt(void)
 {
-	incr();
 	if (!regs.iff1)
 		return;
+	incr();
 	switch (regs.im)
 	{
 		case 0:
@@ -3760,6 +3829,7 @@ void interrupt(void)
 			regs.pc = peekw(((unsigned short)regs.i<<8)|0xff);
 			break;
 	}
+	regs.memptr = regs.pc;
 }
 
 //---------------------------------------------------------------------------------------
