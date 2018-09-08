@@ -131,3 +131,4 @@ void show_tape_info(void);
 
 unsigned char get_next_bit(unsigned int cycles);
 
+//#define TAPE_ON

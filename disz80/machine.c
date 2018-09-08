@@ -391,6 +391,12 @@ unsigned char in(unsigned short p)
 	if ((p&0x0001)==0)
 	{
 		d=191;
+#ifdef TAPE_ON
+		if (!machine.ear) 
+			d |= 1<<6;
+		else
+			d &= ~(1<<6);
+#else
 		if (machine.tape_playing)
 		{
 			retrieve_tape_bits(tape_cycles);
@@ -400,6 +406,7 @@ unsigned char in(unsigned short p)
 				d &= ~(1<<6);
 		}
 		tape_cycles = 0;
+#endif
 
 		if (!(p&0x8000))
 			d &= speckeys[7];
@@ -819,16 +826,19 @@ unsigned short emulate_next(void)
 		machine.ear_timer += machine.ear_cycle;//*machine.rate_multiplier;
 	}
 
+#ifdef TAPE_ON
+	retrieve_tape_bits(cycles_used);
+#else
 	//update the tape counter
 	if (machine.tape_playing)
 	{
 		tape_cycles += cycles_used;
-		//retrieve_tape_bits(cycles_used);
 	}
 	else
 	{
 		tape_cycles = 0;
 	}
+#endif
 
 	//3.5MHz = 70000 cycles per 1/50th (ish)
 	machine.interrupt_timer -= cycles_used;

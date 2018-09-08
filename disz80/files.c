@@ -1849,12 +1849,12 @@ void reset_tape(void)
 
 unsigned char get_next_bit(int elapsed)
 {
-	while (elapsed > 0)
+	//while (elapsed > 0)
 	{
 		if (elapsed < (unsigned int)tape.countdown)
 		{
 			tape.countdown -= elapsed;
-			break;
+			//break;
 		}
 		else
 		{

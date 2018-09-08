@@ -23,6 +23,7 @@
 #include "sound.h"
 #include "ay8912.h"
 #include "stats.h"
+#include "daos.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -1555,8 +1556,8 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 	stats_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_STATS, dis_window, (DLGPROC)StatsDialogProc);
 	pctrace_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_PCTRACE, dis_window, (DLGPROC)TraceDialogProc);
 
-	old_richedit_drop_proc = (WNDPROC)GetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWL_WNDPROC);
-	SetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWL_WNDPROC, (LONG_PTR)RichEditDialogProc);
+	old_richedit_drop_proc = (WNDPROC)GetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWLP_WNDPROC);
+	SetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWLP_WNDPROC, (LONG_PTR)RichEditDialogProc);
 
 	{
 	int parts[5];
@@ -1616,6 +1617,7 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
 
+	db_init();
 	init_sound();
 	AY_init();
 	init_tape();
@@ -1660,6 +1662,7 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 	emulate_stop();
 	AY_shutdown();
 	kill_sound();
+	db_shutdown();
 
 	DeleteObject(background);
 	FreeLibrary(rich_lib);
