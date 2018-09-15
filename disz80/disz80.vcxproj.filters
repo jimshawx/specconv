@@ -45,9 +45,6 @@
     <ClCompile Include="zxgfx2c.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="daos.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ay8912.h">

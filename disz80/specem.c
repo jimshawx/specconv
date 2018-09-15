@@ -1477,7 +1477,7 @@ return working_directory;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-int APIENTRY WinMain(HINSTANCE hInstance,
+int WINAPI WinMain(HINSTANCE hInstance,
                      HINSTANCE hPrevInstance,
                      LPSTR     lpCmdLine,
                      int       nCmdShow)
@@ -1617,7 +1617,7 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
 
-	db_init();
+	//db_init();
 	init_sound();
 	AY_init();
 	init_tape();
@@ -1662,7 +1662,7 @@ int APIENTRY WinMain(HINSTANCE hInstance,
 	emulate_stop();
 	AY_shutdown();
 	kill_sound();
-	db_shutdown();
+	//db_shutdown();
 
 	DeleteObject(background);
 	FreeLibrary(rich_lib);

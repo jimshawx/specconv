@@ -156,8 +156,8 @@
     <LibraryPath>C:\Program Files\PostgreSQL\9.2\lib;E:\Jim\Program Files\Microsoft DirectX SDK (March 2009)\lib\x64;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug64|x64'">
-    <IncludePath>C:\Program Files\PostgreSQL\9.2\include;E:\Jim\Program Files\Microsoft DirectX SDK (March 2009)\Include;$(IncludePath)</IncludePath>
-    <LibraryPath>C:\Program Files\PostgreSQL\9.2\lib;E:\Jim\Program Files\Microsoft DirectX SDK (March 2009)\lib\x64;$(LibraryPath)</LibraryPath>
+    <IncludePath>C:\Program Files\PostgreSQL\10\include;$(IncludePath)</IncludePath>
+    <LibraryPath>C:\Program Files\PostgreSQL\10\lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>C:\Program Files\PostgreSQL\9.2\include;E:\Jim\Program Files\Microsoft DirectX SDK (March 2009)\Include;$(IncludePath)</IncludePath>
@@ -337,7 +337,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>ws2_32.lib;libpq.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>ws2_32.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
@@ -607,7 +607,6 @@
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release64|x64'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="daos.c" />
     <ClCompile Include="dasm.c">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug64|Win32'">Disabled</Optimization>
