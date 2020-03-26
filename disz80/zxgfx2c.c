@@ -105,7 +105,11 @@ void dirty_screen(unsigned int first_line, unsigned short address, unsigned char
 
 		if (address >= 0 && address < 6144)
 		{
-			if (fast_screen == 2)
+			if (fast_screen == 3)
+			{
+
+			}
+			else if (fast_screen == 2)
 			{
 				//changed an 8 pixel block
 				unsigned short coff;
@@ -169,6 +173,10 @@ void dirty_screen(unsigned int first_line, unsigned short address, unsigned char
 		}
 		else if (address >= 6144 && address < 6912)
 		{
+			if (fast_screen == 3)
+			{
+				//off
+			}
 			if (fast_screen == 2)
 			{
 				//changed an 8x8 pixel block

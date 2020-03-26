@@ -1218,9 +1218,10 @@ LRESULT CALLBACK DialogProc(
 					{
 						switch (get_screen_mode())
 						{
-							case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0"); break;
-							case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1"); break;
-							case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2"); break;
+							case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0 (scanline)"); break;
+							case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1 (frame)"); break;
+							case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2 (repaint)"); break;
+							case 3: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 3 (off)"); break;
 						}
 					}
 					break;
@@ -1633,11 +1634,16 @@ int WINAPI WinMain(HINSTANCE hInstance,
 	{
 		if (emulating==EMU_RUN || emulating == EMU_STEP)
 		{
-			emulate_next();
-			if (check_breakpoints())
+			int granularity = 10000;
+			while (granularity--)
 			{
-				emulating = EMU_STOP;
-				update_display();
+				emulate_next();
+				if (check_breakpoints())
+				{
+					emulating = EMU_STOP;
+					update_display();
+					break;
+				}
 			}
 			if (!PeekMessage(&msg, NULL, 0,0, PM_NOREMOVE))
 				continue;

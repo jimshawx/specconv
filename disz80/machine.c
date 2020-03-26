@@ -691,7 +691,7 @@ void machine_page_rom()
 void toggle_fastscreen(void)
 {
 	fast_screen++;
-	if (fast_screen > 2)
+	if (fast_screen > 3)
 		fast_screen = 0;
 }
 
@@ -851,7 +851,13 @@ unsigned short emulate_next(void)
 	}
 	machine.last_was_ei = 0;
 
-	if (fast_screen == 2)
+	if (fast_screen == 3)
+	{
+		machine.frame_timer -= cycles_used;
+		if (machine.frame_timer < 0)
+			machine.frame_timer += machine.line_length;
+	}
+	else if (fast_screen == 2)
 	{
 		machine.frame_timer -= cycles_used;
 		if (machine.frame_timer < 0)

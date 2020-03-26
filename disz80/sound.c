@@ -123,6 +123,7 @@ void init_sound(void)
 
 	err = IDirectSoundBuffer8_Lock(dsnd_output8, 0,0, &buffer0, &length0, NULL, NULL, DSBLOCK_ENTIREBUFFER);
 	assert(!err);
+
 	memset(buffer0, 127, length0);
 	err = IDirectSoundBuffer8_Unlock(dsnd_output8, buffer0, length0, NULL, 0);
 	assert(!err);
@@ -185,16 +186,17 @@ static unsigned int __stdcall dsnd_update_thread(void *lpParameter)
 	VOID *buffer0, *buffer1;
 	DWORD length0, length1;
 	HRESULT err;
-
 	lpParameter;
 
 	for (;;)
 	{
 		//wait for an event...
 		flagged = WaitForMultipleObjects(3, events, FALSE, INFINITE);
-
 		if (flagged == WAIT_OBJECT_0)
 			break;
+
+		buffer0 = buffer1 = NULL;
+		length0 = length1 = 0;
 
 		if (flagged == WAIT_OBJECT_0+1)
 			err = IDirectSoundBuffer8_Lock(dsnd_output8, BUFFER_SIZE/2, BUFFER_SIZE/2, &buffer0, &length0, &buffer1, &length1, 0);
@@ -206,9 +208,7 @@ static unsigned int __stdcall dsnd_update_thread(void *lpParameter)
 		assert(!length1);
 		assert(buffer0);
 		assert(length0 == BUFFER_SIZE/2);
-
 		convert_clicks(buffer0, length0);
-
 		err = IDirectSoundBuffer8_Unlock(dsnd_output8, buffer0, length0, buffer1, length1);
 		assert(!err);
 
@@ -239,11 +239,16 @@ void add_click(unsigned char click)
 	if (!sound_on)
 		return;
 
-	if (click_buffer >= clicks+BUFFER_SIZE/2)
-		WaitForSingleObject(events[3], INFINITE);
+	if (click_buffer >= clicks + BUFFER_SIZE / 2)
+	{
+		HRESULT err = WaitForSingleObject(events[3], INFINITE);
+		assert(!err);
 
-	//assert(click_buffer < clicks+BUFFER_SIZE/2);
-	//assert(click_buffer >= clicks);
+		click_buffer = clicks;
+	}
+
+	assert(click_buffer < clicks + BUFFER_SIZE / 2);
+	assert(click_buffer >= clicks);
 
 	if (click)
 		*click_buffer++ = 159;//0xff;
@@ -290,56 +295,58 @@ int is_sound_on(void)
  
 void write_little_endian(unsigned int word, int num_bytes, FILE *wav_file)
 {
-    unsigned buf;
-    while(num_bytes>0)
-    {   buf = word & 0xff;
-        fwrite(&buf, 1,1, wav_file);
-        num_bytes--;
-    word >>= 8;
-    }
+	unsigned buf;
+	while(num_bytes>0)
+	{
+		buf = word & 0xff;
+		fwrite(&buf, 1,1, wav_file);
+		num_bytes--;
+		word >>= 8;
+	}
 }
 
 void write_wav(char * filename, unsigned long num_samples, short int * data, int s_rate)
 {
-    FILE* wav_file;
-    unsigned int sample_rate;
-    unsigned int num_channels;
-    unsigned int bytes_per_sample;
-    unsigned int byte_rate;
-    unsigned long i;    /* counter for samples */
+	FILE* wav_file;
+	unsigned int sample_rate;
+	unsigned int num_channels;
+	unsigned int bytes_per_sample;
+	unsigned int byte_rate;
+	unsigned long i;	/* counter for samples */
  
-    num_channels = 1;   /* monoaural */
-    bytes_per_sample = 2;
+	num_channels = 1;   /* monoaural */
+	bytes_per_sample = 2;
  
-    if (s_rate<=0) sample_rate = 44100;
-    else sample_rate = (unsigned int) s_rate;
+	if (s_rate<=0) sample_rate = 44100;
+	else sample_rate = (unsigned int) s_rate;
  
-    byte_rate = sample_rate*num_channels*bytes_per_sample;
+	byte_rate = sample_rate*num_channels*bytes_per_sample;
  
-    wav_file = fopen(filename, "w");
-    assert(wav_file);   /* make sure it opened */
+	wav_file = fopen(filename, "w");
+	assert(wav_file);   /* make sure it opened */
  
-    /* write RIFF header */
-    fwrite("RIFF", 1, 4, wav_file);
-    write_little_endian(36 + bytes_per_sample* num_samples*num_channels, 4, wav_file);
-    fwrite("WAVE", 1, 4, wav_file);
+	/* write RIFF header */
+	fwrite("RIFF", 1, 4, wav_file);
+	write_little_endian(36 + bytes_per_sample* num_samples*num_channels, 4, wav_file);
+	fwrite("WAVE", 1, 4, wav_file);
  
-    /* write fmt  subchunk */
-    fwrite("fmt ", 1, 4, wav_file);
-    write_little_endian(16, 4, wav_file);   /* SubChunk1Size is 16 */
-    write_little_endian(1, 2, wav_file);    /* PCM is format 1 */
-    write_little_endian(num_channels, 2, wav_file);
-    write_little_endian(sample_rate, 4, wav_file);
-    write_little_endian(byte_rate, 4, wav_file);
-    write_little_endian(num_channels*bytes_per_sample, 2, wav_file);  /* block align */
-    write_little_endian(8*bytes_per_sample, 2, wav_file);  /* bits/sample */
+	/* write fmt  subchunk */
+	fwrite("fmt ", 1, 4, wav_file);
+	write_little_endian(16, 4, wav_file);   /* SubChunk1Size is 16 */
+	write_little_endian(1, 2, wav_file);	/* PCM is format 1 */
+	write_little_endian(num_channels, 2, wav_file);
+	write_little_endian(sample_rate, 4, wav_file);
+	write_little_endian(byte_rate, 4, wav_file);
+	write_little_endian(num_channels*bytes_per_sample, 2, wav_file);  /* block align */
+	write_little_endian(8*bytes_per_sample, 2, wav_file);  /* bits/sample */
  
-    /* write data subchunk */
-    fwrite("data", 1, 4, wav_file);
-    write_little_endian(bytes_per_sample* num_samples*num_channels, 4, wav_file);
-    for (i=0; i< num_samples; i++)
-    {   write_little_endian((unsigned int)(data[i]),bytes_per_sample, wav_file);
-    }
+	/* write data subchunk */
+	fwrite("data", 1, 4, wav_file);
+	write_little_endian(bytes_per_sample* num_samples*num_channels, 4, wav_file);
+	for (i=0; i< num_samples; i++)
+	{
+		write_little_endian((unsigned int)(data[i]),bytes_per_sample, wav_file);
+	}
  
-    fclose(wav_file);
+	fclose(wav_file);
 }
