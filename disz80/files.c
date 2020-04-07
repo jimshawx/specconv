@@ -824,7 +824,7 @@ void load_tap(char *fname)
 		block->block_number = curr_block_no++;
 		block_len = sizeof(STANDARD_DATA)+data_len-sizeof(unsigned char);
 		block->data_len = block_len;
-		block->data_ptr = malloc(block_len);
+		block->data_ptr = malloc(block_len+2);
 		block->flags = 1;
 		sd = (STANDARD_DATA *)block->data_ptr;
 		memcpy(sd->data, curr_ptr-2, data_len+2);
@@ -837,6 +837,8 @@ void load_tap(char *fname)
 	} while (curr_ptr - tap_file < length);
 
 	curr_entry = curr_tape;
+
+	assert(_CrtCheckMemory());
 
 return;	
 }
