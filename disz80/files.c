@@ -358,7 +358,7 @@ int tzx_block_size(void *data, int block_id)
 //--------------------------------------------------------------------------------------
 void show_tape_info()
 {
-	char tinfo[128000];
+	char *tinfo=malloc(128000);
 	char *tptr=tinfo;
 
 	TAPE_ENTRY *view_entry;
@@ -376,35 +376,35 @@ void show_tape_info()
 		switch (view_entry->type)
 		{
 			case 0x10:
-				tptr += sprintf(tptr, "%3d %02X Standard Speed Data Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Standard Speed Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x11:
-				tptr += sprintf(tptr, "%3d %02X Turbo Loading Data Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Turbo Loading Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x12:
-				tptr += sprintf(tptr, "%3d %02X Pure Tone Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Pure Tone Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x13:
-				tptr += sprintf(tptr, "%3d %02X Sequence of Pulses\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Sequence of Pulses\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x14:
-				tptr += sprintf(tptr, "%3d %02X Pure Data Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Pure Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x15:
-				tptr += sprintf(tptr, "%3d %02X Direct Recording Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X Direct Recording Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x16:
-				tptr += sprintf(tptr, "%3d %02X C64 Data Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X C64 Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x17:
-				tptr += sprintf(tptr, "%3d %02X C64 Turbo Data Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf(tptr, "%3d %02X %04X C64 Turbo Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x20:
@@ -711,7 +711,7 @@ void show_tape_info()
 	}
 
 	MessageBox(dis_window, tinfo, "Tape Info", MB_OK);
-
+	free(tinfo);
 }
 
 //--------------------------------------------------------------------------------------
@@ -861,13 +861,6 @@ void next_tape_block(void)
 
 	while (curr_entry)
 	{
-		if (!curr_entry)
-		{
-			tape.state = TS_STOPPED;
-			machine_play_tape(0);
-			return;
-		}
-
 		switch (curr_entry->type)
 		{
 			case 0x10:  //Standard Speed Data Block
@@ -1025,7 +1018,7 @@ void next_tape_block(void)
 			case 0x21:  //Group Start
 				break;
 
-			case 0x22:  //Group End 
+			case 0x22:  //Group End
 				break;
 
 			case 0x23:  //Jump To Block 
@@ -1216,6 +1209,9 @@ void next_tape_block(void)
 		}
 		curr_entry = curr_entry->next;
 	}
+
+	tape.state = TS_STOPPED;
+	machine_play_tape(0);
 }
 
 //--------------------------------------------------------------------------------------
@@ -1594,6 +1590,8 @@ void loadopts(char *fname)
 			load_sp(fname);
 		if (!_stricmp(p, ".zx"))
 			load_sp(fname);
+
+		assert(_CrtCheckMemory());
 	}
 }
 
@@ -1925,7 +1923,7 @@ unsigned char get_next_bit(int elapsed)
 									tape.bit_limit = 1<<(8 - tape.used_bits); // if so, set up the last bits used
 								else
 									tape.bit_limit = 1; // else use full 8 bits
-		                    
+
 								tape.bit_counter = 0x80;
 								tape.pulses_done = 2;
 								if (*tape.byte_ptr & 0x80)
@@ -1954,7 +1952,7 @@ unsigned char get_next_bit(int elapsed)
 						else
 							tape.countdown = tape.zero;
 					}
-        			break;
+					break;
 
 				case TS_TONE:
 					tape.bit ^= 1;
