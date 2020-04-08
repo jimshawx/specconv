@@ -3,3 +3,4 @@
 /.vs
 /x64/Debug64
 *.vcxproj.user
+/disz80/parity.txt
