@@ -1759,10 +1759,10 @@ void reset_locals()
 	local = 0;
 }
 
-void GetC(char *c, char *d)
-{
-	c;d;
-}
+//void GetC(char *c, char *d)
+//{
+//	c;d;
+//}
 
 void newline(int offset, ASM_ENTRY *entry)
 {

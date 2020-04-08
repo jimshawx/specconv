@@ -22,6 +22,11 @@ static unsigned int __stdcall dsnd_update_thread(void *lpParameter);
 static void convert_clicks(void *address, int length);
 static void reset_clicks(void);
 
+static void init_clicks();
+static void kill_clicks();
+static void lock_clickbuffer();
+static void unlock_clickbuffer();
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -53,6 +58,8 @@ void init_sound(void)
 	DWORD length0;
 
 	HWND hwnd = dis_window;
+
+	init_clicks();
 
 	err = DirectSoundCreate8(NULL, &dsnd8, NULL);
 	assert(!err);
@@ -130,8 +137,6 @@ void init_sound(void)
 
 	err = IDirectSoundBuffer8_Play(dsnd_output8, 0, 0, DSBPLAY_LOOPING);
 	assert(!err);
-
-	reset_clicks();
 }
 
 //---------------------------------------------------------------------------------------
@@ -169,6 +174,8 @@ void kill_sound(void)
 	CloseHandle(events[2]);
 	CloseHandle(events[1]);
 	CloseHandle(events[0]);
+
+	kill_clicks();
 }
 
 //---------------------------------------------------------------------------------------
@@ -226,12 +233,44 @@ static unsigned char *click_buffer;
 static unsigned char clicks2[BUFFER_SIZE/2];
 static unsigned char *click_buffer2;
 
+static HANDLE clickbuffersem;
+
+static void init_clicks()
+{
+	clickbuffersem = CreateSemaphore(NULL, 1, 1, NULL);
+	assert(clickbuffersem);
+	reset_clicks();
+}
+
+static void kill_clicks()
+{
+	CloseHandle(clickbuffersem);
+}
+
+static void lock_clickbuffer()
+{
+	DWORD err = WaitForSingleObject(clickbuffersem, INFINITE);
+	assert(err == WAIT_OBJECT_0);
+}
+
+static void unlock_clickbuffer()
+{
+	ReleaseSemaphore(clickbuffersem, 1, 0);
+}
+
 static void reset_clicks()
 {
+	lock_clickbuffer();
+
 	click_buffer = clicks;
 	click_buffer2 = clicks2;
 	memset(click_buffer,  128, BUFFER_SIZE/2);
 	memset(click_buffer2, 128, BUFFER_SIZE/2);
+
+	assert(click_buffer == clicks);
+	assert(click_buffer2 == clicks2);
+
+	unlock_clickbuffer();
 }
 
 void add_click(unsigned char click)
@@ -244,7 +283,12 @@ void add_click(unsigned char click)
 		HRESULT err = WaitForSingleObject(events[3], INFINITE);
 		assert(!err);
 
+		lock_clickbuffer();
 		click_buffer = clicks;
+	}
+	else
+	{
+		lock_clickbuffer();
 	}
 
 	assert(click_buffer < clicks + BUFFER_SIZE / 2);
@@ -254,6 +298,8 @@ void add_click(unsigned char click)
 		*click_buffer++ = 159;//0xff;
 	else
 		*click_buffer++ = 128;//127;
+
+	unlock_clickbuffer();
 }
 
 static void convert_clicks(void *address, int length)
@@ -273,9 +319,13 @@ static void convert_clicks(void *address, int length)
 
 void send_byte(int a)
 {
+	lock_clickbuffer();
+
 	if (click_buffer2 >= clicks2+BUFFER_SIZE/2)
 		click_buffer2 = clicks2;
 	*click_buffer2++ = (unsigned char)a;
+
+	unlock_clickbuffer();
 }
 
 void toggle_sound(void)
