@@ -130,10 +130,10 @@ void init_machine(int machine_id)
 
 	static const char * const rom_names[4]=
 	{
-		"roms\\48.rom",
-		"roms\\128.rom",
-		"roms\\plus2.rom",
-		"roms\\plus3.rom",
+		"..\\resources\\roms\\48.rom",
+		"..\\resources\\roms\\128.rom",
+		"..\\resources\\roms\\plus2.rom",
+		"..\\resources\\roms\\plus3.rom",
 	};
 
 	folder = get_working_folder();

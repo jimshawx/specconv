@@ -1,0 +1,5 @@
+/disz80/Debug
+/disz80/x64/Debug64
+/.vs
+/x64/Debug64
+*.vcxproj.user
