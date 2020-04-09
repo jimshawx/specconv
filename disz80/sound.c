@@ -237,25 +237,29 @@ static HANDLE clickbuffersem;
 
 static void init_clicks()
 {
-	clickbuffersem = CreateSemaphore(NULL, 1, 1, NULL);
-	assert(clickbuffersem);
+	//clickbuffersem = CreateSemaphore(NULL, 1, 1, NULL);
+	//assert(clickbuffersem);
 	reset_clicks();
 }
 
 static void kill_clicks()
 {
-	CloseHandle(clickbuffersem);
+	//CloseHandle(clickbuffersem);
 }
 
+static volatile int spin = 0;
 static void lock_clickbuffer()
 {
-	DWORD err = WaitForSingleObject(clickbuffersem, INFINITE);
-	assert(err == WAIT_OBJECT_0);
+	//DWORD err = WaitForSingleObject(clickbuffersem, INFINITE);
+	//assert(err == WAIT_OBJECT_0);
+	while(!InterlockedCompareExchange(&spin, 1, 0))
+		YieldProcessor();
 }
 
 static void unlock_clickbuffer()
 {
-	ReleaseSemaphore(clickbuffersem, 1, 0);
+	//ReleaseSemaphore(clickbuffersem, 1, 0);
+	spin = 0;
 }
 
 static void reset_clicks()
@@ -319,10 +323,16 @@ static void convert_clicks(void *address, int length)
 
 void send_byte(int a)
 {
+	if (!sound_on)
+		return;
+
 	lock_clickbuffer();
 
-	if (click_buffer2 >= clicks2+BUFFER_SIZE/2)
+	if (click_buffer2 >= clicks2 + BUFFER_SIZE / 2)
+	{
 		click_buffer2 = clicks2;
+		//assert(0);
+	}
 	*click_buffer2++ = (unsigned char)a;
 
 	unlock_clickbuffer();
