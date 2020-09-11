@@ -62,10 +62,10 @@ void init_sound(void)
 	init_clicks();
 
 	err = DirectSoundCreate8(NULL, &dsnd8, NULL);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSound8_SetCooperativeLevel(dsnd8, hwnd, DSSCL_EXCLUSIVE);
-	assert(!err);
+	assert(err == S_OK);
 
 	bdesc.dwSize = sizeof(DSBUFFERDESC);
 	bdesc.dwFlags = DSBCAPS_PRIMARYBUFFER;
@@ -82,13 +82,13 @@ void init_sound(void)
 	wavefmt.nAvgBytesPerSec = wavefmt.nBlockAlign * wavefmt.nSamplesPerSec;
 	wavefmt.cbSize = sizeof(WAVEFORMATEX);
 	err = IDirectSound8_CreateSoundBuffer(dsnd8, &bdesc, &dsnd_primary, NULL);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer_SetFormat(dsnd_primary, &wavefmt);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer_Play(dsnd_primary, 0, 0, DSBPLAY_LOOPING);
-	assert(!err);
+	assert(err == S_OK);
 
 	wavefmt.nChannels = 1;
 	wavefmt.wBitsPerSample = 8;
@@ -98,13 +98,13 @@ void init_sound(void)
 	bdesc.dwBufferBytes = BUFFER_SIZE;
 	bdesc.lpwfxFormat = &wavefmt;
 	err = IDirectSound8_CreateSoundBuffer(dsnd8, &bdesc, &dsnd_output, NULL);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer_QueryInterface(dsnd_output, &IID_IDirectSoundBuffer8, &dsnd_output8);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer8_QueryInterface(dsnd_output8, &IID_IDirectSoundNotify8, &dsnd_notify8);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer_Release(dsnd_output);
 	//err=1 (ref count);
@@ -123,20 +123,20 @@ void init_sound(void)
 	notify[1].dwOffset = BUFFER_SIZE/2;
 	notify[1].hEventNotify=events[2];
 	err = IDirectSoundNotify_SetNotificationPositions(dsnd_notify8, 2, notify);
-	assert(!err);
+	assert(err == S_OK);
 
 	dsnd_thread = _beginthreadex(NULL, 0, dsnd_update_thread, NULL, 0, &thread_id);
 	assert(dsnd_thread);
 
 	err = IDirectSoundBuffer8_Lock(dsnd_output8, 0,0, &buffer0, &length0, NULL, NULL, DSBLOCK_ENTIREBUFFER);
-	assert(!err);
+	assert(err == S_OK);
 
 	memset(buffer0, 127, length0);
 	err = IDirectSoundBuffer8_Unlock(dsnd_output8, buffer0, length0, NULL, 0);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer8_Play(dsnd_output8, 0, 0, DSBPLAY_LOOPING);
-	assert(!err);
+	assert(err == S_OK);
 }
 
 //---------------------------------------------------------------------------------------
@@ -147,10 +147,10 @@ void kill_sound(void)
 	HRESULT err;
 
 	err = IDirectSoundBuffer8_Stop(dsnd_output8);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer_Stop(dsnd_primary);
-	assert(!err);
+	assert(err == S_OK);
 
 	//tell update thread to die
 	SetEvent(events[0]);
@@ -159,16 +159,16 @@ void kill_sound(void)
 	SetEvent(events[3]);
 
 	err = IDirectSoundNotify_Release(dsnd_notify8);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSoundBuffer8_Release(dsnd_output8);
 	//err=0 (ref count);
 
 	err = IDirectSoundBuffer_Release(dsnd_primary);
-	assert(!err);
+	assert(err == S_OK);
 
 	err = IDirectSound8_Release(dsnd8);
-	assert(!err);
+	assert(err == S_OK);
 
 	CloseHandle(events[3]);
 	CloseHandle(events[2]);
@@ -209,7 +209,7 @@ static unsigned int __stdcall dsnd_update_thread(void *lpParameter)
 			err = IDirectSoundBuffer8_Lock(dsnd_output8, BUFFER_SIZE/2, BUFFER_SIZE/2, &buffer0, &length0, &buffer1, &length1, 0);
 		else
 			err = IDirectSoundBuffer8_Lock(dsnd_output8, 0, BUFFER_SIZE/2, &buffer0, &length0, &buffer1, &length1, 0);
-		assert(!err);
+		assert(err == S_OK);
 
 		assert(!buffer1);
 		assert(!length1);
@@ -217,7 +217,7 @@ static unsigned int __stdcall dsnd_update_thread(void *lpParameter)
 		assert(length0 == BUFFER_SIZE/2);
 		convert_clicks(buffer0, length0);
 		err = IDirectSoundBuffer8_Unlock(dsnd_output8, buffer0, length0, buffer1, length1);
-		assert(!err);
+		assert(err == S_OK);
 
 		SetEvent(events[3]);
 	}
@@ -247,7 +247,7 @@ static void kill_clicks()
 	//CloseHandle(clickbuffersem);
 }
 
-static volatile int spin = 0;
+static volatile LONG spin = 0;
 static void lock_clickbuffer()
 {
 	//DWORD err = WaitForSingleObject(clickbuffersem, INFINITE);
@@ -285,7 +285,7 @@ void add_click(unsigned char click)
 	if (click_buffer >= clicks + BUFFER_SIZE / 2)
 	{
 		HRESULT err = WaitForSingleObject(events[3], INFINITE);
-		assert(!err);
+		assert(err == S_OK);
 
 		lock_clickbuffer();
 		click_buffer = clicks;
@@ -330,7 +330,9 @@ void send_byte(int a)
 
 	if (click_buffer2 >= clicks2 + BUFFER_SIZE / 2)
 	{
-		click_buffer2 = clicks2;
+		unlock_clickbuffer();
+		return;
+		//click_buffer2 = clicks2;
 		//assert(0);
 	}
 	*click_buffer2++ = (unsigned char)a;

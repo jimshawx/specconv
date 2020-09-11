@@ -126,7 +126,7 @@ void start_tape(void);
 void ff_tape(void);
 void rew_tape(void);
 void reset_tape(void);
-void reset_tape_state(void);
+void free_tape(void);
 void show_tape_info(void);
 
 unsigned char get_next_bit(unsigned int cycles);

@@ -73,6 +73,7 @@ unsigned short emulate_start_game(START_REGS *start_regs);
 unsigned short emulate_next(void);
 void emulate_init(void);
 void emulate_stop(void);
+void kill_machine(void);
 void init_machine(int machine_id);
 void reset_machine(void);
 unsigned char peek_fast(unsigned short a);

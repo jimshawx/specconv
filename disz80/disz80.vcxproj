@@ -331,6 +331,7 @@
       <WarningLevel>Level4</WarningLevel>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <DisableSpecificWarnings>4201</DisableSpecificWarnings>
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -781,6 +782,7 @@
   <ItemGroup>
     <ClInclude Include="ay8912.h" />
     <ClInclude Include="daos.h" />
+    <ClInclude Include="dbgmem.h" />
     <ClInclude Include="emu.h" />
     <ClInclude Include="files.h" />
     <ClInclude Include="ins.h" />

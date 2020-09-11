@@ -14,6 +14,7 @@
 #include "sound.h"
 #include "ay8912.h"
 #include "stats.h"
+#include "dbgmem.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -24,7 +25,7 @@ unsigned char retrieve_tape_bits(int cycles_used);
 //
 //---------------------------------------------------------------------------------------
 int fast_screen = 0;
-MACHINE machine;
+MACHINE machine = { 0 };
 //extern REG_PACK regs;
 extern unsigned int cycles_used;
 extern unsigned int tape_cycles;
@@ -33,7 +34,7 @@ static unsigned char borders[312];
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-static void kill_machine(void)
+void kill_machine(void)
 {
 	int x;
 

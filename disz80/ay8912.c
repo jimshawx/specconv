@@ -7,6 +7,7 @@
 
 #include "sound.h"
 #include "ay8912.h"
+#include "dbgmem.h"
 
 static void AY_reg0(void);
 static void AY_reg1(void);

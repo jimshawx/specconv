@@ -24,6 +24,7 @@
 #include "ay8912.h"
 #include "stats.h"
 #include "daos.h"
+#include "dbgmem.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -1421,7 +1422,7 @@ void update_display()
 	};
 	int screen_out[65536];
 	HDC hdc;
-	int x;
+
 	for (x = 0; x < 65536; x++)
 	{
 		screen_out[x] = cols[coverage[x]&7];
@@ -1494,9 +1495,11 @@ int WINAPI WinMain(HINSTANCE hInstance,
 	lpCmdLine;
 	hPrevInstance;
 
+	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+
 	CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	InitCommonControls();
-    rich_lib = LoadLibrary("RICHED32.DLL");
+	rich_lib = LoadLibrary("RICHED32.DLL");
 
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 
@@ -1668,11 +1671,13 @@ int WINAPI WinMain(HINSTANCE hInstance,
 	emulate_stop();
 	AY_shutdown();
 	kill_sound();
+	free_tape();
+	kill_machine();
 	//db_shutdown();
 
 	DeleteObject(background);
 	FreeLibrary(rich_lib);
-
+	CoUninitialize();
 return 0;
 }
 
@@ -1730,11 +1735,11 @@ void show_startup()
 return;
 }
 
-ASM_ENTRY entries[65536];
+static ASM_ENTRY entries[65536];
 
-char *text=NULL;
-unsigned int text_size = 1024000;
-unsigned int text_pos = 0;
+static char *text=NULL;
+static unsigned int text_size = 1024000;
+static unsigned int text_pos = 0;
 
 void addline(char *line)
 {

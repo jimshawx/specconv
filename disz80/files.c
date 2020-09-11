@@ -8,10 +8,10 @@
 #include <stdlib.h>
 
 #include <assert.h>
-
 #include "files.h"
 #include "machine.h"
 #include "emu.h"
+#include "dbgmem.h"
 
 //--------------------------------------------------------------------------------------
 //
@@ -1253,7 +1253,7 @@ void load_sp(char *fname)
 {
 	SP_HEADER sp;
 	FILE *f;
-	unsigned char tmp[49152];
+	static unsigned char tmp[49152];
 
 	f = fopen(fname, "rb");
 	fread(&sp, sizeof(SP_HEADER), 1, f);
@@ -1495,7 +1495,7 @@ void load_z80(char *fname)
 	}
 	else
 	{
-		unsigned char tmp[49152];
+		static unsigned char tmp[49152];
 
 		init_machine(SPEC_48K);
 
