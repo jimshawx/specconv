@@ -8,3 +8,4 @@
 /disz80/x64/Release
 /x64/Release/*.pdb
 /x64/Release/*.exe
+/backups
