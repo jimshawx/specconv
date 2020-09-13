@@ -316,7 +316,7 @@ void init_machine(int machine_id)
 
 	machine.ay_timer = machine.ay_countdown = 10000;
 
-	machine.frame_timer = 0;
+	machine.line_timer = 0;
 	machine.interrupt_timer = 0;
 	machine.cycle = 0;
 
@@ -855,16 +855,23 @@ unsigned short emulate_next(void)
 	machine.interrupt_timer -= cycles_used;
 	if (machine.interrupt_timer < 0 && !machine.last_was_ei)
 	{
-		if (peek_fast(sregs->pc)==118)//halt
+		if (peek_fast(sregs->pc) == 118)
+		{	//halt
 			sregs->pc++;
+
+			//want to synchronise the screen update with the NMI
+			machine.line_timer = machine.line_length;
+			machine.frame_cycle = 0;
+		}
 		interrupt();
 		machine.interrupt_timer = machine.frame_length;
 	}
 	machine.last_was_ei = 0;
 
 	//update the screen
-	machine.frame_timer -= cycles_used;
-	if (machine.frame_timer < 0)
+	machine.frame_cycle += cycles_used;
+	machine.line_timer -= cycles_used;
+	if (machine.line_timer < 0)
 		screen_update();
 
 	//update the AY
@@ -880,6 +887,7 @@ unsigned short emulate_next(void)
 	}
 
 	machine.cycle += cycles_used;
+
 return sregs->pc;
 }
 
@@ -890,73 +898,75 @@ unsigned int get_cycle(void)
 
 static void screen_update(void)
 {
+	machine.frame_cycle %= machine.frame_length;
+
+	//machine.line_timer just ticked so we hit a new line
+
+	//set the timer to go off at the end of the next line
+	machine.line_timer += machine.line_length;
+
+	//this is the scanline we just started, want to paint the previous one
+	unsigned int scanline;
+	scanline = machine.frame_cycle / machine.line_length;
+
+	//grab the border colour at the start of the scanline
+	borders[scanline] = machine.border;
+
+	//paint the previous scanline
+	if (scanline == 0)
+		scanline = machine.scanlines - 1;
+	else
+		scanline--;
+
 	if (fast_screen == FS_OFF)
 	{
-		machine.frame_timer += machine.line_length;
+		//do nothing
 	}
 	else if (fast_screen == FS_PAINT)
 	{
-		unsigned int scanline;
-
-		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
 		borders[scanline] = machine.border;
 
+		//repaint the Windows display every frame
 		if (scanline == machine.scanlines - 1)
-		{
 			repaint_screen(machine.first_scanline);
-		}
-
-		machine.frame_timer += machine.line_length;
-
 	}
 	else if (fast_screen == FS_SCREEN)
 	{
-		unsigned int scanline;
-
-		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-		borders[scanline] = machine.border;
-
+		//convert each frame at the end of the frame
 		if (scanline == machine.scanlines - 1)
 		{
+			unsigned char flash = (machine.frame_cycle / (16 * machine.frame_length)) & 1;
 			if (machine.machine_id >= SPEC_128K)
 			{
 				if (machine.shadow_screen)
-					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, flash, borders);
 				else
-					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, flash, borders);
 			}
 			else
 			{
-				convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+				convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, flash, borders);
 			}
 		}
-
-		machine.frame_timer += machine.line_length;
-
 	}
 	else if (fast_screen == FS_SCANLINE)
 	{
-		unsigned int scanline;
-
-		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-		borders[scanline] = machine.border;
-
+		//convert each scanline at the end of the scanline
+		unsigned char flash = (machine.frame_cycle / (16 * machine.frame_length)) & 1;
 		if (machine.machine_id >= SPEC_128K)
 		{
 			if (machine.shadow_screen)
-				convert_scanline(machine.first_scanline, scanline, machine.rambanks[7].memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
+				convert_scanline(machine.first_scanline, scanline, machine.rambanks[7].memory, flash, machine.border);
 			else
-				convert_scanline(machine.first_scanline, scanline, machine.rambanks[5].memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
+				convert_scanline(machine.first_scanline, scanline, machine.rambanks[5].memory, flash, machine.border);
 		}
 		else
 		{
-			convert_scanline(machine.first_scanline, scanline, machine.membank[1]->memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
-		}
-		if (scanline == machine.scanlines - 1)
-		{
-			repaint_screen(machine.first_scanline);
+			convert_scanline(machine.first_scanline, scanline, machine.membank[1]->memory, flash, machine.border);
 		}
 
-		machine.frame_timer += machine.line_length;
+		//repaint the Windows display every frame
+		if (scanline == machine.scanlines - 1)
+			repaint_screen(machine.first_scanline);
 	}
 }

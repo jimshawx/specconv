@@ -4,11 +4,11 @@
 
 typedef enum
 {
-	FS_SCANLINE = 0,
-	FS_SCREEN = 1,
-	FS_PAINT = 2,
-	FS_OFF = 3,
-
+	FS_SCANLINE = 0,//convert each scanline at the end of the scanline
+	FS_SCREEN = 1,//convert each frame at the end of the frame
+	FS_PAINT = 2,//write the pixels into the display exactly when the cpu does
+	FS_OFF = 3,//don't update the screen
+	//todo: need one here where the ULA is just reading screen data at its own clock rate
 	FS_MAX = FS_OFF
 } FASTSCREEN;
 
@@ -80,13 +80,15 @@ typedef struct
 	unsigned int frame_length;
 	unsigned int scanlines;
 	unsigned int ear_cycle;
+	unsigned int screen_cycle;
 
 	unsigned char port_7FFD;
 	unsigned char port_1FFD;
 
 	int ear_timer;
 	int interrupt_timer;
-	int frame_timer;
+	int line_timer;
+	int frame_cycle;
 	int ay_timer, ay_countdown;
 
 	int tape_playing;
