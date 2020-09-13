@@ -1,6 +1,8 @@
 //----------------------------------------------------------------------------------------------------------
 // (C) Copyright Jim Shaw 2004
 //----------------------------------------------------------------------------------------------------------
+#define _CRT_SECURE_NO_DEPRECATE
+
 #define _WIN32_DCOM
 #define _WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -411,7 +413,8 @@ LRESULT CALLBACK WindowProc(
 						{
 						START_REGS *start_regs;
 						set_wait_cursor();
-						if (start_regs=load())
+						start_regs = load();
+						if (start_regs)
 						{
 							//reset_machine();
 							//load_ram(code);
@@ -503,7 +506,7 @@ LRESULT CALLBACK WindowProc(
 					//popup menu
 					case ID_POPUP_BREAKPOINT:
 						{
-						int start, end;
+						int start=0, end=0;
 						int line;
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
@@ -518,7 +521,7 @@ LRESULT CALLBACK WindowProc(
 
 					case ID_POPUP_SETPC:
 						{
-						int start, end;
+						int start=0, end=0;
 						int line;
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
@@ -570,7 +573,7 @@ LRESULT CALLBACK RegDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_REGISTERS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -607,7 +610,7 @@ LRESULT CALLBACK MemDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_MEMORY, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -645,7 +648,7 @@ LRESULT CALLBACK StatsDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_STATS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -683,7 +686,7 @@ LRESULT CALLBACK TraceDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_STATS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -721,7 +724,7 @@ LRESULT CALLBACK StackDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_STACK, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -759,7 +762,7 @@ LRESULT CALLBACK FPStackDialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_FPSTACK, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -879,9 +882,9 @@ LRESULT CALLBACK BreakPointProc(
 			for (z = 0; z < n_breakpoints; z++)
 			{
 				if (breakpoints[z].flags & BP_ACTIVE)
-					sprintf(txt, "Active   0x%04X", breakpoints[z].pc);
+					sprintf_s(txt, 18, "Active   0x%04X", breakpoints[z].pc);
 				else
-					sprintf(txt, "Inactive 0x%04X", breakpoints[z].pc);
+					sprintf_s(txt, 18, "Inactive 0x%04X", breakpoints[z].pc);
 				SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_ADDSTRING, 0, (LPARAM)txt);
 			}
 			}
@@ -918,7 +921,7 @@ LRESULT CALLBACK BreakPointProc(
 					assert(buffer);
 					SendDlgItemMessage(hwndDlg, IDC_BPADDRESS, WM_GETTEXT, l+1, (LPARAM)buffer);
 					set_breakpoint((unsigned short)strtoul(buffer, NULL, 16));
-					sprintf(txt, "Active   0x%04X", breakpoints[n_breakpoints-1].pc);
+					sprintf_s(txt, 18, "Active   0x%04X", breakpoints[n_breakpoints-1].pc);
 					SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_ADDSTRING, 0, (LPARAM)txt);
 					free(buffer);
 					}
@@ -1024,7 +1027,7 @@ LRESULT CALLBACK DialogProc(
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
 			charfmt.bPitchAndFamily = 0;
-			strcpy(charfmt.szFaceName, "Courier New");
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
@@ -1259,6 +1262,9 @@ extern unsigned short pc_track[];
 extern int pc_track_pos;
 
 static CHARRANGE last_range;
+
+#pragma warning(push)
+#pragma warning(disable: 4706)
 void update_display()
 {
 	int x;
@@ -1295,7 +1301,8 @@ void update_display()
 	}
 
 	//registers window
-	sprintf(regs_text,  "BC = %04X BC' = %04X\x0d\x0a"
+	sprintf_s(regs_text, 1024,
+						"BC = %04X BC' = %04X\x0d\x0a"
 						"DE = %04X DE' = %04X\x0d\x0a"
 						"HL = %04X HL' = %04X\x0d\x0a"
 						"AF = %04X AF' = %04X\x0d\x0a"
@@ -1423,7 +1430,7 @@ void update_display()
 		0xff00ff,//6
 		0x000000,//7
 	};
-	int screen_out[65536];
+	static int screen_out[65536];
 	HDC hdc;
 
 	for (x = 0; x < 65536; x++)
@@ -1471,7 +1478,7 @@ void update_display()
 	update_screen();
 return;
 }
-
+#pragma warning(pop)
 
 static char working_directory[_MAX_PATH];
 char *get_working_folder(void)
@@ -1482,10 +1489,12 @@ return working_directory;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-int WINAPI WinMain(HINSTANCE hInstance,
-                     HINSTANCE hPrevInstance,
-                     LPSTR     lpCmdLine,
-                     int       nCmdShow)
+int WINAPI WinMain(
+	_In_ HINSTANCE hInstance,
+	_In_opt_ HINSTANCE hPrevInstance,
+	_In_ LPSTR lpCmdLine,
+	_In_ int nCmdShow
+)
 {
 
 	WNDCLASSEX clas;
@@ -1494,15 +1503,20 @@ int WINAPI WinMain(HINSTANCE hInstance,
 	RECT rect, rect2;
 	HINSTANCE rich_lib;
 	HBITMAP hbmp;
+	HRESULT err;
 
 	lpCmdLine;
 	hPrevInstance;
 
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
 
-	CoInitializeEx(NULL, COINIT_MULTITHREADED);
+	err = CoInitializeEx(NULL, COINIT_MULTITHREADED);
+	if (err != S_OK) return 0;
+
 	InitCommonControls();
+	
 	rich_lib = LoadLibrary("RICHED32.DLL");
+	if (rich_lib == NULL) return 0;
 
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 
@@ -1732,7 +1746,7 @@ void show_startup()
 		name[14], start_regs.interrupt_mode,
 		name[15], start_regs.border_colour);
 	*/
-	sprintf(regs, "unfinished :-(");
+	sprintf_s(regs, 4096, "unfinished :-(");
 	MessageBox(dis_window, regs, "Startup Registers", MB_OK);
 
 return;
@@ -1746,13 +1760,14 @@ static unsigned int text_pos = 0;
 
 void addline(char *line)
 {
-	size_t l = strlen(line);
+	unsigned int l = (unsigned int)strlen(line);
 
 	while (l + text_pos >= text_size)
 	{
 		text_size *= 2;
-		text = realloc(text, text_size);
-		assert(text);
+		char *tmp = realloc(text, text_size);
+		assert(tmp);
+		text = tmp;
 	}
 	strcpy(text+text_pos, line);
 	text_pos += l;
@@ -1760,8 +1775,8 @@ void addline(char *line)
 return;
 }
 
-char line[65536*8];
-int local = 0;
+static char line[65536*8];
+static int local = 0;
 void reset_locals()
 {
 	local = 0;
@@ -1785,16 +1800,16 @@ void newline(int offset, ASM_ENTRY *entry)
 	switch (entry->type)
 	{
 		case TYP_DATAB:
-			sprintf(line, "%s\t%04X\tdb 0x%02X\n", entry->label, offset, peek_fast(entry->address));
+			sprintf_s(line, sizeof line, "%s\t%04X\tdb 0x%02X\n", entry->label, offset, peek_fast(entry->address));
 			break;
 		case TYP_DATAW:	
-			sprintf(line, "%s\t%04X\tdw 0x%04X\n", entry->label, offset, peek_fast(entry->address)+256*peek_fast(entry->address+1));
+			sprintf_s(line, sizeof line, "%s\t%04X\tdw 0x%04X\n", entry->label, offset, peek_fast(entry->address)+256*peek_fast(entry->address+1));
 			break;
 		case TYP_ARRAYW:
-			sprintf(line, "%s\t%04X\t", entry->label, offset);
+			sprintf_s(line, sizeof line, "%s\t%04X\t", entry->label, offset);
 			dx = entry->dim_x;
 			dy = entry->dim_y;
-			sw = (unsigned short *)entry->address;
+			sw = (unsigned short *)peeka_fast(entry->address);
 			for (y = 0; y < dy; y++)
 			{
 				if (y == 0)
@@ -1803,12 +1818,12 @@ void newline(int offset, ASM_ENTRY *entry)
 				}
 				else
 				{
-					sprintf(instr, "\t%04X\tdw ", offset);
+					sprintf_s(instr, sizeof instr, "\t%04X\tdw ", offset);
 					strcat(line, instr);
 				}
 				for (x = 0; x < dx; x++)
 				{
-					sprintf(instr, "0x%04X,", *sw++);
+					sprintf_s(instr, sizeof instr, "0x%04X,", *sw++);
 					strcat(line, instr);
 				}
 				strcat(line, "\n");
@@ -1816,7 +1831,7 @@ void newline(int offset, ASM_ENTRY *entry)
 			}
 			break;
 		case TYP_ARRAYB:
-			sprintf(line, "%s\t%04X\t", entry->label, offset);
+			sprintf_s(line, sizeof line, "%s\t%04X\t", entry->label, offset);
 			dx = entry->dim_x;
 			dy = entry->dim_y;
 			sb = entry->address;
@@ -1828,12 +1843,12 @@ void newline(int offset, ASM_ENTRY *entry)
 				}
 				else
 				{
-					sprintf(instr, "\t%04X\tdb ", offset);
+					sprintf_s(instr, sizeof instr, "\t%04X\tdb ", offset);
 					strcat(line, instr);
 				}
 				for (x = 0; x < dx; x++)
 				{
-					sprintf(instr, "0x%02X,", peek_fast(sb++)); 
+					sprintf_s(instr, sizeof instr, "0x%02X,", peek_fast(sb++)); 
 					strcat(line, instr);
 				}
 				strcat(line, "\n");
@@ -1845,25 +1860,25 @@ void newline(int offset, ASM_ENTRY *entry)
 			GetC(instr, entry->C);
 			if (entry->flags & TF_SUB)
 			{
-				sprintf(line, "\n%s\t%s\t\t\t%s\n", entry->label, instr, entry->C);
+				sprintf_s(line, sizeof line, "\n%s\t%s\t\t\t%s\n", entry->label, instr, entry->C);
 				local = 0;
 			}
 			else if (entry->flags & TF_LOCAL)
-				sprintf(line, "@@%d\t%04X\t%s\t\t\t%s\n", local++, offset, instr, entry->C);
+				sprintf_s(line, sizeof line, "@@%d\t%04X\t%s\t\t\t%s\n", local++, offset, instr, entry->C);
 			else
-				sprintf(line, "%s\t%04X\t%s\t\t\t%s\n", entry->label, offset, instr, entry->C);
+				sprintf_s(line, sizeof line, "%s\t%04X\t%s\t\t\t%s\n", entry->label, offset, instr, entry->C);
 			break;
 		case TYP_SCREEN:
-			sprintf(line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
+			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
 			break;
 		case TYP_SPRITE:
-			sprintf(line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
+			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
 			break;
 		case TYP_CHAR:
-			sprintf(line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
+			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
 			break;
 		case TYP_ASCIIZ:
-			sprintf(line, "%s\n", entry->address);
+			sprintf_s(line, sizeof line, "%s\n", (char *)peeka_fast(entry->address));
 			break;
 		default:
 			assert(0);
@@ -1946,36 +1961,36 @@ return t;
 //----------------------------------------------------------------------------------------------------------
 //
 //----------------------------------------------------------------------------------------------------------
-void examine_instr(char *line, int offset, int type, int target)
+void examine_instr(char *unused, int offset, int type, int target)
 {
-	line;
+	unused;
 
 	switch (type)
 	{
 		//code dest (absolute) jump (jp)
 		case M_CDST:
 			entries[target].flags |= TF_LOCAL;
-			sprintf(entries[target].label, "sub_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "sub_%04X", target);
 			entries[offset].target = target;
 			break;
 		//data src
 		case M_DSRCW:
-			sprintf(entries[target].label, "word_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "word_%04X", target);
 			entries[target].type = TYP_DATAW;
 			break;
 		//data src
 		case M_DSRCB:
-			sprintf(entries[target].label, "byte_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "byte_%04X", target);
 			entries[target].type = TYP_DATAB;
 			break;
 		//data dest
 		case M_DDSTW:
-			sprintf(entries[target].label, "word_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "word_%04X", target);
 			entries[target].type = TYP_DATAW;
 			break;
 		//data dest
 		case M_DDSTB:
-			sprintf(entries[target].label, "byte_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "byte_%04X", target);
 			entries[target].type = TYP_DATAB;
 			break;
 		//code dest relative
@@ -1987,7 +2002,7 @@ void examine_instr(char *line, int offset, int type, int target)
 		//code dest (absolute) subroutine (call)
 		case M_CDSTS:
 			entries[target].flags |= TF_SUB;
-			sprintf(entries[target].label, "sub_%04X", target);
+			sprintf_s(entries[target].label, MAX_LABEL_LEN, "sub_%04X", target);
 			entries[offset].target = target;
 			break;
 	}
@@ -2170,7 +2185,7 @@ void disassemble_plain(void)
 {
 	int type;
 	int target;
-	char line[256];
+	char line3[256];
 	char line2[256];
 	int size;
 	int z;
@@ -2187,23 +2202,23 @@ void disassemble_plain(void)
 	do
 	{
 		pc_entry[line_no++].pc = cptr_no;
-		size = DAsm(line, cptr_no, &type, &target, cptr_no);
-		line[0]='\0';
-		sprintf(line2, "%04X ", cptr_no);
-		strcat(line, line2);
+		size = DAsm(line3, cptr_no, &type, &target, cptr_no);
+		line3[0]='\0';
+		sprintf_s(line2, sizeof line2, "%04X ", cptr_no);
+		strcat(line3, line2);
 		for (z = 0; z < size; z++)
 		{
-			sprintf(line2, "%02X ", peek_fast((unsigned short)z+cptr_no));
-			strcat(line, line2);
+			sprintf_s(line2, sizeof line2, "%02X ", peek_fast((unsigned short)z+cptr_no));
+			strcat(line3, line2);
 		}
 		for (;z < 4; z++)
 		{
-			strcat(line, "   ");
+			strcat(line3, "   ");
 		}
 		size = DAsm(line2, cptr_no, &type, &target, cptr_no);
-		strcat(line, line2);
-		strcat(line, "\n");
-		addline(line);
+		strcat(line3, line2);
+		strcat(line3, "\n");
+		addline(line3);
 		cptr_no += (unsigned short)size;
 		cptr_large_no += (unsigned int)size;
 	} while (cptr_large_no < 65536);

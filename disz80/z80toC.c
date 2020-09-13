@@ -1,6 +1,7 @@
 //--------------------------------------------------------------------------------------
 // (C) Copyright Jim Shaw 2004
 //--------------------------------------------------------------------------------------
+#define _CRT_SECURE_NO_DEPRECATE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -230,7 +231,8 @@ int id_line(char *p, int len)
 	if (len == 0)
 		return TYP_DONE;
 
-	if (q=strchr(p, ':'))
+	q = strchr(p, ':');
+	if (q)
 	{
 		if (!strncmp(p, "locret_", 7))
 			return TYP_LABEL;
@@ -346,14 +348,14 @@ char *fixnum(char *p, int bytes)
 	int x, l, n;
 	int fecked = 0;
 
-	strcpy(fixnum_wks, p);
+	strcpy_s(fixnum_wks, sizeof fixnum_wks, p);
 //	if (dst)
 //	{
 //		l = strlen(fixnum_wks);
 //		fixnum_wks[--l] = '\0';
 //	}
 	
-	l = strlen(fixnum_wks);
+	l = (int)strlen(fixnum_wks);
 	for (x = 0; x < l; x++)
 	{
 		if (!isxdigit(fixnum_wks[x]) && fixnum_wks[x] != 'h')
@@ -364,21 +366,21 @@ char *fixnum(char *p, int bytes)
 	}
 	if (!fecked)
 	{
-		l = strlen(fixnum_wks);
+		l = (int)strlen(fixnum_wks);
 		if (fixnum_wks[l-1] == 'h')
 		{
 			fixnum_wks[l-1] = '\0';
 			n = strtoul(fixnum_wks, NULL, 16);
-			sprintf(fixnum_wks, "0x%x", n);
+			sprintf_s(fixnum_wks, sizeof fixnum_wks, "0x%x", n);
 		}
 		else
 		{
-			sprintf(fixnum_wks, "0x%0*X", bytes, atol(p));
+			sprintf_s(fixnum_wks, sizeof fixnum_wks, "0x%0*X", bytes, atol(p));
 		}
 	}
 	else
 	{
-		sprintf(fixnum_wks, "0x%0*X", bytes, atol(p));
+		sprintf_s(fixnum_wks, sizeof fixnum_wks, "0x%0*X", bytes, atol(p));
 	}
 return fixnum_wks;
 }
@@ -391,7 +393,8 @@ char *process_dx(char *p, char *type, char *srch, int bytes)
 	int iter;
 	char db_size[12]="";
 
-	if (q=strchr(p, '['))
+	q = strchr(p, '[');
+	if (q)
 	{
 		char *r;
 
@@ -620,7 +623,7 @@ char *find_reg(char *p)
 {
 	REG_THING *r = regs;
 
-	int len = strlen(p);
+	//int len = (int)strlen(p);
 
 	while (r->reg)
 	{
@@ -667,11 +670,11 @@ char *get_reg(char *p, char *dest)
 		strcpy(dest, p);
 		if (dst)
 		{
-			l = strlen(dest);
+			l = (int)strlen(dest);
 			dest[--l] = '\0';
 		}
 		
-		l = strlen(dest);
+		l = (int)strlen(dest);
 		for (x = 0; x < l; x++)
 		{
 			if (!isxdigit(dest[x]) && dest[x] != 'h')
@@ -682,7 +685,7 @@ char *get_reg(char *p, char *dest)
 		}
 		if (!fecked)
 		{
-			l = strlen(dest);
+			l = (int)strlen(dest);
 			if (dest[l-1] == 'h')
 			{
 				dest[l-1] = '\0';
@@ -694,7 +697,7 @@ char *get_reg(char *p, char *dest)
 		else
 		{
 			//ok, do we have a sum
-			l = strlen(dest);
+			l = (int)strlen(dest);
 			if (dest[l-1] == 'h')
 			{
 				for (x = l-2; x > 0; x--)
@@ -765,8 +768,8 @@ void getretcallflags(char *p, int is_call)
 	if (!isalpha(*p))
 		return;
 
-	strcpy(flags, p);
-	_strupr(flags);
+	strcpy_s(flags, sizeof flags, p);
+	_strupr_s(flags, sizeof flags);
 
 	if (is_call)
 	{
@@ -832,6 +835,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_ldir(char *p)
 {
+	p;
 	sprintf(curr_out,
 		"\twhile (regs.bc--)\n"
 		"\t\tmemory[regs.de++] = memory[regs.hl++];");
@@ -843,6 +847,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_lddr(char *p)
 {
+	p;
 	sprintf(curr_out,
 		"\twhile (regs.bc--)\n"
 		"\t\tmemory[regs.de--] = memory[regs.hl--];");
@@ -1061,8 +1066,8 @@ void process_jr(char *p)
 	else
 	{
 		*q = '\0';
-		strcpy(flags, p);
-		_strupr(flags);
+		strcpy_s(flags, sizeof flags, p);
+		_strupr_s(flags, sizeof flags);
 
 #ifndef GET_FLAGS_AFTER
 		sprintf(curr_out, "\tget_flags();\n");
@@ -1102,8 +1107,8 @@ void process_jp(char *p)
 	else
 	{
 		*q = '\0';
-		strcpy(flags, p);
-		_strupr(flags);
+		strcpy_s(flags, sizeof flags, p);
+		_strupr_s(flags, sizeof flags);
 
 #ifndef GET_FLAGS_AFTER
 		sprintf(curr_out, "\tget_flags();\n");
@@ -1133,6 +1138,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_ei(char *p)
 {
+	p;
 	sprintf(curr_out, "\t//ei");
 return;
 }
@@ -1142,6 +1148,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_di(char *p)
 {
+	p;
 	sprintf(curr_out, "\t//di");
 return;
 }
@@ -1251,6 +1258,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_nop(char *p)
 {
+	p;
 return;
 }
 
@@ -1287,6 +1295,7 @@ void process_in(char *p)
 //--------------------------------------------------------------------------------------
 void process_exx(char *p)
 {
+	p;
 	sprintf(curr_out, "\texx();");
 }
 
@@ -1311,6 +1320,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_scf(char *p)
 {
+	p;
 	sprintf(curr_out, "\tregs.f |= FLAGS_CF;");
 return;
 }
@@ -1320,6 +1330,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_ccf(char *p)
 {
+	p;
 	sprintf(curr_out, "\tregs.f &= ~FLAGS_CF;");
 return;
 }
@@ -1329,6 +1340,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_sra(char *p)
 {
+	p;
 	char *reg;
 	reg = get_src(p);
 	sprintf(curr_out, "\t%s = (int)%s>>1;", reg, reg);
@@ -1373,6 +1385,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_daa(char *p)
 {
+	p;
 	sprintf(curr_out, "\tassert(0);");
 return;
 }
@@ -1421,6 +1434,7 @@ return;
 //--------------------------------------------------------------------------------------
 void process_null(char *p)
 {
+	p;
 return;
 }
 
@@ -1495,6 +1509,9 @@ char *process_code(char *p, char *q)
 		{NULL, 0, NULL},
 	};
 
+	p;
+	q;
+
 	if (state != STATE_SUB)//don't output code in non-code area
 		return NULL;
 
@@ -1535,7 +1552,7 @@ void stripit(char *line)
 	char *d;
 	int l;
 
-	l = strlen(line);
+	l = (int)strlen(line);
 
 	s = line;
 	d = line;
@@ -1564,7 +1581,7 @@ void stripit2(char *line)
 	char *d;
 	int l;
 
-	l = strlen(line);
+	l = (int)strlen(line);
 
 	s = line;
 	d = line;

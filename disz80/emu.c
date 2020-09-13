@@ -140,6 +140,12 @@ unsigned short peek_fastw(unsigned short a)
 	return machine.membank[a>>14]->memory[a&0x3fff] + 256*machine.membank[(a+1)>>14]->memory[(a+1)&0x3fff];
 }
 
+//this one used by non-emulation code to get the linear access of ram at speed, without contention or anything
+void *peeka_fast(unsigned short a)
+{
+	return &machine.membank[a >> 14]->memory[a & 0x3fff];
+}
+
 static void contend(int bank)
 {
 	bank;
@@ -2270,7 +2276,8 @@ static void jp_zi16(void)
 	regs.memptr = regs.pc;
 }
 
-
+#pragma warning(push)
+#pragma warning(disable: 4701 4703 6001)
 static void pfx_cb(void)
 {
 	unsigned char i;
@@ -2444,6 +2451,7 @@ static void pfx_cb(void)
 			break;
 	}
 }
+#pragma warning(pop)
 
 static void call_zi16(void)
 {
@@ -2787,6 +2795,8 @@ static void call_pei16(void)
 	regs.memptr = regs.pc;
 }
 
+#pragma warning(push)
+#pragma warning (disable: 4701 4703 6001)
 static void pfx_ed(void)
 {
 	unsigned char i;
@@ -3076,6 +3086,7 @@ static void pfx_ed(void)
 		}
 	}
 }
+#pragma warning(pop)
 
 static void xor_i8(void)
 {

@@ -114,6 +114,7 @@ void init_machine(int machine_id);
 void reset_machine(void);
 unsigned char peek_fast(unsigned short a);
 unsigned short peek_fastw(unsigned short a);
+void *peeka_fast(unsigned short a);
 void update_screen(void);
 void set_ram(unsigned short dest, unsigned char *src, unsigned int length);
 void machine_play_tape(int motor);

@@ -52,10 +52,10 @@ void load_sna(char *fname)
 {
 	FILE *f;
 	SNA_HEADER header;
-	unsigned char tmp[49152];
+	static unsigned char tmp[49152];
 	long l;
 
-	f = fopen(fname, "rb");
+	fopen_s(&f,fname, "rb");
 	assert(f);
 	fseek(f, 0, SEEK_END);
 	l = ftell(f);
@@ -358,7 +358,8 @@ int tzx_block_size(void *data, int block_id)
 //--------------------------------------------------------------------------------------
 void show_tape_info()
 {
-	char *tinfo=malloc(128000);
+	const int tsize = 128000;
+	char *tinfo=malloc(tsize);
 	char *tptr=tinfo;
 
 	TAPE_ENTRY *view_entry;
@@ -376,84 +377,84 @@ void show_tape_info()
 		switch (view_entry->type)
 		{
 			case 0x10:
-				tptr += sprintf(tptr, "%3d %02X %04X Standard Speed Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Standard Speed Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x11:
-				tptr += sprintf(tptr, "%3d %02X %04X Turbo Loading Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Turbo Loading Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x12:
-				tptr += sprintf(tptr, "%3d %02X %04X Pure Tone Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Pure Tone Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x13:
-				tptr += sprintf(tptr, "%3d %02X %04X Sequence of Pulses\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Sequence of Pulses\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x14:
-				tptr += sprintf(tptr, "%3d %02X %04X Pure Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Pure Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x15:
-				tptr += sprintf(tptr, "%3d %02X %04X Direct Recording Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X Direct Recording Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x16:
-				tptr += sprintf(tptr, "%3d %02X %04X C64 Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X C64 Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x17:
-				tptr += sprintf(tptr, "%3d %02X %04X C64 Turbo Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X %04X C64 Turbo Data Block\n", view_entry->block_number, view_entry->type, view_entry->data_len);
 				break;
 
 			case 0x20:
-				tptr += sprintf(tptr, "%3d %02X Pause\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Pause\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x21:
 				{
 				unsigned char *g = (unsigned char *)view_entry->data_ptr;
-				tptr += sprintf(tptr, "%3d %02X Group Start \"%.*s\"\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Group Start \"%.*s\"\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
 				}
 				break;
 
 			case 0x22:
-				tptr += sprintf(tptr, "%3d %02X Group End\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Group End\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x23:
-				tptr += sprintf(tptr, "%3d %02X Jump-To Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Jump-To Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x24:
-				tptr += sprintf(tptr, "%3d %02X Loop Start Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Loop Start Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x25:
-				tptr += sprintf(tptr, "%3d %02X Loop End Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Loop End Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x26:
-				tptr += sprintf(tptr, "%3d %02X Call Sequence Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Call Sequence Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x27:
-				tptr += sprintf(tptr, "%3d %02X Call-Return Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Call-Return Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x28:
-				tptr += sprintf(tptr, "%3d %02X Select Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Select Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x2A:
-				tptr += sprintf(tptr, "%3d %02X Stop-if-48K Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Stop-if-48K Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x30:
 				{
 				unsigned char *g = (unsigned char *)view_entry->data_ptr;
-				tptr += sprintf(tptr, "%3d %02X Descripton %.*s\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Descripton %.*s\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
 				}
 				break;
 
@@ -461,7 +462,7 @@ void show_tape_info()
 				{
 				unsigned char *g = (unsigned char *)view_entry->data_ptr;
 				g++;
-				tptr += sprintf(tptr, "%3d %02X Message %.*s\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Message %.*s\n", view_entry->block_number, view_entry->type, (int)*g, g+1);
 				}
 				break;
 
@@ -471,7 +472,7 @@ void show_tape_info()
 				unsigned char n;
 				g += 2;
 				n = *g++;
-				tptr += sprintf(tptr, "%3d %02X Archive Info\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Archive Info\n", view_entry->block_number, view_entry->type);
 				while (n--)
 				{
 					unsigned char id;
@@ -492,7 +493,7 @@ void show_tape_info()
 					id = *g++;
 					len = *g++;
 					if (id > 9) id = 9;
-					tptr += sprintf(tptr, "\t%s %.*s\n", ids[id], (int)len, g);
+					tptr += sprintf_s(tptr, tptr-tinfo+tsize, "\t%s %.*s\n", ids[id], (int)len, g);
 					g += len;
 				}
 				}
@@ -503,7 +504,7 @@ void show_tape_info()
 				{
 				unsigned char *g = (unsigned char *)view_entry->data_ptr;
 				unsigned char n;
-				tptr += sprintf(tptr, "%3d %02X Hardware Type\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Hardware Type\n", view_entry->block_number, view_entry->type);
 				n = *g++;
 				while (n--)
 				{
@@ -676,34 +677,34 @@ void show_tape_info()
 					id = *g++;    if (id>29) id = 29;
 					value = *g++; if (value>3) value = 3;
 
-					tptr += sprintf(tptr, "\t%s %s %s\n", types[type], sub_types[type][id], values[value]);
+					tptr += sprintf_s(tptr, tptr-tinfo+tsize, "\t%s %s %s\n", types[type], sub_types[type][id], values[value]);
 				}
 				}
 				break;
 
 			case 0x34:  //Emulation Info 
-				tptr += sprintf(tptr, "%3d %02X Emulation Info Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Emulation Info Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x35:  //Custom Info Block 
-				tptr += sprintf(tptr, "%3d %02X Custom Info Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Custom Info Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x40:  //Snapshot Block 
-				tptr += sprintf(tptr, "%3d %02X Snapshot Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Snapshot Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 			case 0x5A:  //(90 dec, ASCII Letter `Z') 
 				{
 				TZX_HEADER *tzh = (TZX_HEADER *)view_entry->data_ptr;
-				tptr += sprintf(tptr, "%3d %02X TZX Header\n", view_entry->block_number, view_entry->type);
-				tptr += sprintf(tptr, "\t%.7s\n", tzh->zxtape);
-				tptr += sprintf(tptr, "\tVersion %d.%d\n", tzh->major, tzh->minor);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X TZX Header\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "\t%.7s\n", tzh->zxtape);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "\tVersion %d.%d\n", tzh->major, tzh->minor);
 				}
 				break;
 
 			default:
-				tptr += sprintf(tptr, "%3d %02X Unknown Block\n", view_entry->block_number, view_entry->type);
+				tptr += sprintf_s(tptr, tptr-tinfo+tsize, "%3d %02X Unknown Block\n", view_entry->block_number, view_entry->type);
 				break;
 
 		}
@@ -727,7 +728,7 @@ void load_tzx(char *fname)
 	int block_len;
 	int curr_block_no = 0;
 
-	f = fopen(fname, "rb");
+	fopen_s(&f, fname, "rb");
 	assert(f);
 	fseek(f, 0, SEEK_END);
 	length = ftell(f);
@@ -801,7 +802,7 @@ void load_tap(char *fname)
 	STANDARD_DATA *sd;
 	int curr_block_no = 0;
 
-	f = fopen(fname, "rb");
+	fopen_s(&f,fname, "rb");
 	assert(f);
 
 	fseek(f, 0, SEEK_END);
@@ -1255,7 +1256,8 @@ void load_sp(char *fname)
 	FILE *f;
 	static unsigned char tmp[49152];
 
-	f = fopen(fname, "rb");
+	fopen_s(&f,fname, "rb");
+	assert(f);
 	fread(&sp, sizeof(SP_HEADER), 1, f);
 	assert(sp.program_len <= 0xC000);
 	fread(tmp, 49152, 1, f);
@@ -1353,7 +1355,7 @@ void load_z80(char *fname)
 
 	version = 1;
 
-	f = fopen(fname, "rb");
+	fopen_s(&f,fname, "rb");
 	assert(f);
 	fread(&v1, sizeof(Z80_HEADER), 1, f);
 
@@ -1409,8 +1411,8 @@ void load_z80(char *fname)
 			unsigned short len;
 			unsigned char  page;
 			unsigned short dest=0;
-			unsigned char tmp[0x4000];
-			unsigned char tmp2[0x4000];
+			static unsigned char tmp[0x4000];
+			static unsigned char tmp2[0x4000];
 
 			fread(&len, sizeof(short), 1, f);
 			if (feof(f)) break;
@@ -1502,7 +1504,7 @@ void load_z80(char *fname)
 		if (v1.flags&(1<<5))
 		{
 			//decompress
-			char tmp2[49152];
+			static char tmp2[49152];
 			int i = 0;
 			int c;
 
@@ -1554,7 +1556,8 @@ void load_scr(char *fname)
 {
 	FILE *f;
 	unsigned char tmp[6912];
-	f = fopen(fname, "rb");
+	fopen_s(&f,fname, "rb");
+	assert(f);
 	fread(tmp, 6912, 1, f);
 	fclose(f);
 
@@ -1638,7 +1641,7 @@ START_REGS *load(void)
 	if (res)
 	{
 
-		strcpy(lastfilename, filename);
+		strcpy_s(lastfilename, sizeof lastfilename, filename);
 		loadopts(filename);
 		return &start_regs;
 	}
@@ -1685,8 +1688,8 @@ int load_tape(void)
 	{
 
 		free_tape();
-		strcpy(tape_filename, filename);
-		strcpy(lastfilename, filename);
+		strcpy_s(tape_filename, sizeof tape_filename, filename);
+		strcpy_s(lastfilename, sizeof lastfilename, filename);
 		loadopts(tape_filename);
 		return 1;
 	}
@@ -1734,7 +1737,8 @@ void save(void)
 		char *text = get_text();
 		FILE *f;
 
-		f = fopen(filename, "w");
+		fopen_s(&f,filename, "w");
+		assert(f);
 		fputs(text, f);
 		fclose(f);
 		free(text);
@@ -1851,7 +1855,7 @@ unsigned char get_next_bit(int elapsed)
 {
 	while (elapsed > 0)
 	{
-		if (elapsed < (unsigned int)tape.countdown)
+		if (elapsed < tape.countdown)
 		{
 			tape.countdown -= elapsed;
 			break;

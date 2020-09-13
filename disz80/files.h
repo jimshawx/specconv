@@ -102,6 +102,6 @@ void reset_tape(void);
 void free_tape(void);
 void show_tape_info(void);
 
-unsigned char get_next_bit(unsigned int cycles);
+unsigned char get_next_bit(int cycles);
 
 //#define TAPE_ON

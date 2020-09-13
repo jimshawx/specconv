@@ -384,7 +384,7 @@ void write_wav(char * filename, unsigned long num_samples, short int * data, int
  
 	byte_rate = sample_rate*num_channels*bytes_per_sample;
  
-	wav_file = fopen(filename, "w");
+	fopen_s(&wav_file, filename, "w");
 	assert(wav_file);   /* make sure it opened */
  
 	/* write RIFF header */

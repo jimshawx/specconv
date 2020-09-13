@@ -139,7 +139,7 @@ void init_machine(int machine_id)
 	};
 
 	folder = get_working_folder();
-	strcat(folder, "\\");
+	strcat_s(folder, _MAX_PATH, "\\");
 
 	kill_machine();
 
@@ -163,8 +163,8 @@ void init_machine(int machine_id)
 
 			machine.rombanks[0].memory = malloc(0x4000);
 			machine.rombanks[0].flags = BF_READONLY;
-			sprintf(rompath, "%s%s", folder, rom_names[0]);
-			f = fopen(rompath, "rb");
+			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[0]);
+			fopen_s(&f,rompath, "rb");
 			assert(f);
 			fread(machine.rombanks[0].memory, 0x4000, 1, f);
 			fclose(f);
@@ -199,8 +199,8 @@ void init_machine(int machine_id)
 
 			machine.rombanks[0].memory = malloc(0x4000);
 			machine.rombanks[0].flags = BF_READONLY;
-			sprintf(rompath, "%s%s", folder, rom_names[0]);
-			f = fopen(rompath, "rb");
+			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[0]);
+			fopen_s(&f,rompath, "rb");
 			assert(f);
 			fread(machine.rombanks[0].memory, 0x4000, 1, f);
 			fclose(f);
@@ -226,8 +226,8 @@ void init_machine(int machine_id)
 				machine.rambanks[x].bank_no = x;
 			}
 
-			sprintf(rompath, "%s%s", folder, rom_names[1]);
-			f = fopen(rompath, "rb");
+			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[1]);
+			fopen_s(&f, rompath, "rb");
 			assert(f);
 			for (x = 0; x < 2; x++)
 			{
@@ -256,8 +256,8 @@ void init_machine(int machine_id)
 				machine.rambanks[x].bank_no = x;
 			}
 
-			sprintf(rompath, "%s%s", folder, rom_names[2]);
-			f = fopen(rompath, "rb");
+			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[2]);
+			fopen_s(&f,rompath, "rb");
 			assert(f);
 			for (x = 0; x < 2; x++)
 			{
@@ -287,8 +287,8 @@ void init_machine(int machine_id)
 				machine.rambanks[x].bank_no = x;
 			}
 
-			sprintf(rompath, "%s%s", folder, rom_names[3]);
-			f = fopen(rompath, "rb");
+			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[3]);
+			fopen_s(&f, rompath, "rb");
 			assert(f);
 			for (x = 0; x < 4; x++)
 			{
@@ -638,10 +638,10 @@ void machine_play_tape(int motor)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-unsigned char retrieve_tape_bits(int cycles_used)
+unsigned char retrieve_tape_bits(int cycles)
 {
 	unsigned char bit;
-	bit = get_next_bit(cycles_used);
+	bit = get_next_bit(cycles);
 	machine.ear = bit;
 	machine.mic = bit;
 	return (unsigned char)(0xff&~(bit<<6));
@@ -779,7 +779,8 @@ FILE *logfile=NULL;
 void logout(unsigned short addr, char *l)
 {
 	if (logfile == NULL)
-		logfile = fopen("inslog.txt", "w");
+		fopen_s(&logfile,"inslog.txt", "w");
+	assert(logfile);
 	fprintf(logfile, "%u %s\n", (unsigned int)addr, l);
 }
 

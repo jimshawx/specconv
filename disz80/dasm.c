@@ -2,6 +2,8 @@
 // (C) Copyright Jim Shaw 2004
 //---------------------------------------------------------------------------------------
 
+#define _CRT_SECURE_NO_DEPRECATE
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -371,6 +373,8 @@ static const int mnemtypeXCB[256]=
 // # - immediate word
 // ^ - immediate byte offset from IX/IY
 
+#pragma warning(push)
+#pragma warning (disable: 4706)
 //---------------------------------------------------------------------------------------
 // This function will disassemble a single command and return the number of bytes disassembled.
 //---------------------------------------------------------------------------------------
@@ -379,7 +383,7 @@ int DAsm(char *instr, unsigned short address, int *code, int *loc, unsigned shor
 	char R[128], H[30], C, *P;
 	const char *T;
 //	byte *insptr, J, offset;
-	byte J, offset;
+	byte J, offset=0;
 	unsigned short start_address;
 
 	pc;
@@ -502,6 +506,7 @@ int DAsm(char *instr, unsigned short address, int *code, int *loc, unsigned shor
 		return (int)address+0x10000-start_address;
 return address-start_address;
 }
+#pragma warning(pop)
 
 //---------------------------------------------------------------------------------------
 // This function will disassemble the command type
