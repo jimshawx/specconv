@@ -235,10 +235,9 @@ void convert_scanline(unsigned int first_line, unsigned int line, unsigned char 
 	dst = output_screen + line*SCANLINE_WIDTH;
 
 	line -= first_line;
-	y1 = line & 7;
-	line /= 8;
-	y0 = line & 7;
-	s = line / 8;
+	s = line/64;
+	y0 = (line-(s*64))/8;
+	y1 = line&7;
 
 	src = screen + (s*64+y1*8+y0)*32;
 	csrc = screen+((256*192)>>3)+(line/8)*32;
