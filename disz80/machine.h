@@ -124,5 +124,6 @@ void page_ram(int bank);
 unsigned int get_cycle(void);
 void toggle_fastscreen(void);
 FASTSCREEN get_screen_mode(void);
+unsigned int get_first_scanline(void);
 unsigned char in(unsigned short p);
 void out(unsigned short p, unsigned char d);

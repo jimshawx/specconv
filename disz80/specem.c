@@ -52,7 +52,7 @@ char specconv_class[] = "specconvCLASS";
 char emu_class[] = "specemuCLASS";
 char coverage_class[] = "speccovCLASS";
 
-void disassemble(void);
+//void disassemble(void);
 void disassemble_plain(void);
 void show_startup(void);
 void update_display(void);
@@ -63,7 +63,7 @@ void set_temp_breakpoint(unsigned short pc);
 //extern SNA_HEADER start_regs;
 //extern unsigned char *code;
 //extern unsigned char memory[];
-extern void paint_screen(HDC hdc);
+extern void paint_screen(HDC hdc,unsigned int first_line);
 
 static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct;
 
@@ -283,7 +283,7 @@ LRESULT CALLBACK EmuWindowProc(
 			if (GetUpdateRect(hwnd, &paint.rcPaint,TRUE))
 			{
 				BeginPaint(hwnd, &paint);
-				paint_screen(paint.hdc);
+				paint_screen(paint.hdc, get_first_scanline());
 				EndPaint(hwnd, &paint);
 			}
 			}
@@ -511,6 +511,7 @@ LRESULT CALLBACK WindowProc(
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+						assert(line >= 0 && line < 65536);
 						if (toggle_breakpoint(pc_entry[line].pc)==0)
 							set_breakpoint(pc_entry[line].pc);
 						//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETLINE, line, (LPARAM)text);
@@ -526,6 +527,7 @@ LRESULT CALLBACK WindowProc(
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+						assert(line >= 0 && line < 65536);
 						{
 						REG_PACK *regs = get_regs();
 						regs->pc = pc_entry[line].pc;
@@ -1290,6 +1292,7 @@ void update_display()
 	regs = get_regs();
 
 //	line = pc_line_count-1;
+	assert(pc_line_count >= 0 && pc_line_count < 65536);
 	line = 0;
 	for (x = 0; x < pc_line_count; x++)
 	{
@@ -2201,6 +2204,7 @@ void disassemble_plain(void)
 	cptr_large_no = 0;
 	do
 	{
+		assert(line_no >= 0 && line_no < 65536);
 		pc_entry[line_no++].pc = cptr_no;
 		size = DAsm(line3, cptr_no, &type, &target, cptr_no);
 		line3[0]='\0';
