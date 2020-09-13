@@ -1668,8 +1668,6 @@ int WINAPI WinMain(
 					break;
 				}
 			}
-			if (!PeekMessage(&msg, NULL, 0,0, PM_NOREMOVE))
-				continue;
 		}
 		else if (emulating==EMU_STEPINTO)
 		{
@@ -1678,12 +1676,19 @@ int WINAPI WinMain(
 			emulating = EMU_STOP;
 		}
 
-		if (GetMessage(&msg, NULL, 0,0) <= 0)
-			break;
-		if (!IsDialogMessage(dis_dialog, &msg))
+		while (PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE))
 		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
+			if (GetMessage(&msg, NULL, 0, 0) <= 0)
+			{
+				quit = 1;
+				break;
+			}
+		
+			if (!IsDialogMessage(dis_dialog, &msg))
+			{
+				TranslateMessage(&msg);
+				DispatchMessage(&msg);
+			}
 		}
 
 	} while (!quit);

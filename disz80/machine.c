@@ -694,7 +694,7 @@ void toggle_fastscreen(void)
 {
 	fast_screen++;
 	if (fast_screen > FS_MAX)
-		fast_screen = FS_OFF;
+		fast_screen = FS_SCANLINE;
 }
 
 //---------------------------------------------------------------------------------------
