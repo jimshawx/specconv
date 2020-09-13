@@ -8,6 +8,7 @@
 
 #include <assert.h>
 
+#include "machine.h"
 #include "files.h"
 #include "specem.h"
 #include "emu.h"

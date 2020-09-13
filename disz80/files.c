@@ -6,10 +6,10 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-
 #include <assert.h>
-#include "files.h"
+
 #include "machine.h"
+#include "files.h"
 #include "emu.h"
 #include "dbgmem.h"
 
@@ -1849,12 +1849,12 @@ void reset_tape(void)
 
 unsigned char get_next_bit(int elapsed)
 {
-	//while (elapsed > 0)
+	while (elapsed > 0)
 	{
 		if (elapsed < (unsigned int)tape.countdown)
 		{
 			tape.countdown -= elapsed;
-			//break;
+			break;
 		}
 		else
 		{

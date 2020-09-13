@@ -6,8 +6,8 @@
 #include <string.h>
 #include <assert.h>
 
-#include "files.h"
 #include "machine.h"
+#include "files.h"
 #include "emu.h"
 #include "zxgfx.h"
 #include "specem.h"
@@ -19,12 +19,13 @@
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-unsigned char retrieve_tape_bits(int cycles_used);
+static unsigned char retrieve_tape_bits(int cycles_used);
+static void screen_update(void);
 
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-int fast_screen = 0;
+FASTSCREEN fast_screen = 0;
 MACHINE machine = { 0 };
 //extern REG_PACK regs;
 extern unsigned int cycles_used;
@@ -692,14 +693,14 @@ void machine_page_rom()
 void toggle_fastscreen(void)
 {
 	fast_screen++;
-	if (fast_screen > 3)
-		fast_screen = 0;
+	if (fast_screen > FS_MAX)
+		fast_screen = FS_OFF;
 }
 
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-int get_screen_mode(void)
+FASTSCREEN get_screen_mode(void)
 {
 	return fast_screen;
 }
@@ -852,88 +853,12 @@ unsigned short emulate_next(void)
 	}
 	machine.last_was_ei = 0;
 
-	if (fast_screen == 3)
-	{
-		machine.frame_timer -= cycles_used;
-		if (machine.frame_timer < 0)
-			machine.frame_timer += machine.line_length;
-	}
-	else if (fast_screen == 2)
-	{
-		machine.frame_timer -= cycles_used;
-		if (machine.frame_timer < 0)
-		{
-			unsigned int scanline;
+	//update the screen
+	machine.frame_timer -= cycles_used;
+	if (machine.frame_timer < 0)
+		screen_update();
 
-			scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-			borders[scanline] = machine.border;
-
-			if (scanline == machine.scanlines-1)
-			{
-				repaint_screen(machine.first_scanline);
-			}
-			
-			machine.frame_timer += machine.line_length;
-		}
-	}
-	else if (fast_screen == 1)
-	{
-		machine.frame_timer -= cycles_used;
-		if (machine.frame_timer < 0)
-		{
-			unsigned int scanline;
-
-			scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-			borders[scanline] = machine.border;
-
-			if (scanline == machine.scanlines-1)
-			{
-				if (machine.machine_id >= SPEC_128K)
-				{
-					if (machine.shadow_screen)
-						convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, (machine.cycle/(16*machine.frame_length))&1, borders);
-					else
-						convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, (machine.cycle/(16*machine.frame_length))&1, borders);
-				}
-				else
-				{
-					convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, (machine.cycle/(16*machine.frame_length))&1, borders);
-				}
-			}
-
-			machine.frame_timer += machine.line_length;
-		}
-	}
-	else if (fast_screen == 0)
-	{
-		machine.frame_timer -= cycles_used;
-		if (machine.frame_timer < 0)
-		{
-			unsigned int scanline;
-
-			scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-			borders[scanline] = machine.border;
-
-			if (machine.machine_id >= SPEC_128K)
-			{
-				if (machine.shadow_screen)
-					convert_scanline(machine.first_scanline, scanline, machine.rambanks[7].memory, (machine.cycle/(16*machine.frame_length))&1, machine.border);
-				else
-					convert_scanline(machine.first_scanline, scanline, machine.rambanks[5].memory, (machine.cycle/(16*machine.frame_length))&1, machine.border);
-			}
-			else
-			{
-				convert_scanline(machine.first_scanline, scanline, machine.membank[1]->memory, (machine.cycle/(16*machine.frame_length))&1, machine.border);
-			}
-			if (scanline == machine.scanlines-1)
-			{
-				repaint_screen(machine.first_scanline);
-			}
-			
-			machine.frame_timer += machine.line_length;
-		}
-	}
-
+	//update the AY
 	if (machine.has_ay)
 	{
 		machine.ay_timer -= cycles_used;
@@ -952,4 +877,77 @@ return sregs->pc;
 unsigned int get_cycle(void)
 {
 	return machine.cycle;
+}
+
+static void screen_update(void)
+{
+	if (fast_screen == FS_OFF)
+	{
+		machine.frame_timer += machine.line_length;
+	}
+	else if (fast_screen == FS_PAINT)
+	{
+		unsigned int scanline;
+
+		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
+		borders[scanline] = machine.border;
+
+		if (scanline == machine.scanlines - 1)
+		{
+			repaint_screen(machine.first_scanline);
+		}
+
+		machine.frame_timer += machine.line_length;
+
+	}
+	else if (fast_screen == FS_SCREEN)
+	{
+		unsigned int scanline;
+
+		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
+		borders[scanline] = machine.border;
+
+		if (scanline == machine.scanlines - 1)
+		{
+			if (machine.machine_id >= SPEC_128K)
+			{
+				if (machine.shadow_screen)
+					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+				else
+					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+			}
+			else
+			{
+				convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, (machine.cycle / (16 * machine.frame_length)) & 1, borders);
+			}
+		}
+
+		machine.frame_timer += machine.line_length;
+
+	}
+	else if (fast_screen == FS_SCANLINE)
+	{
+		unsigned int scanline;
+
+		scanline = (machine.cycle % machine.frame_length) / machine.line_length;
+		borders[scanline] = machine.border;
+
+		if (machine.machine_id >= SPEC_128K)
+		{
+			if (machine.shadow_screen)
+				convert_scanline(machine.first_scanline, scanline, machine.rambanks[7].memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
+			else
+				convert_scanline(machine.first_scanline, scanline, machine.rambanks[5].memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
+		}
+		else
+		{
+			convert_scanline(machine.first_scanline, scanline, machine.membank[1]->memory, (machine.cycle / (16 * machine.frame_length)) & 1, machine.border);
+		}
+		if (scanline == machine.scanlines - 1)
+		{
+			repaint_screen(machine.first_scanline);
+		}
+
+		machine.frame_timer += machine.line_length;
+	}
 }

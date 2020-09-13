@@ -2,6 +2,42 @@
 // (C) Copyright Jim Shaw 2004
 //---------------------------------------------------------------------------------------
 
+typedef enum
+{
+	FS_SCANLINE = 0,
+	FS_SCREEN = 1,
+	FS_PAINT = 2,
+	FS_OFF = 3,
+
+	FS_MAX = FS_OFF
+} FASTSCREEN;
+
+typedef struct
+{
+	unsigned char I;
+	unsigned short HL_alt;
+	unsigned short DE_alt;
+	unsigned short BC_alt;
+	unsigned short AF_alt;
+	unsigned short HL;
+	unsigned short DE;
+	unsigned short BC;
+	unsigned short IY;
+	unsigned short IX;
+	unsigned char interrupt;
+	unsigned char R;
+	unsigned short AF;
+	unsigned short SP;
+	unsigned char interrupt_mode;
+	unsigned char border_colour;
+
+	//extend this to your heart's content.
+	unsigned short PC;
+	unsigned char port_7ffd;
+	unsigned char R7;
+
+} START_REGS;
+
 enum
 {
 	SPEC_16K,
@@ -86,6 +122,6 @@ void machine_page_rom(void);
 void page_ram(int bank);
 unsigned int get_cycle(void);
 void toggle_fastscreen(void);
-int get_screen_mode(void);
+FASTSCREEN get_screen_mode(void);
 unsigned char in(unsigned short p);
 void out(unsigned short p, unsigned char d);

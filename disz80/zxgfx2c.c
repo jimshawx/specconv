@@ -7,6 +7,7 @@
 
 #include <assert.h>
 
+#include "machine.h"
 #include "zxgfx.h"
 #include "emu.h"
 #include "dbgmem.h"
@@ -22,7 +23,7 @@
 //
 //----------------------------------------------------------------------------------------------------------
 extern HWND emu_window;
-extern int fast_screen;
+extern FASTSCREEN fast_screen;
 
 static unsigned int *output_screen;
 static char clean[312];
@@ -106,11 +107,11 @@ void dirty_screen(unsigned int first_line, unsigned short address, unsigned char
 
 		if (address >= 0 && address < 6144)
 		{
-			if (fast_screen == 3)
+			if (fast_screen == FS_OFF)
 			{
 
 			}
-			else if (fast_screen == 2)
+			else if (fast_screen == FS_PAINT)
 			{
 				//changed an 8 pixel block
 				unsigned short coff;
@@ -174,11 +175,11 @@ void dirty_screen(unsigned int first_line, unsigned short address, unsigned char
 		}
 		else if (address >= 6144 && address < 6912)
 		{
-			if (fast_screen == 3)
+			if (fast_screen == FS_OFF)
 			{
 				//off
 			}
-			if (fast_screen == 2)
+			if (fast_screen == FS_PAINT)
 			{
 				//changed an 8x8 pixel block
 			}
@@ -234,10 +235,11 @@ void convert_scanline(unsigned int first_line, unsigned int line, unsigned char 
 	dst = output_screen + line*SCANLINE_WIDTH;
 
 	line -= first_line;
-	s = line/64;
-	y0 = (line-(s*64))/8;
-	y1 = line&7;
-	
+	y1 = line & 7;
+	line /= 8;
+	y0 = line & 7;
+	s = line / 8;
+
 	src = screen + (s*64+y1*8+y0)*32;
 	csrc = screen+((256*192)>>3)+(line/8)*32;
 	
@@ -249,34 +251,44 @@ void convert_scanline(unsigned int first_line, unsigned int line, unsigned char 
 	}
 
 	if (flash) flash = 0x80;
-
-	for (x = 0; x < 32; x++)
+	
+	unsigned long long *dcsrc = (unsigned long long *)csrc;
+	unsigned long long *dsrc = (unsigned long long *)src;
+	for (x = 0; x < 4; x++)
 	{
-		unsigned char c;
 		unsigned char b;
 		unsigned int ink, paper, bright;
-		unsigned char col;
 
-		col = *csrc++;
-		bright = (col&0x40)>>3;
-		ink = zx_colours[(col&7)+bright];
-		paper = zx_colours[((col>>3)&7)+bright];
+		unsigned long long c;
+		unsigned long long col;
+		int y;
 
-		if (flash & col)
+		c = *dsrc++;
+		col = *dcsrc++;
+
+		for (y = 0; y < 8; y++)
 		{
-			unsigned int t;
-			t = ink;
-			ink = paper;
-			paper = t;
-		}
+			bright = (col & 0x40) >> 3;
+			ink = zx_colours[(col & 7) + bright];
+			paper = zx_colours[((col >> 3) & 7) + bright];
 
-		c = *src++;	
-		for (b = 0x80; b > 0; b>>=1)
-		{
-			if (c&b)
-				*dst++ = ink;
-			else
-				*dst++ = paper;
+			if (flash & col)
+			{
+				unsigned int t;
+				t = ink;
+				ink = paper;
+				paper = t;
+			}
+
+			for (b = 0x80; b > 0; b >>= 1)
+			{
+				if (c & b)
+					*dst++ = ink;
+				else
+					*dst++ = paper;
+			}
+			c >>= 8;
+			col >>= 8;
 		}
 	}
 }

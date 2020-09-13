@@ -7,8 +7,8 @@
 
 #include <assert.h>
 
-#include "files.h"
 #include "machine.h"
+#include "files.h"
 #include "zxgfx.h"
 #include "emu.h"
 #include "sound.h"
@@ -945,7 +945,7 @@ void setr(unsigned char r)
 	regs.r7 = r&0x80;
 }
 
-void incr(void)
+void inline incr(void)
 {
 	unsigned char c;
 	c = regs.r&0x80;

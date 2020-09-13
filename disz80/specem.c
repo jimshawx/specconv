@@ -2,6 +2,7 @@
 // (C) Copyright Jim Shaw 2004
 //----------------------------------------------------------------------------------------------------------
 #define _WIN32_DCOM
+#define _WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commctrl.h>
 #include <richedit.h>
@@ -15,8 +16,8 @@
 #include "resource.h"
 
 #include "specem.h"
-#include "files.h"
 #include "machine.h"
+#include "files.h"
 #include "emu.h"
 #include "zxgfx.h"
 #include "z80toC.h"
@@ -801,6 +802,8 @@ void remove_breakpoint(int z)
 //---------------------------------------------------------------------------------------
 int check_breakpoints()
 {
+	if (!n_breakpoints) return 0;
+
 	int z;
 	BREAKPOINT *bp = breakpoints;
 	REG_PACK *regs = get_regs();
