@@ -1863,6 +1863,7 @@ unsigned char get_next_bit(int elapsed)
 		else
 		{
 			elapsed -= tape.countdown;
+omg:
 			switch (tape.state)
 			{
 				case TS_STOPPED:
@@ -1884,13 +1885,13 @@ unsigned char get_next_bit(int elapsed)
 						tape.countdown = tape.sync1;
 					}
 					break;
-		        
+
 				case TS_SYNC1:// sync 1
 					tape.bit ^= 1;
 					tape.state = TS_SYNC2; // set to sync2 pilot output
 					tape.countdown = tape.sync2;
 					break;
-		        
+
 				case TS_SYNC2:// sync 2
 					tape.bit ^= 1;
 					tape.state = TS_DATA; // set to data byte(s) output
@@ -1898,12 +1899,12 @@ unsigned char get_next_bit(int elapsed)
 						tape.countdown = tape.one;
 					else
 						tape.countdown = tape.zero;
-		        
+
 					tape.pulses_done = 2; // *2* edges per data bit, one on, one off
 					tape.bit_counter = 0x80; // start with the full byte
 					tape.bit_limit = 1;
 					break;
-		        
+
 				case TS_DATA:// // data bytes out
 					tape.bit ^= 1;
 					tape.pulses_done--;
@@ -1939,12 +1940,13 @@ unsigned char get_next_bit(int elapsed)
 							{
 								if (tape.pause_ms > 0)
 								{
-									tape.countdown = tape.pause_ms * 3500;
+									tape.countdown = tape.pause_ms * 3500;//3.5MHz
 									tape.state = TS_END; // set to pause_ms output
 								}
 								else
 								{
 									next_tape_block();
+									goto omg;
 								}
 							}
 						}
@@ -1995,4 +1997,26 @@ unsigned char get_next_bit(int elapsed)
 	}
 
 	return tape.bit;
+}
+
+static void dmp(int elapsed)
+{
+	static char tmp[10000];
+	char *tptr = tmp;
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "[TAPE]\n");
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "elapsed %d\n", elapsed);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "countdown %d\n", tape.countdown);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pilot %d\n", tape.pilot);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "sync1 %d\n", tape.sync1);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "sync2 %d\n", tape.sync2);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "zero %d\n", tape.zero);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "one %d\n", tape.one);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pilot_tone %d\n", tape.pilot_tone);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pause_ms %d\n", tape.pause_ms);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "block_len %d\n", tape.block_len);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "cur_block %d\n", tape.cur_block);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "data_pos %d\n", tape.data_pos);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pulses_done %d\n", tape.pulses_done);
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pulse_count %d\n", tape.pulse_count);
+	OutputDebugString(tmp);
 }

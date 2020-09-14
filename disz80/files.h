@@ -15,8 +15,7 @@ typedef struct __TAPE_ENTRY__
 	struct __TAPE_ENTRY__ *prev, *next;
 } TAPE_ENTRY;
 
-
-enum
+typedef enum
 {
 	TS_STOPPED,
 	TS_PILOT,
@@ -26,11 +25,11 @@ enum
 	TS_TONE,
 	TS_MULTITONE,
 	TS_END,
-};
+} PULSE_STATE;
 
 typedef struct
 {
-	int state;// = 0;// ' state 0 - playing pulse
+	PULSE_STATE state;// = 0;// ' state 0 - playing pulse
 	unsigned char bit;
 
 	int pilot;// = 2168
