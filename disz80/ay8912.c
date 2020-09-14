@@ -511,6 +511,8 @@ void AY_update(int cycles)
 		vol[CHANNEL_A]*=ay_state.vol[CHANNEL_A];
 		vol[CHANNEL_B]*=ay_state.vol[CHANNEL_B];
 		vol[CHANNEL_C]*=ay_state.vol[CHANNEL_C];
-		send_byte(((((vol[CHANNEL_A]+vol[CHANNEL_B]+vol[CHANNEL_C])/3)/AY_STEP)>>8));
+
+		//send_byte(((((vol[CHANNEL_A]+vol[CHANNEL_B]+vol[CHANNEL_C])/3)/AY_STEP)>>8));
+		send_ay_words(vol[CHANNEL_A] / AY_STEP, vol[CHANNEL_B] / AY_STEP, vol[CHANNEL_C] / AY_STEP);
 	}
 }

@@ -252,7 +252,7 @@ static void lock_clickbuffer()
 {
 	//DWORD err = WaitForSingleObject(clickbuffersem, INFINITE);
 	//assert(err == WAIT_OBJECT_0);
-	while(!InterlockedCompareExchange(&spin, 1, 0))
+	while(InterlockedCompareExchange(&spin, 1, 0)!=0)
 		YieldProcessor();
 }
 
@@ -321,6 +321,11 @@ static void convert_clicks(void *address, int length)
 	reset_clicks();
 }
 
+void send_ay_words(int a, int b, int c)
+{
+	send_byte(((a + b + c) / 3)>>8);
+}
+
 void send_byte(int a)
 {
 	if (!sound_on)
@@ -332,8 +337,6 @@ void send_byte(int a)
 	{
 		unlock_clickbuffer();
 		return;
-		//click_buffer2 = clicks2;
-		//assert(0);
 	}
 	*click_buffer2++ = (unsigned char)a;
 
