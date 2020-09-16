@@ -1521,6 +1521,8 @@ int WINAPI WinMain(
 	rich_lib = LoadLibrary("RICHED32.DLL");
 	if (rich_lib == NULL) return 0;
 
+	timeBeginPeriod(1);
+
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 
 	dis_instance = hInstance;
@@ -1701,6 +1703,7 @@ int WINAPI WinMain(
 	//db_shutdown();
 
 	DeleteObject(background);
+	timeEndPeriod(1);
 	FreeLibrary(rich_lib);
 	CoUninitialize();
 return 0;

@@ -417,6 +417,8 @@ void AY_update(int cycles)
 	last_cycle = cycles;
 //	ay_state.last_pos += length;
 
+	length = 12433;
+
 	process_output(CHANNEL_A, length, 0x01);
 	process_output(CHANNEL_B, length, 0x02);
 	process_output(CHANNEL_C, length, 0x04);
