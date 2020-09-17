@@ -1,4 +1,4 @@
-#if 0
+#if 1
 //---------------------------------------------------------------------------------------
 // (C) Copyright Jim Shaw 2020
 //---------------------------------------------------------------------------------------
@@ -136,6 +136,8 @@ void add_click(unsigned char click)
 	if (!sound_on)
 		return;
 
+	return;
+
 	assert(click_buffer < clicks + BUFFER_SIZE * 2);
 	assert(click_buffer >= clicks);
 
@@ -156,8 +158,8 @@ void add_click(unsigned char click)
 		XAUDIO2_VOICE_STATE xvs;
 		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice , &xvs, 0);
 		char tmp[1000];
-		sprintf_s(tmp, 1000, "SP Q: %u S: %llu T: %u C: %llu\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime()-time, calls);
-		OutputDebugString(tmp);
+		sprintf_s(tmp, 1000, "SP Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls * 1000.0 / (double)(timeGetTime() - time), (double)calls * 1000.0 / (double)(timeGetTime() - time) / 44100.0);
+		//OutputDebugString(tmp);
 	}
 
 	if (click_buffer == clicks + BUFFER_SIZE)
@@ -170,11 +172,20 @@ void add_click(unsigned char click)
 		assert(err == S_OK);
 		
 		XAUDIO2_VOICE_STATE xvs;
-		do
+		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
 		{
-			YieldProcessor();
-			IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-		} while (xvs.BuffersQueued >= 2);
+			char tmp[1000];
+			//OutputDebugString("SP waiting...");
+			ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
+			//OutputDebugString(tmp);
+		}
 	}
 	else if (click_buffer == clicks + BUFFER_SIZE * 2)
 	{
@@ -186,12 +197,20 @@ void add_click(unsigned char click)
 		assert(err == S_OK);
 
 		XAUDIO2_VOICE_STATE xvs;
-		do
+		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
 		{
-			YieldProcessor();
-			IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-		} while (xvs.BuffersQueued >= 2);
-
+			char tmp[1000];
+			//OutputDebugString("SP waiting...");
+			ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
+			//OutputDebugString(tmp);
+		}
 		click_buffer = clicks;
 	}
 }
@@ -212,20 +231,20 @@ void send_ay_words(int a, int b, int c)
 	assert(click_buffer2 >= clicks2);
 
 	//ABC
-	*click_buffer2++ = (short)((b + c) / 2);
-	*click_buffer2++ = (short)((b + a) / 2);
+	//*click_buffer2++ = (short)((b + c) / 2);
+	//*click_buffer2++ = (short)((b + a) / 2);
 
 	//ACB
-	//*click_buffer2++ = (short)((c + b) / 2);
-	//*click_buffer2++ = (short)((c + a) / 2);
+	*click_buffer2++ = (short)((c + b) / 2);
+	*click_buffer2++ = (short)((c + a) / 2);
 
 	if (click_buffer2 == clicks2 + BUFFER_SIZE || click_buffer2 == clicks2 + BUFFER_SIZE * 2)
 	{
 		XAUDIO2_VOICE_STATE xvs;
 		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, 0);
 		char tmp[1000];
-		sprintf_s(tmp, 1000, "AY Q: %u S: %llu T: %u C: %llu\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls);
-		OutputDebugString(tmp);
+		sprintf_s(tmp, 1000, "AY Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls*1000.0/ (double)(timeGetTime()-time), (double)calls * 1000.0 / (double)(timeGetTime() - time)/44100.0);
+		//OutputDebugString(tmp);
 	}
 
 	if (click_buffer2 == clicks2 + BUFFER_SIZE)
@@ -238,11 +257,20 @@ void send_ay_words(int a, int b, int c)
 		assert(err == S_OK);
 
 		XAUDIO2_VOICE_STATE xvs;
-		do
+		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
 		{
-			YieldProcessor();
-			IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-		} while (xvs.BuffersQueued >= 2);
+			char tmp[1000];
+			//OutputDebugString("AY waiting...");
+			ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
+			//OutputDebugString(tmp);
+		}
 	}
 	else if (click_buffer2 == clicks2 + BUFFER_SIZE * 2)
 	{
@@ -254,11 +282,20 @@ void send_ay_words(int a, int b, int c)
 		assert(err == S_OK);
 
 		XAUDIO2_VOICE_STATE xvs;
-		do
+		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
 		{
-			YieldProcessor();
-			IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
-		} while (xvs.BuffersQueued >= 2);
+			char tmp[1000];
+			//OutputDebugString("AY waiting...");
+			ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
+			//OutputDebugString(tmp);
+		}
 
 		click_buffer2 = clicks2;
 	}

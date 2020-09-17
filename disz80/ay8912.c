@@ -137,8 +137,8 @@ void AY_reg(unsigned char reg)
 //---------------------------------------------------------------------------------------
 void AY_data(unsigned char data)
 {
-	if (curr_reg == AY_ESHAPE || ay_state.reg[curr_reg] != data)
-		AY_update(get_cycle());
+	//if (curr_reg == AY_ESHAPE || ay_state.reg[curr_reg] != data)
+	//	AY_update(get_cycle());
 
 	ay_state.reg[curr_reg] = data;
 	curr_fn();
@@ -399,25 +399,12 @@ return vol;
 void AY_update(int cycles)
 {
 	unsigned char outn;
-//	unsigned char *bufferA=ay_state.buf[CHANNEL_A]+ay_state.last_pos;
-//	unsigned char *bufferB=ay_state.buf[CHANNEL_B]+ay_state.last_pos;
-//	unsigned char *bufferC=ay_state.buf[CHANNEL_C]+ay_state.last_pos;
-	int length,left,nextevent;
-	int vol[3];
+	int length;
 
-	static unsigned int last_cycle=0;
-
-//	assert(pos<=AudioDatas.samplesPerFrame);
-//	length = pos - ay_state.last_pos;
-	length = cycles - last_cycle;
-	if (length > 10000)
-		length = 10000;
-	else if (length < 0)
-		length = 0;
-	last_cycle = cycles;
-//	ay_state.last_pos += length;
-
-	length = 12433;
+	//machine.ay_countdown / machine.cpu_hz * SOUND_RATE
+	//10000 / 3546900 * 44100 = 124
+	//10000 / 3546900 * 48000 = 135
+	length = (10000 * SOUND_RATE) / 3546900;
 
 	process_output(CHANNEL_A, length, 0x01);
 	process_output(CHANNEL_B, length, 0x02);
@@ -435,6 +422,9 @@ void AY_update(int cycles)
 
 	while (length-- != 0)
 	{
+		int vol[3];
+		int left, nextevent;
+
 		left=AY_STEP;
 		vol[CHANNEL_A] = 0;
 		vol[CHANNEL_B] = 0;
@@ -514,7 +504,6 @@ void AY_update(int cycles)
 		vol[CHANNEL_B]*=ay_state.vol[CHANNEL_B];
 		vol[CHANNEL_C]*=ay_state.vol[CHANNEL_C];
 
-		//send_byte(((((vol[CHANNEL_A]+vol[CHANNEL_B]+vol[CHANNEL_C])/3)/AY_STEP)>>8));
 		send_ay_words(vol[CHANNEL_A] / AY_STEP, vol[CHANNEL_B] / AY_STEP, vol[CHANNEL_C] / AY_STEP);
 	}
 }
