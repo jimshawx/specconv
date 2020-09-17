@@ -152,11 +152,10 @@ static void contend(int bank)
 #if READ_CONTENTION
 	if (bank==1 || (machine.membank[bank]->flags&BF_CONTENDED))
 	{
-
 		int scanline;
 		int scanpixel;
 
-		unsigned int cycle = machine.cycle + cycles_used;
+		unsigned int cycle = machine.frame_cycle + cycles_used;
 
 		scanline = (cycle%machine.frame_length) / machine.line_length;
 		scanpixel = (cycle%machine.frame_length) % machine.line_length;
@@ -176,7 +175,6 @@ static void contend(int bank)
 					default:
 						cycles_used += max(0, contention-1);
 				}
-
 			}
 		}
 	}
