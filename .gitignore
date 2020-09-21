@@ -13,3 +13,5 @@
 /Release
 
 /resources/tests/*.mp4
+/resources/VBSPEC-MIN
+/resources/VBSPEC-src

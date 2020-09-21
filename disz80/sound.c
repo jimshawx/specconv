@@ -383,7 +383,7 @@ void write_wav(char * filename, unsigned long num_samples, short int * data, int
 	num_channels = 1;   /* monoaural */
 	bytes_per_sample = 2;
  
-	if (s_rate<=0) sample_rate = 44100;
+	if (s_rate<=0) sample_rate = SOUND_RATE;
 	else sample_rate = (unsigned int) s_rate;
  
 	byte_rate = sample_rate*num_channels*bytes_per_sample;

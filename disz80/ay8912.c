@@ -401,6 +401,8 @@ void AY_update(int cycles)
 	unsigned char outn;
 	int length;
 
+	cycles;
+
 	//machine.ay_countdown / machine.cpu_hz * SOUND_RATE
 	//10000 / 3546900 * 44100 = 124
 	//10000 / 3546900 * 48000 = 135

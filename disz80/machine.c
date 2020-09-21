@@ -783,13 +783,26 @@ unsigned short emulate_start_game(START_REGS *start_regs)
 return sregs->pc;
 }
 
-FILE *logfile=NULL;
-void logout(unsigned short addr, char *l)
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static FILE *logfile = NULL;
+static void logout(unsigned short addr, char *l)
 {
 	if (logfile == NULL)
 		fopen_s(&logfile,"inslog.txt", "w");
-	assert(logfile);
+	if (logfile == NULL)
+		return;
 	fprintf(logfile, "%u %s\n", (unsigned int)addr, l);
+}
+
+static void closelogout(void)
+{
+	if (logfile != NULL)
+	{
+		fclose(logfile);
+		logfile = NULL;
+	}
 }
 
 //---------------------------------------------------------------------------------------
