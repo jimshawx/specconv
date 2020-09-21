@@ -1451,9 +1451,13 @@ static void ld_hli8(void)
 
 static void scf(void)
 {
+	unsigned char q = regs.b.f;
 	cycles_used += 4;
-	regs.b.f &= ~(FLAGS_XF|FLAGS_YF|FLAGS_NF|FLAGS_HF);
-	regs.b.f |= FLAGS_CF|(regs.b.a&(FLAGS_XF|FLAGS_YF));
+	regs.b.f &= ~(FLAGS_XF | FLAGS_YF | FLAGS_NF | FLAGS_HF);
+	regs.b.f |= FLAGS_CF | (regs.b.a & (FLAGS_XF | FLAGS_YF));
+
+	q = ((q ^ regs.b.f) | regs.b.a) & (FLAGS_XF | FLAGS_YF);
+	regs.b.f = (regs.b.f & ~(FLAGS_XF | FLAGS_YF)) | q;
 }
 
 static void jr_c(void)
@@ -1512,6 +1516,7 @@ static void ld_ai8(void)
 
 static void ccf(void)
 {
+	unsigned char q = regs.b.f;
 	unsigned char c;
 	cycles_used += 4;
 	c = (unsigned char)(regs.b.f&FLAGS_CF);
@@ -1521,6 +1526,9 @@ static void ccf(void)
 		regs.b.f |= FLAGS_HF;
 	else
 		regs.b.f |= FLAGS_CF;
+
+	q = ((q ^ regs.b.f) | regs.b.a) & (FLAGS_XF | FLAGS_YF);
+	regs.b.f = (regs.b.f & ~(FLAGS_XF | FLAGS_YF)) | q;
 }
 
 static void ld_bb(void)
@@ -2190,37 +2198,31 @@ static void pop_bc(void)
 
 static void jp_nzi16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_ZF))
-		regs.pc = get_imm16();
-	else
-		regs.pc+=2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void jp_i16(void)
 {
 	cycles_used += 10;
-	regs.pc = get_imm16();
-	regs.memptr = regs.pc;
+	regs.pc = regs.memptr = get_imm16();
 }
 
 static void call_nzi16(void)
 {
+	regs.memptr = get_imm16();
 	if (!(regs.b.f & FLAGS_ZF))
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc += 2;
 	}
-	regs.memptr = regs.pc;
 }
 
 static void push_bc(void)
@@ -2266,12 +2268,10 @@ static void ret(void)
 
 static void jp_zi16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_ZF)
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 #pragma warning(push)
@@ -2453,30 +2453,25 @@ static void pfx_cb(void)
 
 static void call_zi16(void)
 {
+	regs.memptr = get_imm16();
 	if (regs.b.f & FLAGS_ZF)
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc += 2;
 	}
-	regs.memptr = regs.pc;
 }
 
 static void call_i16(void)
 {
-	unsigned short t;
 	cycles_used += 17;
-	t = get_imm16();
+	regs.memptr = get_imm16();
 	push(regs.pc);
-	regs.pc = t;
-	regs.memptr = regs.pc;
+	regs.pc = regs.memptr;
 }
 
 static void adc_i8(void)
@@ -2515,12 +2510,10 @@ static void pop_de(void)
 
 static void jp_nci16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_CF))
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void outai8(void)
@@ -2533,20 +2526,17 @@ static void outai8(void)
 
 static void call_nci16(void)
 {
+	regs.memptr = get_imm16();
 	if (!(regs.b.f & FLAGS_CF))
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc += 2;
 	}
-	regs.memptr = regs.pc;
 }
 
 static void push_de(void)
@@ -2604,12 +2594,10 @@ static void exx(void)
 
 static void jp_ci16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_CF)
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void inai8(void)
@@ -2619,27 +2607,24 @@ static void inai8(void)
 	regs.memptr = ep+1;
 	regs.b.a = in(ep);
 
-	regs.b.f &= FLAGS_CF;
+	/*regs.b.f &= FLAGS_CF;
 	regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
-	regs.b.f |= parity[regs.b.a];
+	regs.b.f |= parity[regs.b.a];*/
 }
 
 static void call_ci16(void)
 {
+	regs.memptr = get_imm16();
 	if (regs.b.f & FLAGS_CF)
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc += 2;
 	}
-	regs.memptr = regs.pc;
 }
 
 //0xDD
@@ -2680,12 +2665,10 @@ static void pop_hl(void)
 
 static void jp_poi16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_PF))
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void exhlsp(void)
@@ -2700,20 +2683,17 @@ static void exhlsp(void)
 
 static void call_poi16(void)
 {
+	regs.memptr = get_imm16();
 	if (!(regs.b.f & FLAGS_PF))
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc+=2;
 	}
-	regs.memptr = regs.pc;
 }
 
 static void push_hl(void)
@@ -2758,12 +2738,10 @@ static void ld_pchl(void)//aka jp (hl) - It's not indirect though!
 
 static void jp_pei16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_PF)
-		regs.pc = get_imm16();
-	else
-		regs.pc+=2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void exdehl(void)
@@ -2777,20 +2755,17 @@ static void exdehl(void)
 
 static void call_pei16(void)
 {
+	regs.memptr = get_imm16();
 	if (regs.b.f & FLAGS_PF)
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc += 2;
 	}
-	regs.memptr = regs.pc;
 }
 
 #pragma warning(push)
@@ -3122,12 +3097,10 @@ static void pop_af(void)
 
 static void jp_pi16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_SF))
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void di(void)
@@ -3138,20 +3111,17 @@ static void di(void)
 
 static void call_pi16(void)
 {
+	regs.memptr = get_imm16();
 	if (!(regs.b.f & FLAGS_SF))
 	{
-		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc+=2;
 	}
-	regs.memptr = regs.pc;
 }
 
 static void push_af(void)
@@ -3196,12 +3166,10 @@ static void ld_sphl(void)
 
 static void jp_mi16(void)
 {
+	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_SF)
-		regs.pc = get_imm16();
-	else
-		regs.pc += 2;
-	regs.memptr = regs.pc;
+		regs.pc = regs.memptr;
 }
 
 static void ei(void)
@@ -3213,20 +3181,18 @@ static void ei(void)
 
 static void call_mi16(void)
 {
+	regs.memptr = get_imm16();
 	if (regs.b.f & FLAGS_SF)
 	{
 		unsigned short t;
 		cycles_used += 17;
-		t = get_imm16();
 		push(regs.pc);
-		regs.pc = t;
+		regs.pc = regs.memptr;
 	}
 	else
 	{
 		cycles_used += 10;
-		regs.pc+=2;
 	}
-	regs.memptr = regs.pc;
 }
 
 //0xFD
@@ -3260,6 +3226,7 @@ static void add_ixbc(void)
 static void add_ixde(void)
 {
 	cycles_used += 15;
+	regs.memptr = regs.ix[ix_iy].i + 1;
 	add16(&regs.ix[ix_iy].i, regs.w.de);
 }
 
@@ -3304,6 +3271,7 @@ static void ld_ixhi8(void)
 static void add_ixix(void)
 {
 	cycles_used += 15;
+	regs.memptr = regs.ix[ix_iy].i + 1;
 	add16(&regs.ix[ix_iy].i, regs.ix[ix_iy].i);
 }
 
@@ -3362,6 +3330,7 @@ static void ld_ixi8(void)
 static void add_ixsp(void)
 {
 	cycles_used += 15;
+	regs.memptr = regs.ix[ix_iy].i + 1;
 	add16(&regs.ix[ix_iy].i, regs.sp);
 }
 
