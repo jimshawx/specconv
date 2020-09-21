@@ -1555,26 +1555,26 @@ int WINAPI WinMain(
 	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);//NULL;
 	clas.lpszClassName = emu_class;
 	RegisterClassEx(&clas);
-	ex_style = WS_EX_TOOLWINDOW|WS_EX_TOPMOST;
+	ex_style = WS_EX_TOOLWINDOW;
 	style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
 	rect.top=rect.left=0;
 	rect.right=256+2*20;//border;
 	rect.bottom=192+2*20;//border;
 //	get_emu_screen_size(&rect.right, &rect.bottom);
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
-	emu_window = CreateWindowEx(ex_style, emu_class, "Emulation", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top,NULL, NULL, hInstance, 0);
+	emu_window = CreateWindowEx(ex_style, emu_class, "Emulation", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
 
 	clas.lpfnWndProc = CoverageWindowProc;
 	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);//NULL;
 	clas.lpszClassName = coverage_class;
 	RegisterClassEx(&clas);
-	ex_style = WS_EX_TOOLWINDOW|WS_EX_TOPMOST;
+	ex_style = WS_EX_TOOLWINDOW;
 	style = WS_CAPTION|WS_VISIBLE;
 	rect.top=rect.left=0;
 	rect.right=256;
 	rect.bottom=256;
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
-	coverage_window = CreateWindowEx(ex_style, coverage_class, "Coverage", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top,NULL, NULL, hInstance, 0);
+	coverage_window = CreateWindowEx(ex_style, coverage_class, "Coverage", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
 
 
 	reg_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_REGISTERS, dis_window, (DLGPROC)RegDialogProc);
