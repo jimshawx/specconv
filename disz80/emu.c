@@ -3184,7 +3184,6 @@ static void call_mi16(void)
 	regs.memptr = get_imm16();
 	if (regs.b.f & FLAGS_SF)
 	{
-		unsigned short t;
 		cycles_used += 17;
 		push(regs.pc);
 		regs.pc = regs.memptr;

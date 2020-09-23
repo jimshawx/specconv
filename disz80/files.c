@@ -210,6 +210,8 @@ void free_tape()
 {
 	TAPE_ENTRY *h, *p;
 
+	tape.state = TS_STOPPED;
+
 	h = curr_tape;
 	while (h)
 	{
@@ -1832,9 +1834,11 @@ void next_tape_block()
 //return tap_file[offset];
 //}
 
+int universalT;
 void start_tape(void)
 {
 	tape.bit = 0;
+	universalT = 0;
 	next_tape_block();
 }
 
@@ -1865,8 +1869,37 @@ void reset_tape(void)
 	tape.state = TS_STOPPED;
 	curr_entry = curr_tape;
 }
-
+unsigned char get_next_bitX(int elapsed);
 unsigned char get_next_bit(int elapsed)
+{
+	get_next_bitX(elapsed);
+	return tape.bit;
+
+	if (tape.state != TS_STOPPED)
+		universalT += elapsed;
+	
+	//if (tape.state != TS_STOPPED)
+	//{
+	//	char tmp[100];
+	//	sprintf_s(tmp, 100, "%d ", elapsed);
+	//	OutputDebugString(tmp);
+	//}
+	
+	static unsigned char last_bit = -1;
+	if (last_bit != tape.bit && tape.state != TS_STOPPED)
+	{
+		static int lastT = 0;
+		char tmp[100];
+		sprintf_s(tmp, 100, "%d %d %d %d\n", tape.state, (int)tape.bit, universalT, universalT - lastT);
+		OutputDebugString(tmp);
+		last_bit = tape.bit;
+		lastT = universalT;
+	}
+
+	return tape.bit;
+}
+
+unsigned char get_next_bitX(int elapsed)
 {
 	while (elapsed > 0)
 	{
