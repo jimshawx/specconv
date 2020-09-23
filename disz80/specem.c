@@ -25,6 +25,7 @@
 #include "z80toC.h"
 #include "sound.h"
 #include "ay8912.h"
+#include "basic.h"
 #include "stats.h"
 #include "daos.h"
 #include "dbgmem.h"
@@ -40,6 +41,7 @@ HWND status_window;
 HWND emu_window;
 HWND stack_dialog;
 HWND fpu_dialog;
+HWND basic_dialog;
 HWND pctrace_dialog;
 HMENU main_menu;
 HMENU popup_menu;
@@ -65,7 +67,7 @@ void set_temp_breakpoint(unsigned short pc);
 //extern unsigned char memory[];
 extern void paint_screen(HDC hdc,unsigned int first_line);
 
-static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct;
+static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic;
 
 int border = 20;
 
@@ -778,6 +780,43 @@ return 0;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+LRESULT CALLBACK BASICDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			CHARFORMAT charfmt;
+
+			charfmt.cbSize = sizeof(CHARFORMAT);
+			charfmt.dwMask = CFM_CHARSET | CFM_FACE | CFM_SIZE;
+			charfmt.dwEffects = 0;
+			charfmt.yHeight = 8 * 20;
+			charfmt.yOffset = 0;
+			charfmt.crTextColor = 0;
+			charfmt.bCharSet = ANSI_CHARSET;
+			charfmt.bPitchAndFamily = 0;
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
+
+			SendDlgItemMessage(hwndDlg, IDC_BASICEDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+
+			SendDlgItemMessage(hwndDlg, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)"");
+		}
+		return 0;
+	}
+	return 0;
+}
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 #define BP_ACTIVE 1
 #define BP_TEMP   2
 typedef struct
@@ -1181,6 +1220,12 @@ LRESULT CALLBACK DialogProc(
 					ShowWindow(fpu_dialog, show_fpu?SW_SHOW:SW_HIDE);
 					break;
 
+				case IDC_TOGGLE_BASIC:
+					show_basic ^= 1;
+					ShowWindow(basic_dialog, show_basic ? SW_SHOW : SW_HIDE);
+					update_display();
+					break;
+
 				case IDC_TOGGLE_COVERAGE:
 					show_cov ^= 1;
 					ShowWindow(coverage_window, show_cov?SW_SHOW:SW_HIDE);
@@ -1479,6 +1524,10 @@ void update_display()
 	SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	update_screen();
+
+	char *basic_text = update_basic();
+	SendDlgItemMessage(basic_dialog, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)basic_text);
+
 return;
 }
 #pragma warning(pop)
@@ -1604,6 +1653,8 @@ int WINAPI WinMain(
 
 	stack_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_STACK, dis_window, (DLGPROC)StackDialogProc);
 	fpu_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_FPSTACK, dis_window, (DLGPROC)FPStackDialogProc);
+
+	basic_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
 
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
 	background = CreatePatternBrush(hbmp);

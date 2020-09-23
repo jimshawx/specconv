@@ -15,3 +15,5 @@
 /resources/tests/*.mp4
 /resources/VBSPEC-MIN
 /resources/VBSPEC-src
+/resources/vbSpec.C#
+/resources/vbSpec.NET

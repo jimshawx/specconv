@@ -105,7 +105,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <Optimization>Custom</Optimization>
+      <Optimization>Disabled</Optimization>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
@@ -225,6 +225,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="ay8912.c" />
+    <ClCompile Include="basic.c" />
     <ClCompile Include="dasm.c" />
     <ClCompile Include="emu.c" />
     <ClCompile Include="files.c" />
@@ -238,6 +239,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ay8912.h" />
+    <ClInclude Include="basic.h" />
     <ClInclude Include="daos.h" />
     <ClInclude Include="dbgmem.h" />
     <ClInclude Include="emu.h" />

@@ -1,5 +1,5 @@
 //{{NO_DEPENDENCIES}}
-// Microsoft Developer Studio generated include file.
+// Microsoft Visual C++ generated include file.
 // Used by Script1.rc
 //
 #define IDR_MENU1                       101
@@ -14,6 +14,7 @@
 #define IDD_FPSTACK                     112
 #define IDD_STATS                       113
 #define IDD_PCTRACE                     114
+#define IDD_BASIC                       116
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -61,6 +62,8 @@
 #define IDC_PLAY_TAPE                   1047
 #define IDC_STOP_TAPE                   1048
 #define IDC_STACK                       1049
+#define IDC_TOGGLE_REG2                 1049
+#define IDC_TOGGLE_BASIC                1049
 #define IDC_FPSTACK                     1050
 #define IDC_TOGGLE_STACK                1051
 #define IDC_TOGGLE_FPSTACK              1052
@@ -75,6 +78,7 @@
 #define IDC_RESET_TAPE                  1061
 #define IDC_SOUND                       1062
 #define IDC_FASTSCREEN                  1063
+#define IDC_BASICEDIT                   1065
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -98,9 +102,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        115
+#define _APS_NEXT_RESOURCE_VALUE        118
 #define _APS_NEXT_COMMAND_VALUE         40019
-#define _APS_NEXT_CONTROL_VALUE         1064
+#define _APS_NEXT_CONTROL_VALUE         1066
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
