@@ -56,7 +56,9 @@ void load_sna(char *fname)
 	long l;
 
 	fopen_s(&f,fname, "rb");
-	assert(f);
+	if (!f)
+		return;
+
 	fseek(f, 0, SEEK_END);
 	l = ftell(f);
 	fseek(f, 0, SEEK_SET);
@@ -717,6 +719,9 @@ void show_tape_info()
 
 //--------------------------------------------------------------------------------------
 //
+// TZX Format
+// https://k1.spdns.de/Develop/Projects/zasm/TZX%20format.html
+//
 //--------------------------------------------------------------------------------------
 void load_tzx(char *fname)
 {
@@ -729,7 +734,9 @@ void load_tzx(char *fname)
 	int curr_block_no = 0;
 
 	fopen_s(&f, fname, "rb");
-	assert(f);
+	if (!f)
+		return;
+
 	fseek(f, 0, SEEK_END);
 	length = ftell(f);
 	fseek(f, 0, SEEK_SET);
@@ -803,13 +810,16 @@ void load_tap(char *fname)
 	int curr_block_no = 0;
 
 	fopen_s(&f,fname, "rb");
-	assert(f);
+	if (!f)
+		return;
 
 	fseek(f, 0, SEEK_END);
 	length = ftell(f);
 	fseek(f, 0, SEEK_SET);
 
 	tap_file = malloc(length);
+	if (!tap_file)
+		return;
 	fread(tap_file, length,1,f);
 	fclose(f);
 
@@ -826,6 +836,7 @@ void load_tap(char *fname)
 		block_len = sizeof(STANDARD_DATA)+data_len-sizeof(unsigned char);
 		block->data_len = block_len;
 		block->data_ptr = malloc(block_len+2);
+		assert(block->data_ptr!=NULL);
 		block->flags = 1;
 		sd = (STANDARD_DATA *)block->data_ptr;
 		memcpy(sd->data, curr_ptr-2, data_len+2);
@@ -841,7 +852,7 @@ void load_tap(char *fname)
 
 	assert(_CrtCheckMemory());
 
-return;	
+return;
 }
 
 static int tzx_loop_start;
@@ -859,7 +870,7 @@ void next_tape_block(void)
 		tape.state = TS_STOPPED;
 		machine_play_tape(0);
 	}
-
+	tape.countdown = 0;
 	while (curr_entry)
 	{
 		switch (curr_entry->type)
@@ -870,8 +881,6 @@ void next_tape_block(void)
 				unsigned short *tap_data = (unsigned short *)&data->data;
 
 				tape.state = TS_PILOT;
-				tape.bit = 0;
-
 				tape.pilot = 2168;
 				tape.sync1 = 667;
 				tape.sync2 = 735;
@@ -901,8 +910,6 @@ void next_tape_block(void)
 				unsigned char *tap_data = (unsigned char *)(data+1);
 
 				tape.state = TS_PILOT;
-				tape.bit = 0;
-
 				tape.pilot		= data->pilot;
 				tape.sync1		= data->sync1;
 				tape.sync2		= data->sync2;
@@ -976,6 +983,8 @@ void next_tape_block(void)
 
 				tape.block_len = curr_entry->data_len - sizeof(PURE_DATA);
 				tape.byte_ptr   = tape.byte_start = (unsigned char *)tap_data;
+
+				tape.countdown = (*tape.byte_ptr & 0x80) ? tape.one : tape.zero;
 				}
 				
 				//go do it!
@@ -1257,7 +1266,8 @@ void load_sp(char *fname)
 	static unsigned char tmp[49152];
 
 	fopen_s(&f,fname, "rb");
-	assert(f);
+	if (!f)
+		return;
 	fread(&sp, sizeof(SP_HEADER), 1, f);
 	assert(sp.program_len <= 0xC000);
 	fread(tmp, 49152, 1, f);
@@ -1356,7 +1366,8 @@ void load_z80(char *fname)
 	version = 1;
 
 	fopen_s(&f,fname, "rb");
-	assert(f);
+	if (!f)
+		return;
 	fread(&v1, sizeof(Z80_HEADER), 1, f);
 
 	if (v1.flags==255) v1.flags = 1;
@@ -1557,10 +1568,11 @@ void load_scr(char *fname)
 	FILE *f;
 	unsigned char tmp[6912];
 	fopen_s(&f,fname, "rb");
-	assert(f);
-	fread(tmp, 6912, 1, f);
-	fclose(f);
-
+	if (f)
+	{
+		fread(tmp, 6912, 1, f);
+		fclose(f);
+	}
 	reset_machine();
 	set_ram(0x4000, tmp, 6912);
 	update_screen();
@@ -1738,9 +1750,11 @@ void save(void)
 		FILE *f;
 
 		fopen_s(&f,filename, "w");
-		assert(f);
-		fputs(text, f);
-		fclose(f);
+		if (f)
+		{
+			fputs(text, f);
+			fclose(f);
+		}
 		free(text);
 	}
 
@@ -1820,6 +1834,7 @@ void next_tape_block()
 
 void start_tape(void)
 {
+	tape.bit = 0;
 	next_tape_block();
 }
 
@@ -1863,7 +1878,6 @@ unsigned char get_next_bit(int elapsed)
 		else
 		{
 			elapsed -= tape.countdown;
-omg:
 			switch (tape.state)
 			{
 				case TS_STOPPED:
@@ -1946,7 +1960,6 @@ omg:
 								else
 								{
 									next_tape_block();
-									goto omg;
 								}
 							}
 						}
@@ -2003,7 +2016,7 @@ static void dmp(int elapsed)
 {
 	static char tmp[10000];
 	char *tptr = tmp;
-	tptr += sprintf_s(tptr, tmp - tptr + 10000, "[TAPE]\n");
+	tptr += sprintf_s(tptr, tmp - tptr + 10000, "\n[TAPE]\n");
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "elapsed %d\n", elapsed);
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "countdown %d\n", tape.countdown);
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pilot %d\n", tape.pilot);
