@@ -136,21 +136,20 @@ void add_click(unsigned char click)
 	if (!sound_on)
 		return;
 
-	return;
-
 	assert(click_buffer < clicks + BUFFER_SIZE * 2);
 	assert(click_buffer >= clicks);
 
 	//8bit unsigned is 0..255 with 128 as midpoint
+	const int power = 127;
 	if (click)
 	{
-		*click_buffer++ = 0x80;// 159;//0xff;
-		*click_buffer++ = 0x80;// 159;//0xff;
+		*click_buffer++ = 0x80;
+		*click_buffer++ = 0x80;
 	}
 	else
 	{
-		*click_buffer++ = 0;// 128;//127;
-		*click_buffer++ = 0;// 128;//127;
+		*click_buffer++ = (unsigned char)(0x80 + power);
+		*click_buffer++ = (unsigned char)(0x80 + power);
 	}
 
 	if (click_buffer == clicks + BUFFER_SIZE || click_buffer == clicks + BUFFER_SIZE * 2)
