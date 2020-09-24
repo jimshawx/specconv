@@ -335,7 +335,7 @@ return 0;
 //
 //---------------------------------------------------------------------------------------
 LRESULT CALLBACK CoverageWindowProc(
-  HWND hwnd,      // handle to window
+  HWND hwndDlg,      // handle to window
   UINT uMsg,      // message identifier
   WPARAM wParam,  // first message parameter
   LPARAM lParam   // second message parameter
@@ -367,10 +367,12 @@ LRESULT CALLBACK CoverageWindowProc(
 //			break;
 
 		case WM_CLOSE:
-			break;
+			show_cov = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
 
 		default:
-			return DefWindowProc(hwnd, uMsg, wParam, lParam);
+			return DefWindowProc(hwndDlg, uMsg, wParam, lParam);
 	}
 return 0;
 }
@@ -444,37 +446,37 @@ LRESULT CALLBACK WindowProc(
 					//options menu
 					case ID_OPTIONS_16K:
 						init_machine(SPEC_16K);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_48K:
 						init_machine(SPEC_48K);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_128K:
 						init_machine(SPEC_128K);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_PLUS2:
 						init_machine(SPEC_PLUS2);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_PLUS2A:
 						init_machine(SPEC_PLUS2A);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_PLUS3:
 						init_machine(SPEC_PLUS3);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 					case ID_OPTIONS_NONE:
 						init_machine(SPEC_48K);
-						emulating = EMU_STOP;
+						emulating = EMU_RUN;
 						update_display();
 						break;
 
@@ -584,6 +586,11 @@ LRESULT CALLBACK RegDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_CLOSE:
+			show_reg = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
 	}
 return 0;
 }
@@ -620,6 +627,11 @@ LRESULT CALLBACK MemDialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)"");
 			}
+			return 0;
+
+		case WM_CLOSE:
+			show_mem = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
 return 0;
@@ -659,6 +671,25 @@ LRESULT CALLBACK StatsDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_STATS, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_SIZING:
+			{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_STATS), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_STATS), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			}
+			return 0;
+
+		case WM_CLOSE:
+			show_cov = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
 	}
 return 0;
 }
@@ -696,6 +727,11 @@ LRESULT CALLBACK TraceDialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_STATS, WM_SETTEXT, 0, (LPARAM)"");
 			}
+			return 0;
+
+		case WM_CLOSE:
+			show_pct = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
 return 0;
@@ -735,6 +771,11 @@ LRESULT CALLBACK StackDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_STACK, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_CLOSE:
+			show_stk = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
 	}
 return 0;
 }
@@ -772,6 +813,11 @@ LRESULT CALLBACK FPStackDialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_FPSTACK, WM_SETTEXT, 0, (LPARAM)"");
 			}
+			return 0;
+
+		case WM_CLOSE:
+			show_fpu = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
 return 0;
@@ -811,6 +857,47 @@ LRESULT CALLBACK BASICDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)"");
 		}
 		return 0;
+
+		case WM_SIZING:
+			{
+			/*
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(basic_dialog, IDC_BASICEDIT), &edit);
+			parent = *(RECT *)lParam;
+
+			ScreenToClient(basic_dialog, (LPPOINT)&edit);
+			ScreenToClient(basic_dialog, (LPPOINT)&edit.right);
+
+			ScreenToClient(basic_dialog, (LPPOINT)&parent);
+			ScreenToClient(basic_dialog, (LPPOINT)&parent.right);
+
+			char tmp[1000];
+			sprintf_s(tmp, 1000, "D (%d,%d)-(%d,%d) E (%d,%d)-(%d,%d) %d,%d\n", parent.left, parent.top, parent.right, parent.bottom, edit.left, edit.top, edit.right, edit.bottom, edit.right-parent.right, edit.bottom-parent.bottom);
+			OutputDebugString(tmp);
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(basic_dialog, IDC_BASICEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			*/
+		
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_BASICEDIT), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_BASICEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			}
+			return 0;
+
+		case WM_CLOSE:
+			show_basic = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
 	}
 	return 0;
 }
@@ -1618,7 +1705,7 @@ int WINAPI WinMain(
 	clas.lpszClassName = coverage_class;
 	RegisterClassEx(&clas);
 	ex_style = WS_EX_TOOLWINDOW;
-	style = WS_CAPTION|WS_VISIBLE;
+	style = WS_CAPTION|WS_VISIBLE|WS_SYSMENU;
 	rect.top=rect.left=0;
 	rect.right=256;
 	rect.bottom=256;
@@ -1703,7 +1790,7 @@ int WINAPI WinMain(
 	emulate_init();
 	disassemble_plain();
 	update_display();
-	emulating = EMU_STOP;
+	emulating = EMU_RUN;
 
 	quit = 0;
 	do
