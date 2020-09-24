@@ -1874,7 +1874,7 @@ unsigned char get_next_bit(int elapsed)
 {
 	get_next_bitX(elapsed);
 	return tape.bit;
-
+/*
 	if (tape.state != TS_STOPPED)
 		universalT += elapsed;
 	
@@ -1897,6 +1897,7 @@ unsigned char get_next_bit(int elapsed)
 	}
 
 	return tape.bit;
+*/
 }
 
 unsigned char get_next_bitX(int elapsed)

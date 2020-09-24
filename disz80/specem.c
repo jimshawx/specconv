@@ -42,6 +42,7 @@ HWND emu_window;
 HWND stack_dialog;
 HWND fpu_dialog;
 HWND basic_dialog;
+HWND sysvar_dialog;
 HWND pctrace_dialog;
 HMENU main_menu;
 HMENU popup_menu;
@@ -58,6 +59,7 @@ char coverage_class[] = "speccovCLASS";
 void disassemble_plain(void);
 void show_startup(void);
 void update_display(void);
+static void update_status_bar(void);
 int toggle_breakpoint(unsigned short pc);
 void set_breakpoint(unsigned short pc);
 void set_temp_breakpoint(unsigned short pc);
@@ -67,7 +69,8 @@ void set_temp_breakpoint(unsigned short pc);
 //extern unsigned char memory[];
 extern void paint_screen(HDC hdc,unsigned int first_line);
 
-static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic;
+static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar;
+static int auto_update = 0;
 
 int border = 20;
 
@@ -369,7 +372,7 @@ LRESULT CALLBACK CoverageWindowProc(
 		case WM_CLOSE:
 			show_cov = 0;
 			ShowWindow(hwndDlg, SW_HIDE);
-			return 0;
+			break;
 
 		default:
 			return DefWindowProc(hwndDlg, uMsg, wParam, lParam);
@@ -546,6 +549,11 @@ LRESULT CALLBACK WindowProc(
 			}
 			break;
 
+		case WM_TIMER:
+			if (auto_update)
+				update_display();
+			break;
+
 		default:
 			return DefWindowProc(hwnd, uMsg, wParam, lParam);
 	}
@@ -628,6 +636,20 @@ LRESULT CALLBACK MemDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_MEMORY), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_MEMORY), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
 
 		case WM_CLOSE:
 			show_mem = 0;
@@ -815,6 +837,20 @@ LRESULT CALLBACK FPStackDialogProc(
 			}
 			return 0;
 
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_FPSTACK), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_FPSTACK), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
+
 		case WM_CLOSE:
 			show_fpu = 0;
 			ShowWindow(hwndDlg, SW_HIDE);
@@ -896,6 +932,63 @@ LRESULT CALLBACK BASICDialogProc(
 
 		case WM_CLOSE:
 			show_basic = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
+	}
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK SYSVARDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			CHARFORMAT charfmt;
+
+			charfmt.cbSize = sizeof(CHARFORMAT);
+			charfmt.dwMask = CFM_CHARSET | CFM_FACE | CFM_SIZE;
+			charfmt.dwEffects = 0;
+			charfmt.yHeight = 8 * 20;
+			charfmt.yOffset = 0;
+			charfmt.crTextColor = 0;
+			charfmt.bCharSet = ANSI_CHARSET;
+			charfmt.bPitchAndFamily = 0;
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
+
+			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+
+			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, WM_SETTEXT, 0, (LPARAM)"");
+		}
+		return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
+
+		case WM_CLOSE:
+			show_sysvar = 0;
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1313,6 +1406,12 @@ LRESULT CALLBACK DialogProc(
 					update_display();
 					break;
 
+				case IDC_TOGGLE_SYSVAR:
+					show_sysvar ^= 1;
+					ShowWindow(sysvar_dialog, show_sysvar ? SW_SHOW : SW_HIDE);
+					update_display();
+					break;
+
 				case IDC_TOGGLE_COVERAGE:
 					show_cov ^= 1;
 					ShowWindow(coverage_window, show_cov?SW_SHOW:SW_HIDE);
@@ -1351,22 +1450,21 @@ LRESULT CALLBACK DialogProc(
 
 				case IDC_SOUND:
 					toggle_sound();
-					SendMessage(status_window, SB_SETTEXT, 1, (LPARAM)(is_sound_on()?"ON":"OFF"));
+					update_status_bar();
 					break;
 
 				case IDC_FASTSCREEN:
 					toggle_fastscreen();
+					update_status_bar();
 					{
-						switch (get_screen_mode())
-						{
-							case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0 (scanline)"); break;
-							case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1 (frame)"); break;
-							case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2 (repaint)"); break;
-							case 3: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 3 (off)"); break;
-						}
+						
 					}
 					break;
 
+				case IDC_AUTOUPDATE:
+					auto_update ^= 1;
+					update_status_bar();
+					break;
 			}
 			break;
 			/*
@@ -1437,13 +1535,14 @@ void update_display()
 
 	//registers window
 	sprintf_s(regs_text, 1024,
-						"BC = %04X BC' = %04X\x0d\x0a"
-						"DE = %04X DE' = %04X\x0d\x0a"
-						"HL = %04X HL' = %04X\x0d\x0a"
-						"AF = %04X AF' = %04X\x0d\x0a"
-						"IX = %04X  IY = %04X\x0d\x0a"
-						"SP = %04X  PC = %04X\x0d\x0a"
-						"I = %02X  R = %02X R7=%d\x0d\x0a"
+						"BC %04X BC' %04X\x0d\x0a"
+						"DE %04X DE' %04X\x0d\x0a"
+						"HL %04X HL' %04X\x0d\x0a"
+						"AF %04X AF' %04X\x0d\x0a"
+						"IX %04X  IY %04X\x0d\x0a"
+						"SP %04X  PC %04X\x0d\x0a"
+						"I %02X  R %02X R7 %d\x0d\x0a"
+						"IM %d IFF1 %d IFF2 %d MEMPTR %04X\x0d\x0a"
 						"S Z 5 H 3 V N C\x0d\x0a"
 						"%d %d %d %d %d %d %d %d\x0d\x0a",
 
@@ -1454,6 +1553,7 @@ void update_display()
 						regs->ix[0].i, regs->ix[1].i,
 						regs->sp, regs->pc,
 						regs->i, regs->r, !!(regs->r7),
+						regs->im, regs->iff1, regs->iff2, regs->memptr,
 						!!(regs->b.f&FLAGS_SF),
 						!!(regs->b.f&FLAGS_ZF),
 						!!(regs->b.f&FLAGS_YF),
@@ -1465,30 +1565,30 @@ void update_display()
 						);
 	SendDlgItemMessage(reg_dialog, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)regs_text);
 
-	////memory window
-	//mem = 0;
-	//out = mem_text;
-	//for (y = 0; y < 512; y++)
-	//{
-	//	out += sprintf(out, "%04X ", mem);
-	//	for (x = 0; x < 128; x++)
-	//	{
-	//		out += sprintf(out, "%02X ", peek_fast(mem++));
-	//	}
-	//	if ((y%16)==0)
-	//	{
-	//		out += sprintf(out, "\x0d\x0a");
-	//		out += sprintf(out, "     ");
-	//		for (x = 0; x < 128; x++)
-	//			out += sprintf(out, "%02X ", (mem+x)&0x7f);
-	//		out += sprintf(out, "\x0d\x0a");
-	//		out += sprintf(out, "     ");
-	//		for (x = 0; x < 128; x++)
-	//			out += sprintf(out, "%02X ", (mem+x));
-	//	}
-	//	out += sprintf(out, "\x0d\x0a");
-	//}
-	//SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
+	//memory window
+	mem = 0;
+	out = mem_text;
+	for (y = 0; y < 512; y++)
+	{
+		out += sprintf_s(out,100, "%04X ", mem);
+		for (x = 0; x < 128; x++)
+		{
+			out += sprintf_s(out, 100,"%02X ", peek_fast(mem++));
+		}
+		if ((y%16)==0)
+		{
+			out += sprintf_s(out, 100, "\x0d\x0a");
+			out += sprintf_s(out, 100, "     ");
+			for (x = 0; x < 128; x++)
+				out += sprintf_s(out, 100, "%02X ", (mem+x)&0x7f);
+			out += sprintf_s(out, 100, "\x0d\x0a");
+			out += sprintf_s(out, 100, "     ");
+			for (x = 0; x < 128; x++)
+				out += sprintf_s(out, 100, "%02X ", (mem+x)&0xff);
+		}
+		out += sprintf_s(out, 100, "\x0d\x0a");
+	}
+	SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//stack window (last 16 stack entries)
 	out = mem_text;
@@ -1502,12 +1602,11 @@ void update_display()
 
 	//fp-stack window
 	out = mem_text;
-	mem = peek_fast(23656)+256*peek_fast(23657);
+	mem = peek_fastw(23656);
 	for (y = 0; y < 6; y++)
 	{
-		//out += sprintf(out, "%04X : %02X %02X %02X %02X %02X\x0d\x0a", mem, peek_fast(mem-1), peek_fast(mem-2), peek_fast(mem-3), peek_fast(mem-4), peek_fast(mem-5));
-		//mem -= 5;
-		out += sprintf(out, "%04X : %02X %02X %02X %02X %02X\x0d\x0a", mem, peek_fast(mem), peek_fast(mem+1), peek_fast(mem+2), peek_fast(mem+3), peek_fast(mem+4));
+		unsigned char *fp = peeka_fast(mem);
+		out += sprintf_s(out, 1000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
 		mem += 5;
 	}
 	SendDlgItemMessage(fpu_dialog, IDC_FPSTACK, WM_SETTEXT, 0, (LPARAM)mem_text);
@@ -1615,9 +1714,29 @@ void update_display()
 	char *basic_text = update_basic();
 	SendDlgItemMessage(basic_dialog, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)basic_text);
 
+	char *sysvar_text = get_sysvars();
+
+	LRESULT dlgLine = SendDlgItemMessage(sysvar_dialog, IDC_SYSVAREDIT, EM_GETFIRSTVISIBLELINE, 0, 0);
+	SendDlgItemMessage(sysvar_dialog, IDC_SYSVAREDIT, WM_SETTEXT, 0, (LPARAM)sysvar_text);
+	SendDlgItemMessage(sysvar_dialog, IDC_SYSVAREDIT, EM_LINESCROLL, 0, dlgLine);
+
 return;
 }
 #pragma warning(pop)
+
+static void update_status_bar(void)
+{
+	switch (get_screen_mode())
+	{
+		case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0 (scanline)"); break;
+		case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1 (frame)"); break;
+		case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2 (repaint)"); break;
+		case 3: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 3 (off)"); break;
+	}
+	SendMessage(status_window, SB_SETTEXT, 1, (LPARAM)(is_sound_on() ? "Sound ON" : "Sound OFF"));
+	SendMessage(status_window, SB_SETTEXT, 2, (LPARAM)(auto_update ? "Dlg Update ON" : "Dlg Update OFF"));
+	ShowWindow(status_window, SW_SHOW);
+}
 
 static char working_directory[_MAX_PATH];
 char *get_working_folder(void)
@@ -1691,7 +1810,7 @@ int WINAPI WinMain(
 	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);//NULL;
 	clas.lpszClassName = emu_class;
 	RegisterClassEx(&clas);
-	ex_style = WS_EX_TOOLWINDOW;
+	ex_style = WS_EX_TOOLWINDOW /*| WS_EX_COMPOSITED*/;
 	style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
 	rect.top=rect.left=0;
 	rect.right=256+2*20;//border;
@@ -1737,11 +1856,13 @@ int WINAPI WinMain(
 	GetWindowRect(dis_window, &rect);
 	MoveWindow(status_window, 0, rect.bottom, 0,0, TRUE);
 	}
+	update_status_bar();
 
 	stack_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_STACK, dis_window, (DLGPROC)StackDialogProc);
 	fpu_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_FPSTACK, dis_window, (DLGPROC)FPStackDialogProc);
 
 	basic_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
+	sysvar_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_SYSVARS, dis_window, (DLGPROC)SYSVARDialogProc);
 
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
 	background = CreatePatternBrush(hbmp);
@@ -1764,9 +1885,11 @@ int WINAPI WinMain(
 	GetWindowRect(reg_dialog, &rect);
 	SetWindowPos(emu_window, NULL, rect.right, rect2.bottom, 0,0, SWP_NOSIZE);
 
-	show_reg = show_mem = show_stk = show_fpu = show_cov = show_pct = 1;
+	//show_reg = show_mem = show_stk = show_fpu = show_cov = show_pct = 1;
 
 	hourglass = LoadCursor(NULL, IDC_WAIT);
+
+	SetTimer(dis_window, 1, 1000, NULL);
 
 //	EMU_STOP,
 //	EMU_RUN,
@@ -1774,7 +1897,7 @@ int WINAPI WinMain(
 //	EMU_STEPINTO,
 
 	ShowWindow(coverage_window, SW_HIDE);
-	ShowWindow(reg_dialog, SW_SHOWNORMAL);
+	ShowWindow(reg_dialog, SW_SHOWNORMAL); show_reg = 1;
 	ShowWindow(mem_dialog, SW_HIDE);
 	ShowWindow(pctrace_dialog, SW_HIDE);
 	ShowWindow(stats_dialog, SW_HIDE);
@@ -1790,6 +1913,7 @@ int WINAPI WinMain(
 	emulate_init();
 	disassemble_plain();
 	update_display();
+
 	emulating = EMU_RUN;
 
 	quit = 0;
@@ -1832,6 +1956,8 @@ int WINAPI WinMain(
 		}
 
 	} while (!quit);
+
+	KillTimer(dis_window, 1);
 
 	emulate_stop();
 	AY_shutdown();
