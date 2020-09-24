@@ -2,6 +2,8 @@
 // Microsoft Visual C++ generated include file.
 // Used by Script1.rc
 //
+
+#define IDI_ZXICON                      7
 #define IDR_MENU1                       101
 #define IDD_DISDIALOG                   102
 #define IDD_GFXDIALOG                   103
@@ -62,7 +64,6 @@
 #define IDC_PLAY_TAPE                   1047
 #define IDC_STOP_TAPE                   1048
 #define IDC_STACK                       1049
-#define IDC_TOGGLE_REG2                 1049
 #define IDC_TOGGLE_BASIC                1049
 #define IDC_FPSTACK                     1050
 #define IDC_TOGGLE_STACK                1051
@@ -102,7 +103,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        118
+#define _APS_NEXT_RESOURCE_VALUE        126
 #define _APS_NEXT_COMMAND_VALUE         40019
 #define _APS_NEXT_CONTROL_VALUE         1066
 #define _APS_NEXT_SYMED_VALUE           104

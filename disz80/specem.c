@@ -1669,7 +1669,7 @@ int WINAPI WinMain(
 	clas.cbClsExtra = 0;
 	clas.cbWndExtra = 0;
 	clas.hInstance = hInstance;
-	clas.hIcon = NULL;
+	clas.hIcon = LoadIcon(hInstance, (LPCSTR)IDI_ZXICON);
 	clas.hCursor = NULL;
 	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);
 	clas.lpszMenuName = NULL;
