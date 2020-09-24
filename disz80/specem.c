@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <richedit.h>
+#include <process.h>
 
 #include <assert.h>
 #include <stdio.h>
@@ -558,6 +559,26 @@ LRESULT CALLBACK WindowProc(
 			return DefWindowProc(hwnd, uMsg, wParam, lParam);
 	}
 return 0;
+}
+
+VOID CALLBACK UIUpdateTimerProc(
+	HWND hwnd,        // handle to window for timer messages 
+	UINT message,     // WM_TIMER message 
+	UINT idTimer,     // timer identifier 
+	DWORD dwTime)     // current system time 
+{
+	if (auto_update)
+		update_display();
+}
+
+DWORD WINAPI UIUpdateThreadProc(LPVOID lpThreadParameter)
+{
+	for (;;)
+	{
+		if (auto_update)
+			update_display();
+		Sleep(1000);
+	}
 }
 
 //---------------------------------------------------------------------------------------
@@ -1890,6 +1911,8 @@ int WINAPI WinMain(
 	hourglass = LoadCursor(NULL, IDC_WAIT);
 
 	SetTimer(dis_window, 1, 1000, NULL);
+	//SetTimer(dis_window, 1, 1000, UIUpdateTimerProc);
+	//_beginthreadex(NULL, 0, UIUpdateThreadProc, NULL, 0, NULL);
 
 //	EMU_STOP,
 //	EMU_RUN,
