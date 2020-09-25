@@ -65,9 +65,6 @@ int toggle_breakpoint(unsigned short pc);
 void set_breakpoint(unsigned short pc);
 void set_temp_breakpoint(unsigned short pc);
 
-//extern SNA_HEADER start_regs;
-//extern unsigned char *code;
-//extern unsigned char memory[];
 extern void paint_screen(HDC hdc,unsigned int first_line);
 
 static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar;
@@ -101,11 +98,10 @@ return 0;
 }
 
 int emulating = 0;
-//int rom_no=0;
+
 void set_rom_menu(int machine_no)
 {
 	MENUITEMINFO mii;
-//	int machine_no = get_machine_type();
 
 	mii.cbSize = sizeof(MENUITEMINFO);
 	mii.fMask = MIIM_STATE;
@@ -137,6 +133,7 @@ void set_wait_cursor()
 {
 	old_cursor = SetCursor(hourglass);
 }
+
 void unset_wait_cursor()
 {
 	SetCursor(old_cursor);
@@ -561,26 +558,6 @@ LRESULT CALLBACK WindowProc(
 return 0;
 }
 
-VOID CALLBACK UIUpdateTimerProc(
-	HWND hwnd,        // handle to window for timer messages 
-	UINT message,     // WM_TIMER message 
-	UINT idTimer,     // timer identifier 
-	DWORD dwTime)     // current system time 
-{
-	if (auto_update)
-		update_display();
-}
-
-DWORD WINAPI UIUpdateThreadProc(LPVOID lpThreadParameter)
-{
-	for (;;)
-	{
-		if (auto_update)
-			update_display();
-		Sleep(1000);
-	}
-}
-
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -920,14 +897,14 @@ LRESULT CALLBACK BASICDialogProc(
 			/*
 			RECT edit;
 			RECT parent;
-			GetWindowRect(GetDlgItem(basic_dialog, IDC_BASICEDIT), &edit);
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_BASICEDIT), &edit);
 			parent = *(RECT *)lParam;
 
-			ScreenToClient(basic_dialog, (LPPOINT)&edit);
-			ScreenToClient(basic_dialog, (LPPOINT)&edit.right);
+			ScreenToClient(hwndDlg, (LPPOINT)&edit);
+			ScreenToClient(hwndDlg, (LPPOINT)&edit.right);
 
-			ScreenToClient(basic_dialog, (LPPOINT)&parent);
-			ScreenToClient(basic_dialog, (LPPOINT)&parent.right);
+			ScreenToClient(hwndDlg, (LPPOINT)&parent);
+			ScreenToClient(hwndDlg, (LPPOINT)&parent.right);
 
 			char tmp[1000];
 			sprintf_s(tmp, 1000, "D (%d,%d)-(%d,%d) E (%d,%d)-(%d,%d) %d,%d\n", parent.left, parent.top, parent.right, parent.bottom, edit.left, edit.top, edit.right, edit.bottom, edit.right-parent.right, edit.bottom-parent.bottom);
@@ -936,7 +913,7 @@ LRESULT CALLBACK BASICDialogProc(
 			edit.right = parent.right - 18;
 			edit.bottom = parent.bottom - 20;
 
-			SetWindowPos(GetDlgItem(basic_dialog, IDC_BASICEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_BASICEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
 			*/
 		
 			RECT edit;
@@ -1733,7 +1710,13 @@ void update_display()
 	update_screen();
 
 	char *basic_text = update_basic();
-	SendDlgItemMessage(basic_dialog, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)basic_text);
+	size_t len = strlen(basic_text);
+	int wlen = MultiByteToWideChar(CP_UTF8, 0, basic_text, len, NULL, 0);
+	wchar_t *wtxt = malloc((wlen+1) * sizeof *wtxt);
+	MultiByteToWideChar(CP_UTF8, 0, basic_text, len, wtxt, wlen);
+	wtxt[wlen] = 0;
+	SendDlgItemMessageW(basic_dialog, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)wtxt);
+	free(wtxt);
 
 	char *sysvar_text = get_sysvars();
 
@@ -1882,7 +1865,7 @@ int WINAPI WinMain(
 	stack_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_STACK, dis_window, (DLGPROC)StackDialogProc);
 	fpu_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_FPSTACK, dis_window, (DLGPROC)FPStackDialogProc);
 
-	basic_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
+	basic_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
 	sysvar_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_SYSVARS, dis_window, (DLGPROC)SYSVARDialogProc);
 
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
@@ -1911,8 +1894,6 @@ int WINAPI WinMain(
 	hourglass = LoadCursor(NULL, IDC_WAIT);
 
 	SetTimer(dis_window, 1, 1000, NULL);
-	//SetTimer(dis_window, 1, 1000, UIUpdateTimerProc);
-	//_beginthreadex(NULL, 0, UIUpdateThreadProc, NULL, 0, NULL);
 
 //	EMU_STOP,
 //	EMU_RUN,

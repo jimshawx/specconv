@@ -155,15 +155,31 @@ char *update_basic(void)
 				//non-printing character
 				t += sprintf_s(t, 7, "%02X ", (int)c);
 			}
-			else if (c > 127 && c < 165)
+			else if (c == 96)
 			{
-				//UDG etc
-				t += sprintf_s(t, 7, "%02X ", (int)c);
+				// £
+				t += sprintf_s(t, 7, "\xa3");
 			}
-			else if (c >= 32 && c <= 127)
+			else if (c == 127)
+			{
+				// ©
+				t += sprintf_s(t, 7, "\xa9");
+			}
+			else if (c >= 32 && c < 128)
 			{
 				//ASCII (almost)
 				*t++ = c;
+			}
+			else if (c >= 128 && c < 144)
+			{
+				//block gfx
+				const unsigned short gfx[16] = { ' ', 0x259d, 0x2598, 0x2580, 0x2597, 0x2590, 0x259a, 0x259c, 0x2596, 0x259e, 0x258d, 0x259b, 0x2583, 0x259f, 0x2599, 0x2588 };
+				t += WideCharToMultiByte(CP_UTF8, 0, &gfx[c - 128], 1, t, 10, NULL, FALSE);
+			}
+			else if (c >= 144 && c < 165)
+			{
+				//21 x UDG A-U
+				t += sprintf_s(t, 7, "%c", c-144+'A');
 			}
 			else if (c >= 165)
 			{
