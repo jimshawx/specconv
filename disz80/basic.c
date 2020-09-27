@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <assert.h>
+#include <ctype.h>
 
 #include "basic.h"
 #include "machine.h"
@@ -13,98 +14,108 @@
 static char basic[200000];
 extern MACHINE machine;
 
-const char *const keywords[255 - 165 + 1] = {
-"RND",
-"INKEY$",
-"PI",
-"FN",
-"POINT",
-"SCREEN$",
-"ATTR",
-"AT",
-"TAB",
-"VAL$",
-"CODE",
-"VAL",
-"LEN",
-"SIN",
-"COS",
-"TAN",
-"ASN",
-"ACS",
-"ATN",
-"LN",
-"EXP",
-"INT",
-"SOR",
-"SGN",
-"ABS",
-"PEEK",
-"IN",
-"USR",
-"STR$",
-"CHR$",
-"NOT",
-"BIN",
-"OR",
-"AND",
-"<=",
-">=",
-"<>",
-"LINE",
-"THEN",
-"TO",
-"STEP",
-"DEF FN",
-"CAT",
-"FORMAT",
-"MOVE",
-"ERASE",
-"OPEN #",
-"CLOSE #",
-"MERGE",
-"VERIFY",
-"BEEP",
-"CIRCLE",
-"INK",
-"PAPER",
-"FLASH",
-"BRIGHT",
-"INVERSE",
-"OVER",
-"OUT",
-"LPRINT",
-"LLIST",
-"STOP",
-"READ",
-"DATA",
-"RESTORE",
-"NEW",
-"BORDER",
-"CONTINUE",
-"DIM",
-"REM",
-"FOR",
-"GO TO",
-"GO SUB",
-"INPUT",
-"LOAD",
-"LIST",
-"LET",
-"PAUSE",
-"NEXT",
-"POKE",
-"PRINT",
-"PLOT",
-"RUN",
-"SAVE",
-"RANDOMIZE",
-"IF",
-"CLS",
-"DRAW",
-"CLEAR",
-"RETURN",
-"COPY"
+typedef struct
+{
+	const char *const name;
+	const char *const program;
+} KEYWORD;
+
+//b - bracketed pair
+//p - unbracketed pair
+//n - numeric
+//o - operator
+KEYWORD keywords[255 - 165 + 1] = {
+	{"RND",""},
+	{"INKEY$",""},
+	{"PI",""},
+	{"FN",""},
+	{"POINT","b"},
+	{"SCREEN$","b"},
+	{"ATTR","b"},
+	{"AT","p"},
+	{"TAB","n"},
+	{"VAL$","s"},
+	{"CODE","s"},
+	{"VAL","s"},
+	{"LEN","s"},
+	{"SIN","n"},
+	{"COS","n"},
+	{"TAN","n"},
+	{"ASN","n"},
+	{"ACS","n"},
+	{"ATN","n"},
+	{"LN","n"},
+	{"EXP","n"},
+	{"INT","n"},
+	{"SOR","n"},
+	{"SGN","n"},
+	{"ABS","n"},
+	{"PEEK","p"},
+	{"IN","n"},
+	{"USR","n"},
+	{"STR$","n"},
+	{"CHR$","n"},
+	{"NOT","n"},
+	{"BIN","n"},
+	{"OR","o"},
+	{"AND","o"},
+	{"<=","o"},
+	{">=","o"},
+	{"<>","o"},
+	{"LINE",""},
+	{"THEN",""},
+	{"TO",""},
+	{"STEP",""},
+	{"DEF FN","5"},
+	{"CAT",""},
+	{"FORMAT","A"},
+	{"MOVE","A,A"},
+	{"ERASE","A"},
+	{"OPEN #","6,A"},
+	{"CLOSE #","6"},
+	{"MERGE","B"},
+	{"VERIFY","B"},
+	{"BEEP","8"},
+	{"CIRCLE","95"},
+	{"INK","7"},
+	{"PAPER","7"},
+	{"FLASH","7"},
+	{"BRIGHT","7"},
+	{"INVERSE","7"},
+	{"OVER","7"},
+	{"OUT","8"},
+	{"LPRINT","5"},
+	{"LLIST","5"},
+	{"STOP",""},
+	{"READ","5"},
+	{"DATA","5"},
+	{"RESTORE","3"},
+	{"NEW",""},
+	{"BORDER","6"},
+	{"CONTINUE",""},
+	{"DIM","5"},
+	{"REM","5"},
+	{"FOR","4=6TO65"},
+	{"GO TO","6"},
+	{"GO SUB","6"},
+	{"INPUT","5"},
+	{"LOAD","B"},
+	{"LIST","5"},
+	{"LET","1=2"},
+	{"PAUSE","6"},
+	{"NEXT","4"},
+	{"POKE","8"},
+	{"PRINT","5"},
+	{"PLOT","9"},
+	{"RUN","3"},
+	{"SAVE","B"},
+	{"RANDOMIZE","3"},
+	{"IF","6THEN5"},
+	{"CLS",""},
+	{"DRAW","95"},
+	{"CLEAR","3"},
+	{"RETURN",""},
+	{"COPY", ""}
 };
 
 char *update_basic(void)
@@ -184,7 +195,7 @@ char *update_basic(void)
 			else if (c >= 165)
 			{
 				//keyword
-				t += sprintf_s(t, 20, "%s ", keywords[c - 165]);
+				t += sprintf_s(t, 20, "%s ", keywords[c - 165].name);
 			}
 			else
 			{
@@ -220,7 +231,7 @@ replace the first bit in the second byte which we know is 1 by the sign: 0 for p
 write the exponent +128 in the first byte. For instance, suppose our number is 1/10
 1/10 =4/5x2-3
 	
-	There is an alternative way of storing whole numbers between 65535 and +65535:
+	There is an alternative way of storing whole numbers between -65535 and +65535:
 
 the first byte is 0.
 the second byte is 0 for a positive number, FFh for a negative one,
@@ -386,3 +397,685 @@ char *get_sysvars(void)
 
 	return sysvartxt;
 }
+
+/*
+1A48 DEFB + B1 DEF FN 1AF9 1A61 DEFB + 94 BORDER 1AF5
+1A49 DEFB + CB CAT 1B14 1A62 DEFB + 56 CONTINUE 1AB8
+1A4A DEFB + BC FORMAT 1B06 1A63 DEFB + 3F DIM 1AA2
+1A4B DEFB + BF MOVE 1B0A 1A64 DEFB + 41 REM 1AA5
+1A4C DEFB + C4 ERASE 1B10 1A65 DEFB + 2B FOR 1A90
+1A4D DEFB + AF OPEN # 1AFC 1A66 DEFB + 17 GO TO 1A7D
+1A4E DEFB + B4 CLOSE # 1B02 1A67 DEFB + 1F GO SUB 1A86
+1A4F DEFB + 93 MERGE 1AE2 1A68 DEFB + 37 INPUT 1A9F
+1A50 DEFB + 91 VERIFY 1AE1 1A69 DEFB + 77 LOAD 1AE0
+1A51 DEFB + 92 BEEP 1AE3 1A6A DEFB + 44 LIST 1AAE
+1A52 DEFB + 95 CIRCLE 1AE7 1A6B DEFB + 0F LET 1A7A
+1A53 DEFB + 98 INK 1AEB 1A6C DEFB + 59 PAUSE 1AC5
+1A54 DEFB + 98 PAPER 1AEC 1A6D DEFB + 2B NEXT 1A98
+1A55 DEFB + 98 FLASH 1AED 1A6E DEFB + 43 POKE 1AB1
+1A56 DEFB + 98 BRIGHT 1AEE 1A6F DEFB + 2D PRINT 1A9C
+1A57 DEFB + 98 INVERSE 1AEF 1A70 DEFB + 51 PLOT 1AC1
+1A58 DEFB + 98 OVER 1AF0 1A71 DEFB + 3A RUN 1AAB
+1A59 DEFB + 98 OUT 1AF1 1A72 DEFB + 6D SAVE 1ADF
+1A5A DEFB + 7F LPRINT 1AD9 1A73 DEFB + 42 RANDOMIZE 1AB5
+1A5B DEFB + 81 LLIST 1ADC 1A74 DEFB + 0D IF 1A81
+1A5C DEFB + 2E STOP 1A8A 1A75 DEFB + 49 CLS 1ABE
+1A5D DEFB + 6C READ 1AC9 1A76 DEFB + 5C DRAW 1AD2
+1A5E DEFB + 6E DATA 1ACC 1A77 DEFB + 44 CLEAR 1ABB
+1A5F DEFB + 70 RESTORE 1ACF 1A78 DEFB + 15 RETURN 1A8D
+1A60 DEFB + 48 NEW 1AA8 1A79 DEFB + 5D COPY 1AD6
+1A7A P-LET DEFB +01 CLASS-01
+ DEFB +3D '='
+ DEFB +02 CLASS-02
+1A7D P-GO-TO DEFB +06 CLASS-06
+ DEFB +00 CLASS-00
+ DEFB +67,+1E GO-TO,1E67
+1A81 P-IF DEFB +06 CLASS-06
+ DEFB +CB 'THEN'
+ DEFB +05 CLASS-05
+ DEFB +F0,+1C IF,1CF0
+1A86 P-GO-SUB DEFB +06 CLASS-06
+ DEFB +00 CLASS-00
+ DEFB +ED,+1E GO-SUB,1EED
+1A8A P-STOP DEFB +00 CLASS-00
+ DEFB +EE,+1C STOP,1CEE
+1A8D P-RETURN DEFB +00 CLASS-00
+ DEFB +23,+1F RETURN,1F23
+1A90 P-FOR DEFB +04 CLASS-04
+ DEFB +3D '='
+ DEFB +06 CLASS-06
+ DEFB +CC 'TO'
+ DEFB +06 CLASS-06
+ DEFB +05 CLASS-05
+ DEFB +03,+1D FOR,1D03
+84 
+1A98 P-NEXT DEFB +04 CLASS-04
+ DEFB +00 CLASS-00
+ DEFB +AB,+1D NEXT,1DAB
+1A9C P-PRINT DEFB +05 CLASS-05
+ DEFB +CD,+1F PRINT,1FCD
+1A9F P-INPUT DEFB +05 CLASS-05
+ DEFB +89,+20 INPUT,2089
+1AA2 P-DIM DEFB +05 CLASS-05
+ DEFB +02,+2C DIM,2C02
+1AA5 P-REM DEFB +05 CLASS-05
+ DEFB +B2,+1B REM,1BB2
+1AA8 P-NEW DEFB +00 CLASS-00
+ DEFB +B7,+11 NEW,11B7
+1AAB P-RUN DEFB +03 CLASS-03
+ DEFB +A1,+1E RUN,1EA1
+1AAE P-LIST DEFB +05 CLASS-05
+ DEFB +F9,+17 LIST,17F9
+1AB1 P-POKE DEFB +08 CLASS-08
+ DEFB +00 CLASS-00
+ DEFB +80,+1E POKE,1E80
+1AB5 P-RANDOM DEFB +03 CLASS-03
+ DEFB +4F,+1E RANDOMIZE,1E4F
+1AB8 P-CONT DEFB +00 CLASS-00
+ DEFB +5F,+1E CONTINUE,1E5F
+1ABB P-CLEAR DEFB +03 CLASS-03
+ DEFB +AC,+1E CLEAR,1EAC
+1ABE P-CLS DEFB +00 CLASS-00
+ DEFB +6B,+0D CLS,0D6B
+1AC1 P-PLOT DEFB +09 CLASS-09
+ DEFB +00 CLASS-00
+ DEFB +DC,+22 PLOT,22DC
+1AC5 P-PAUSE DEFB +06 CLASS-06
+ DEFB +00 CLASS-00
+ DEFB +3A,+1F PAUSE,1F3A
+1AC9 P-READ DEFB +05 CLASS-05
+ DEFB +ED,+1D READ,1DED
+1ACC P-DATA DEFB +05 CLASS-05
+ DEFB +27,+1E DATA,1E27
+1ACF P-RESTORE DEFB +03 CLASS-03
+ DEFB +42,+1E RESTORE,1E42
+1AD2 P-DRAW DEFB +09 CLASS-09
+ DEFB +05 CLASS-05
+ DEFB +82,+23 DRAW,2382
+1AD6 P-COPY DEFB +00 CLASS-00
+ DEFB +AC+0E COPY,0EAC
+1AD9 P-LPRINT DEFB +05 CLASS-05
+ DEFB +C9,+1F LPRINT,1FC9
+1ADC P-LLIST DEFB +05 CLASS-05
+ DEFB +F5,+17 LLIST,17F5
+1ADF P-SAVE DEFB +0B CLASS-0B
+1AE0 P-LOAD DEFB +0B CLASS-0B
+1AE1 P-VERIFY DEFB +0B CLASS-0B
+1AE2 P-MERGE DEFB +0B CLASS-0B
+1AE3 P-BEEP DEFB +08 CLASS-08
+ DEFB +00 CLASS-00
+ DEFB +F8,+03 BEEP,03F8
+1AE7 P-CIRCLE DEFB +09 CLASS-09
+ DEFB +05 CLASS-05
+ DEFB +20,+23 CIRCLE,2320
+1AEB P-INK DEFB +07 CLASS-07
+1AEC P-PAPER DEFB +07 CLASS-07
+1AED P-FLASH DEFB +07 CLASS-07
+1AEE P-BRIGHT DEFB +07 CLASS-07
+85
+1AEF P-INVERSE DEFB +07 CLASS-07
+1AF0 P-OVER DEFB +07 CLASS-07
+1AF1 P-OUT DEFB +08 CLASS-08
+ DEFB +00 CLASS-00
+ DEFB +7A,+1E OUT,1E7A
+1AF5 P-BORDER DEFB +06 CLASS-06
+ DEFB +00 CLASS-00
+ DEFB +94,+22 BORDER,2294
+1AF9 P-DEF-FN DEFB +05 CLASS-05
+ DEFB +60,+1F DEF-FN,1F60
+1AFC P-OPEN DEFB +06 CLASS-06
+ DEFB +2C ','
+ DEFB +0A CLASS-0A
+ DEFB +00 CLASS-00
+ DEFB +36,+17 OPEN,1736
+1B02 P-CLOSE DEFB +06 CLASS-06
+ DEFB +00 CLASS-00
+ DEFB +E5,+16 CLOSE,16E5
+1B06 P-FORMAT DEFB +0A CLASS-0A
+ DEFB +00 CLASS-00
+ DEFB +93,+17 CAT-ETC,1793
+1B0A P-MOVE DEFB +0A CLASS-0A
+ DEFB +2C ','
+ DEFB +0A CLASS-0A
+ DEFB +00 CLASS-00
+ DEFB +93,+17 CAT-ETC,1793
+1B10 P-ERASE DEFB +0A CLASS-0A
+ DEFB +00 CLASS-00
+ DEFB +93,+17 CAT-ETC,1793
+1B14 P-CAT DEFB +00 CLASS-00
+ DEFB +93,+17 CAT-ETC,1793
+*/
+
+/*
+Note: The requirements for the different command classes are as follows:
+CLASS-00 - No further operands.
+CLASS-01 - Used in LET. A variable is required.
+CLASS-02 - Used in LET. An expression, numeric or string, must follow.
+CLASS-03 - A numeric expression may follow. Zero to be used in case of default.
+CLASS-04 - A single character variable must follow.
+CLASS-05 - A set of items may be given.
+CLASS-06 - A numeric expression must follow.
+CLASS-07 - Handles colour items.
+CLASS-08 - Two numeric expressions, separated by a comma, must follow.
+CLASS-09 - As for CLASS-08 but colour items may precede the expressions.
+CLASS-0A - A string expression must follow.
+CLASS-0B - Handles cassette routines.
+*/
+
+/*
+the name of a string variable has to be a single letter followed by $; 
+and the name of the control variable of a FOR-NEXT loop must be a single letter;
+but the names of ordinary numeric variables are much freer.
+They can use any letters or digits as long as the first one is a letter.
+You can put spaces in as well to make it easier to read, but they won't count as part of the name.
+*/
+
+int whitespace(unsigned char *t)
+{
+	unsigned char *w=t;
+	while (*w == ' ' || *w == 9)
+		w++;
+	return (int)(w - t);
+}
+
+void rtrim(char *w)
+{
+	char *q = w + strlen(w) - 1;
+	while (*q == ' ' && q > w)
+		*q-- = '\0';
+}
+
+int eol(char *w)
+{
+	return *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
+}
+
+int is_operator(char *w)
+{
+	return *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^';
+}
+
+int get_linenumber(unsigned char *t)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	int num = 0;
+	int mul = 1;
+
+	while (isdigit(*w))
+	{
+		num += (*w - '0') * mul;
+		mul *= 10;
+		w++;
+	}
+
+	return (int)(w - t);
+}
+
+int get_literal(unsigned char *t, char p)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+	assert(*w == p);
+	w++;
+
+	return (int)(w - t);
+}
+
+static char tmp[1000];
+int get_keyword(unsigned char *t, KEYWORD **k)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	char *q = tmp;
+	if (isalpha(*w) && isupper(*w))
+	{
+		*q++ = *w++;
+		while ((isalpha(*w) && isupper(*w)) || *w == '$' || *w == ' ')
+			*q++ = *w++;
+	}
+	*q = '\0';
+	rtrim(tmp);
+
+	KEYWORD *kw = keywords;
+	*k = NULL;
+	for (int i = 0; i < sizeof keywords / sizeof * keywords; i++, kw++)
+	{
+		if (strcmp(kw->name, tmp) == 0)
+		{
+			*k = kw;
+			break;
+		}
+	}
+	return (int)(w - t);
+}
+
+int get_number(unsigned char *t)
+{
+	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
+
+	//- is already gone, unary - eats it
+
+	unsigned char *w = t;
+	char *q = tmp;
+
+	while (isdigit(*w))
+		*q++ = *w++;
+	if (*w == '.')
+	{
+		*q++ = *w++;
+		while (isdigit(*w))
+			*q++ = *w++;
+	}
+	if (*w == 'e')
+	{
+		*q++ = *w++;
+		int c = 0;
+		while (isdigit(*w) && c < 2)
+		{
+			*q++ = w++;
+			c++;
+		}
+	}
+	*q = '\0';
+	double d = strtod(tmp, NULL);
+
+	return (int)(w - t);
+}
+
+int get_class_01_variable_name(unsigned char *t)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	// a single letter followed by $
+	// or a letter followed by letters numbers and spaces
+
+	char *q = tmp;
+	if (isalpha(*w))
+	{
+		*q++ = *w++;
+		if (*w == '$')
+		{
+			*q++ = w;
+		}
+		else
+		{
+			while (isalpha(*w) || *w == ' ')
+				*q++ = *q++;
+		}
+	}
+	*q++ = '\0';
+	rtrim(tmp);
+
+	return (int)(w - t);
+}
+
+int get_class_02_expression_numeric_or_string(unsigned char *t)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	//w += get_class_06_expression_numeric(w);
+	w += get_class_06_expression_string(w);
+
+	//either class_0A or class_06
+	return (int)(w - t);
+}
+
+int get_class_03_optional_expression_numeric(unsigned char *t)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	//either 
+	//':'
+	//New Line
+	//numeric expression (class_06)
+
+	if (!eol(*w))
+		w += get_class_06_expression_numeric(w);
+
+	return (int)(w-t);
+}
+
+int get_class_04_single_character(unsigned char *t)
+{
+	unsigned char *w = t;
+	w += whitespace(w);
+
+	assert(isalpha(*w));
+
+	w++;
+	return (int)(w - t);
+}
+
+int get_class_05_set_of_items(unsigned char *t)
+{
+	unsigned char *w = t;
+
+	//class_02
+	//followed by
+	//',' class_02
+
+	do
+	{
+		w += get_class_02_expression_numeric_or_string(w);
+		w += whitespace(w);
+	} while (*w++ == ',');
+
+	return (int)(w-t);
+}
+
+int get_class_06_expression_numeric(unsigned char *t)
+{
+	//
+	//either
+	//(
+	//a multi-character variable
+	//a KEYWORD function
+	//+-*/^ operator
+	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
+	//)
+
+	unsigned char *w = t;
+
+	int brackets = 0;
+	int inquote = 0;
+	for (;;)
+	{
+		for (;;)
+		{
+			w += whitespace(w);
+			if (eol(w))
+				break;
+
+			if (*w == '(')
+			{
+				brackets++;
+				w += get_class_06_expression_numeric(w);
+			}
+			else if (*w == ')')
+			{
+				brackets--;
+				if (brackets == 0)
+				{
+					w++;
+					break;
+				}
+			}
+			else if (*w == '"' && !inquote) inquote = 1;
+			else if (*w == '"' && w[1] != '"' && inquote) { inquote = 0; w++; }
+			else if (isdigit(*w) || *w == '.') w += get_number(w);
+			else if (is_operator(*w))
+			{
+				w++;
+				w += get_class_06_expression_numeric(w + 1);
+			}
+			else
+			{
+				//is it a keyword?
+				KEYWORD *keyword;
+				int l = get_keyword(w, &keyword);
+				if (keyword != NULL)
+				{
+					w += l;
+
+					if (keyword->program[0] == 'n')
+						w += get_class_06_expression_numeric(w);
+					else if (keyword->program[0] == 's')
+						w += get_class_0A_expression_string(w);
+					else if (keyword->program[1] == 'p')
+						w += get_class_08_two_numerical_expressions(w);
+					else if (keyword->program[1] == 'b')
+					{
+						w += get_literal(w, '(');
+						w += get_class_08_two_numerical_expressions(w);
+						w += get_literal(w, ')');
+					}
+				}
+				else if (isalpha(*w))
+				{
+					//it's a variable
+					w++;
+					while (isalnum(*w) || *w == ' ')
+						w++;
+				}
+			}
+			w++;
+		}
+		w += whitespace(w);
+
+		if (!is_operator(*w))
+			break;
+		w++;
+	}
+
+	assert(brackets == 0);
+	assert(inquote == 0);
+
+	return (int)(w - t);
+}
+
+int get_class_07_colour(unsigned char *t)
+{
+	assert(0);
+	return 0;
+}
+
+int get_class_08_two_numerical_expressions(unsigned char *t)
+{
+	unsigned char *w = t;
+
+	//class_06 ',' class_06
+	w += get_class_06_expression_numeric(w);
+	w += get_literal(w, ',');
+	w += get_class_06_expression_numeric(w);
+
+	return (int)(w-t);
+}
+
+int get_class_09_colour_with_two_numerical_expressions(unsigned char *t)
+{
+	assert(0);
+	return 0;
+}
+
+int get_class_0A_expression_string(unsigned char *t)
+{
+	//
+	//either
+	//(
+	//a single letter $ variable
+	//INKEY$ SCREEN$ VAL$ STR$ CHR$
+	//+ operator
+	//"" quoted string
+	//)
+
+	unsigned char *w = t;
+
+	int brackets = 0;
+	int inquote = 0;
+	for (;;)
+	{
+		for (;;)
+		{
+			w += whitespace(w);
+			if (eol(w))
+				break;
+
+			if (*w == '(')
+			{
+				brackets++;
+				w += get_class_0A_expression_string(w);
+			}
+			else if (*w == ')')
+			{
+				brackets--;
+				if (brackets == 0)
+				{
+					w++;
+					break;
+				}
+			}
+			else if (*w == '"' && !inquote) inquote = 1;
+			else if (*w == '"' && w[1] != '"') { inquote = 0; w++; }
+			else if (isalpha(*w) && w[1] == '$') w++;
+			else if (*w == '+')
+			{
+				w++;
+				w += get_class_0A_expression_string(w);
+			}
+			else
+			{
+				//is it a keyword?
+				KEYWORD *keyword;
+				int l = get_keyword(w, &keyword);
+				if (keyword != NULL)
+				{
+					w += l;
+
+					if (keyword->program[0] == 'n')
+						w += get_class_06_expression_numeric(w);
+					else if (keyword->program[0] == 's')
+						w += get_class_0A_expression_string(w);
+					else if (keyword->program[1] == 'p')
+						w += get_class_08_two_numerical_expressions(w);
+					else if (keyword->program[1] == 'b')
+					{
+						w += get_literal(w, '(');
+
+						w += get_literal(w, ')');
+					}
+				}
+			}
+
+			w++;
+		}
+		w += whitespace(w);
+		if (!*w == '+')
+			break;
+		w++;
+	}
+	assert(brackets == 0);
+	assert(inquote == 0);
+
+	return (int)(w-t);
+}
+
+int get_class_0B_cassette_routines(unsigned char *t)
+{
+	assert(0);
+	return 0;
+}
+
+int get_statement(unsigned char *t)
+{
+	unsigned char *w=t;
+	KEYWORD *keyword;
+
+	//keyword, followed by stuff determined by syntax table
+	w += get_keyword(t, &keyword);
+
+	assert(keyword == NULL);
+
+	char *p = keyword->program;
+	while (*p != '\0')
+	{
+		switch (*p)
+		{
+			case '0': break;//done
+			case '1': w += get_class_01_variable_name(w); break;
+			case '2': w += get_class_02_expression_numeric_or_string(w); break;
+			case '3': w += get_class_03_optional_expression_numeric(w); break;
+			case '4': w += get_class_04_single_character(w); break;
+			case '5': w += get_class_05_set_of_items(w); break;
+			case '6': w += get_class_06_expression_numeric(w); break;
+			case '7': w += get_class_07_colour(w); break;
+			case '8': w += get_class_08_two_numerical_expressions(w); break;
+			case '9': w += get_class_09_colour_with_two_numerical_expressions(w); break;
+			case 'A': w += get_class_0A_expression_string(w); break;
+			case 'B': w += get_class_0B_cassette_routines(w); break;
+			default:
+				w += get_literal(w, *p);
+				break;
+		}
+		p++;
+	}
+
+	return (int)(w - t);
+}
+
+void tokenise(unsigned char *txt)
+{
+	size_t len = strlen(txt);
+	unsigned char *t = txt;
+
+	while (t < txt+len)
+	{
+		//line number 0-65535 followed by statements separated by ':'
+
+		t += get_linenumber(t);
+
+		do
+		{
+			t += get_statement(t);
+		} while (*t == ':');
+
+	}
+}
+
+static const char *const testcase =
+"10 CLEAR : LET t=0\r\n"
+"20 FOR f = 23296 TO 23487\r\n"\
+"30 READ a : POKE f, a\r\n"\
+"40 LET t = t + (f - 23286) * a : NEXT f\r\n"\
+"50 IF t < >2260540 THEN STOP\r\n"\
+"60 FOR f = f TO 1e9 : READ a\r\n"\
+"70 IF a > 255 THEN GOTO 100\r\n"\
+"80 POKE f, a\r\n"\
+"90 LET t = t + (f - 23478) * a : NEXT f\r\n"\
+"100 IF t<>a THEN STOP\r\n"\
+"110 PRINT \"Type CONTINUE\"\r\n"\
+"120 STOP : RANDOMIZE USR 23296\r\n"\
+"130 DATA 221, 42, 192, 91, 237\r\n"\
+"140 DATA 91, 194, 91, 62, 255\r\n"\
+"150 DATA 55, 205, 86, 5, 48\r\n"\
+"160 DATA 240, 243, 33, 201, 91\r\n"\
+"170 DATA 17, 106, 89, 1, 3\r\n"\
+"180 DATA 0, 237, 176, 237, 75\r\n"\
+"190 DATA 197, 91, 14, 0, 237\r\n"\
+"200 DATA 67, 109, 76, 237, 75\r\n"\
+"210 DATA 198, 91, 253, 42, 196\r\n"\
+"220 DATA 91, 14, 0, 237, 67\r\n"\
+"230 DATA 111, 76, 253, 78, 0\r\n"\
+"240 DATA 6, 0, 42, 106, 89\r\n"\
+"250 DATA 34, 113, 89, 9, 94\r\n"\
+"260 DATA 54, 84, 35, 86, 54\r\n"\
+"270 DATA 91, 237, 83, 106, 89\r\n"\
+"280 DATA 42, 113, 89, 58, 108\r\n"\
+"290 DATA 89, 237, 79, 233, 237\r\n"\
+"300 DATA 95, 214, 3, 254, 250\r\n"\
+"310 DATA 56, 2, 214, 128, 50\r\n"\
+"320 DATA 108, 89, 253, 35, 237\r\n"\
+"330 DATA 75, 111, 76, 16, 199\r\n"\
+"340 DATA 237, 75, 109, 76, 16\r\n"\
+"350 DATA 179, 58, 200, 91, 71\r\n"\
+"360 DATA 33, 24, 16, 34, 105\r\n"\
+"370 DATA 91, 24, 175, 33, 145\r\n"\
+"380 DATA 91, 34, 230, 254, 175\r\n"\
+"390 DATA 50, 183, 251, 195, 126\r\n"\
+"400 DATA 251, 1, 96, 54, 82\r\n"\
+"410 DATA 50, 17, 14, 12, 24\r\n"\
+"420 DATA 205, 64, 254, 33, 181\r\n"\
+"430 DATA 91, 34, 65, 254, 17\r\n"\
+"440 DATA 170, 91, 33, 70, 254\r\n"\
+"450 DATA 1, 11, 0, 34, 232\r\n"\
+"460 DATA 253, 235, 237, 176, 201\r\n"\
+"470 DATA 229, 33, 0, 72, 34\r\n"\
+"480 DATA 108, 255, 225, 195, 42\r\n"\
+"490 DATA 254, 42, 204, 91, 54\r\n"\
+"500 DATA 206, 35, 54, 91, 195\r\n"\
+"510 DATA 0, 72\r\n";
