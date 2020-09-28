@@ -98,6 +98,13 @@ void poke_fast(unsigned short a, unsigned char b)
 	machine.membank[a>>14]->memory[a&0x3fff]=b;
 }
 
+void poke_fastw(unsigned short a, unsigned short b)
+{
+	machine.membank[a >> 14]->memory[a & 0x3fff] = b;
+	a++;
+	machine.membank[a >> 14]->memory[a & 0x3fff] = b>>8;
+}
+
 //this one used by emulation code to access ram with contention etc.
 void poke(unsigned short a, unsigned char b)
 {

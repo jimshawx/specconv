@@ -1788,8 +1788,6 @@ int WINAPI WinMain(
 
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
 
-	basictest();
-
 	err = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if (err != S_OK) return 0;
 

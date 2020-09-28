@@ -672,10 +672,7 @@ void display_token(TOKEN *t)
 			sprintf_s(txt, 100, "[STR] %s", t->string_value);
 			break;
 		case TT_OPERATOR:
-			if (t->string_value)
-				sprintf_s(txt, 100, "[OP ] %s", t->string_value);
-			else
-				sprintf_s(txt, 100, "[OP ] %c", t->char_value);
+			sprintf_s(txt, 100, "[OP ] %s", t->string_value);
 			break;
 		case TT_LINENUMBER:
 			sprintf_s(txt, 100, "\n[LIN] %u", (unsigned int)t->number_value);
@@ -698,6 +695,223 @@ void dump_tokens(void)
 		display_token(curr_token);
 		curr_token = curr_token->next_token;
 	}
+}
+
+
+unsigned char *programbuffer = NULL;
+unsigned char *program = NULL;
+
+void inject_program(void)
+{
+	//set up PROG
+	//jam in the program
+	//setup VARS
+	//etc.
+
+	unsigned short PROG = peek_fastw(23635);
+	unsigned char *prog = peeka_fast(PROG);
+
+	size_t length = program - programbuffer;
+	memcpy(prog, programbuffer, length);
+
+	unsigned short VARS = 23627;
+	poke_fastw(VARS, PROG + length);
+
+	poke_fast(prog + length, 0x80);
+
+	unsigned short E_LINE = 23641;
+	poke_fastw(E_LINE, PROG + length + 1);
+
+	poke_fast(prog + length + 1, 0x80);
+
+	unsigned short WORKSP = 23649;
+	poke_fastw(WORKSP, PROG + length + 1 + 1);
+
+	unsigned short STKBOT = 23651;
+	poke_fastw(STKBOT, PROG + length + 1 + 1);
+
+	unsigned short STKEND = 23653;
+	poke_fastw(STKEND, PROG + length + 1 + 1 + 2);
+}
+
+/*
+	2bytes line number (Big Endian)
+	2bytes length of text (Little Endian) (including Enter)
+	text
+	Enter
+	*/
+
+unsigned char *lengthptr = NULL;
+void terminate_line(void)
+{
+	if (!lengthptr) return;
+
+	//terminate the previous line
+	*program++ = 13;
+	unsigned short length = (int)(program - lengthptr);
+	*lengthptr++ = length;
+	*lengthptr++ = length >> 8;
+	lengthptr = NULL;
+}
+
+int get_keyword_index(char *kwd)
+{
+	KEYWORD *kw = keywords;
+	for (int i = 0; i < sizeof keywords / sizeof *keywords; i++, kw++)
+	{
+		if (strcmp(kw->name, kwd) == 0)
+			return i + 165;
+	}
+	assert(0);
+	return 0;
+}
+
+void convert_number_to_text(double n)
+{
+	if (n == (int)n)
+		program += sprintf_s(program, 20, "%d", (int)n);
+	else
+		program += sprintf_s(program, 100, "%18.7lf", n);
+}
+
+void convert_number_to_ZXFP(double n)
+{
+	if (n >= -65535.0 && n <= 65535.0 && n == (int)n)
+	{
+		*program++ = 0;
+		if (n < 0)
+		{
+			n = -n;
+			*program++ = 0xff;
+		}
+		else
+		{
+			*program++ = 0;
+		}
+		unsigned short i = (unsigned short)n;
+		*program++ = i;
+		*program++ = i>>8;
+		*program++ = 0;
+	}
+	else
+	{
+		unsigned long long l = *(unsigned long long *)&n;
+		unsigned long long sign = l & 0x8000000000000000ULL;
+		unsigned long long exponent = l & 0x7ff0000000000000ULL;
+		unsigned long long mantissa = l & 0x000fffffffffffffULL;
+/*
+		byte 1: the exponent - its value is 128 more than the real value(+128 offset)
+			(1 means 2 ^ -127, 128 means 2 ^ 0 and 255 means 2 ^ +127)
+
+			if its value is zero, then the whole number is zero (the next 4 bytes are also 0)
+
+		byte 2 : the MSB of the mantissa - bit 7 is the signum bit
+			..
+		byte 5 : the LSB of the mantissa.
+*/
+		mantissa >>= 21;
+		int exp = (int)(exponent >> 52);
+		exp -= 1023;
+		exp += 128 + 1;
+
+		*program++ = exp;
+		*program++ = (sign ? 0x80 : 0) | (mantissa >> 24);
+		*program++ = mantissa >> 16;
+		*program++ = mantissa >> 8;
+		*program++ = mantissa;
+	}
+
+	double check = decodeFP(program - 5);
+	assert(check == n);
+}
+
+void convert_token(TOKEN *token)
+{
+	switch ((int)token->type)
+	{
+		case TT_NUMBER:
+			convert_number_to_text(token->number_value);
+			convert_number_to_ZXFP(token->number_value);
+			break;
+
+		case TT_KEYWORD:
+			*program++ = get_keyword_index(token->string_value);
+			break;
+
+		case TT_LITERAL:
+			if (token->string_value)
+			{
+				size_t len = strlen(token->string_value);
+				memcpy(program, token->string_value, len);
+				program += len;
+			}
+			else
+			{
+				*program++ = token->char_value;
+			}
+			break;
+
+		case TT_VARIABLE:
+			if (token->string_value)
+			{
+				size_t len = strlen(token->string_value);
+				memcpy(program, token->string_value, len);
+				program += len;
+			}
+			else
+			{
+				*program++ = token->char_value;
+			}
+			*program++ = ' ';//todo?
+			break;
+
+		case TT_STRING:
+			*program++ = '"';
+			size_t len = strlen(token->string_value);
+			memcpy(program, token->string_value, len);
+			program += len;
+			*program++ = '"';
+			*program++ = ' ';//todo?
+			break;
+
+		case TT_OPERATOR:
+			{
+			size_t len = strlen(token->string_value);
+			memcpy(program, token->string_value, len);
+			program += len;
+			*program++ = '"';
+			*program++ = ' ';//todo?
+			}
+			break;
+		case TT_LINENUMBER:
+			
+			terminate_line();
+
+			unsigned short s = (unsigned short)token->number_value;
+			*program++ = s >> 8;
+			*program++ = s;
+			lengthptr = program;
+
+			*program++ = ' ';//todo?
+
+			break;
+		default:
+			assert(0);
+	}
+	terminate_line();
+}
+
+void convert_tokens(void)
+{
+	program = programbuffer = malloc(1000000);
+	curr_token = token_head;
+	while (curr_token != NULL)
+	{
+		convert_token(curr_token);
+		curr_token = curr_token->next_token;
+	}
+	//inject_program();
+	free(programbuffer);
 }
 
 void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
@@ -724,8 +938,7 @@ void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 			set_token_string(token, s);
 			break;
 		case TT_OPERATOR:
-			if (s) set_token_string(token, s);
-			else token->char_value = c;
+			set_token_string(token, s);
 			break;
 		case TT_LINENUMBER:
 			token->number_value = d;
@@ -734,7 +947,7 @@ void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 			assert(0);
 	}
 
-	display_token(token);
+	//display_token(token);
 }
 
 int whitespace(char *t)
@@ -760,14 +973,9 @@ void rtrim(char *w)
 		*q-- = '\0';
 }
 
-int eol(char *w)
+int is_eol(char *w)
 {
-	char is_eol = *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
-
-	//if (*w == ':')
-	//	emit(TT_LITERAL, NULL, NULL, 0.0, ':');
-
-	return is_eol;
+	return *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
 }
 
 int is_numeric_operator(char *w)
@@ -1002,7 +1210,7 @@ int get_class_03_optional_expression_numeric(char *t)
 	//New Line
 	//numeric expression (class_06)
 
-	if (!eol(w))
+	if (!is_eol(w))
 		w += get_class_06_expression_numeric(w);
 	else
 		w++;
@@ -1059,7 +1267,7 @@ int get_class_06_expression_numeric(char *t)
 	for (;;)
 	{
 		w += whitespace(w);
-		if (eol(w))
+		if (is_eol(w))
 			break;
 
 		if (*w == '(')
@@ -1164,46 +1372,45 @@ int get_class_0A_expression_string(char *t)
 
 	for (;;)
 	{
-		
-			w += whitespace(w);
-			if (eol(w))
-				break;
+		w += whitespace(w);
+		if (is_eol(w))
+			break;
 
-			if (*w == '(')
+		if (*w == '(')
+		{
+			w++;
+			w += get_class_0A_expression_string(w);
+		}
+		else if (*w == '"') w += get_string(w);
+		else if (isalpha(*w) && w[1] == '$') w += get_class_01_variable_name(w);
+		else if (is_string_operator(w))
+		{
+			w += get_operator(w);
+			w += get_class_0A_expression_string(w);
+		}
+		else
+		{
+			//is it a keyword?
+			KEYWORD *keyword;
+			int l = get_keyword(w, &keyword);
+			if (keyword != NULL)
 			{
-				w++;
-				w += get_class_0A_expression_string(w);
-			}
-			else if (*w == '"') w += get_string(w);
-			else if (isalpha(*w) && w[1] == '$') w += get_class_01_variable_name(w);
-			else if (is_string_operator(w))
-			{
-				w += get_operator(w);
-				w += get_class_0A_expression_string(w);
-			}
-			else
-			{
-				//is it a keyword?
-				KEYWORD *keyword;
-				int l = get_keyword(w, &keyword);
-				if (keyword != NULL)
+				w += l;
+
+				if (keyword->program[0] == 'n')
+					w += get_class_06_expression_numeric(w);
+				else if (keyword->program[0] == 's')
+					w += get_class_0A_expression_string(w);
+				else if (keyword->program[1] == 'p')
+					w += get_class_08_two_numerical_expressions(w);
+				else if (keyword->program[1] == 'b')
 				{
-					w += l;
-
-					if (keyword->program[0] == 'n')
-						w += get_class_06_expression_numeric(w);
-					else if (keyword->program[0] == 's')
-						w += get_class_0A_expression_string(w);
-					else if (keyword->program[1] == 'p')
-						w += get_class_08_two_numerical_expressions(w);
-					else if (keyword->program[1] == 'b')
-					{
-						w += get_literal(w, '(');
-						w += get_class_08_two_numerical_expressions(w);
-						w += get_literal(w, ')');
-					}
+					w += get_literal(w, '(');
+					w += get_class_08_two_numerical_expressions(w);
+					w += get_literal(w, ')');
 				}
 			}
+		}
 			
 		w += whitespace(w);
 
@@ -1333,7 +1540,7 @@ int get_sequence_of_statements(char *t)
 			emit(TT_LITERAL, NULL, NULL, 0.0, ':');
 			w++;
 		}
-	} while (!eol(w));
+	} while (!is_eol(w));
 
 	return (int)(w - t);
 }
@@ -1353,6 +1560,7 @@ void tokenise(char *txt)
 		t += whitespacenl(t);
 	}
 	dump_tokens();
+	convert_tokens();
 	clear_tokens();
 }
 
