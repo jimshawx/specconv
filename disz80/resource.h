@@ -86,6 +86,8 @@
 #define IDC_AUTOUPDATE                  1064
 #define IDC_BASICEDIT                   1065
 #define IDC_SYSVAREDIT                  1067
+#define IDC_BTN_RUN                     1068
+#define IDC_RUN_BASIC                   1069
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -111,7 +113,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        128
 #define _APS_NEXT_COMMAND_VALUE         40019
-#define _APS_NEXT_CONTROL_VALUE         1068
+#define _APS_NEXT_CONTROL_VALUE         1070
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

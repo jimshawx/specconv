@@ -586,47 +586,155 @@ typedef enum
 	TT_LINENUMBER
 } TOKEN_TYPE;
 
-void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
+typedef struct __TOKEN__
+{
+	TOKEN_TYPE type;
+	char *string_value;
+	double number_value;
+	char char_value;
+	struct __TOKEN__ *next_token;
+} TOKEN;
+
+TOKEN *token_head = NULL;
+TOKEN *curr_token = NULL;
+
+TOKEN *new_token(TOKEN_TYPE tt)
+{
+	TOKEN *t;
+	t = calloc(sizeof *t, 1);
+	assert(t);
+
+	t->type = tt;
+	t->next_token = NULL;
+
+	if (token_head == NULL)
+		token_head = t;
+	else
+		curr_token->next_token = t;
+
+	curr_token = t;
+
+	return t;
+}
+
+void set_token_string(TOKEN *t, const char * const s)
+{
+	size_t len = strlen(s)+1;
+	t->string_value = malloc(len);
+	assert(t->string_value);
+	strcpy_s(t->string_value, len, s);
+}
+
+void clear_tokens()
+{
+	curr_token = token_head;
+	while (curr_token != NULL)
+	{
+		TOKEN *n = curr_token->next_token;
+		if (curr_token->string_value)
+			free(curr_token->string_value);
+		free(curr_token);
+		curr_token = n;
+	}
+	token_head = NULL;
+	curr_token = NULL;
+}
+
+int tab = 0;
+void popx() { tab--; assert(tab >= 0); }
+void pushx() { tab++; }
+
+void display_token(TOKEN *t)
 {
 	char txt[100];
 
-	switch ((int)tt)
+	switch ((int)t->type)
 	{
 		case TT_NUMBER:
-			sprintf_s(txt, 100, "[NUM] %lf", d);
+			sprintf_s(txt, 100, "[NUM] %lf", t->number_value);
 			break;
 		case TT_KEYWORD:
-			sprintf_s(txt, 100, "[KEY] %s", k->name);
+			sprintf_s(txt, 100, "[KEY] %s", t->string_value);
 			break;
 		case TT_LITERAL:
-			if (s)
-				sprintf_s(txt, 100, "[LIT] %s", s);
+			if (t->string_value)
+				sprintf_s(txt, 100, "[LIT] %s", t->string_value);
 			else
-				sprintf_s(txt, 100, "[LIT] %c", c);
+				sprintf_s(txt, 100, "[LIT] %c", t->char_value);
 			break;
 		case TT_VARIABLE:
-			if (s)
-				sprintf_s(txt, 100, "[VAR] %s", s);
+			if (t->string_value)
+				sprintf_s(txt, 100, "[VAR] %s", t->string_value);
 			else
-				sprintf_s(txt, 100, "[VAR] %c", c);
+				sprintf_s(txt, 100, "[VAR] %c", t->char_value);
 			break;
 		case TT_STRING:
-			sprintf_s(txt, 100, "[STR] %s", s);
+			sprintf_s(txt, 100, "[STR] %s", t->string_value);
 			break;
 		case TT_OPERATOR:
-			if (s)
-				sprintf_s(txt, 100, "[OP ] %s", s);
+			if (t->string_value)
+				sprintf_s(txt, 100, "[OP ] %s", t->string_value);
 			else
-				sprintf_s(txt, 100, "[OP ] %c", c);
+				sprintf_s(txt, 100, "[OP ] %c", t->char_value);
 			break;
 		case TT_LINENUMBER:
-			sprintf_s(txt, 100, "\n\n[LIN] %u", (unsigned int)d);
+			sprintf_s(txt, 100, "\n[LIN] %u", (unsigned int)t->number_value);
 			break;
 		default:
 			assert(0);
 	}
+	for (int i = 0; i < tab; i++)
+		OutputDebugString("\t");
+
 	strcat_s(txt, 100, "\n");
 	OutputDebugString(txt);
+}
+
+void dump_tokens(void)
+{
+	curr_token = token_head;
+	while (curr_token != NULL)
+	{
+		display_token(curr_token);
+		curr_token = curr_token->next_token;
+	}
+}
+
+void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
+{
+	TOKEN *token = new_token(tt);
+
+	switch ((int)tt)
+	{
+		case TT_NUMBER:
+			token->number_value = d;
+			break;
+		case TT_KEYWORD:
+			set_token_string(token, k->name);
+			break;
+		case TT_LITERAL:
+			if (s) set_token_string(token, s);
+			else token->char_value = c;
+			break;
+		case TT_VARIABLE:
+			if (s) set_token_string(token, s);
+			else token->char_value = c;
+			break;
+		case TT_STRING:
+			set_token_string(token, s);
+			break;
+		case TT_OPERATOR:
+			if (s) set_token_string(token, s);
+			else token->char_value = c;
+			break;
+		case TT_LINENUMBER:
+			token->number_value = d;
+			break;
+		default:
+			assert(0);
+	}
+
+	display_token(token);
 }
 
 int whitespace(char *t)
@@ -656,8 +764,8 @@ int eol(char *w)
 {
 	char is_eol = *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
 
-	if (*w == ':')
-		emit(TT_LITERAL, NULL, NULL, 0.0, ':');
+	//if (*w == ':')
+	//	emit(TT_LITERAL, NULL, NULL, 0.0, ':');
 
 	return is_eol;
 }
@@ -957,6 +1065,7 @@ int get_class_06_expression_numeric(char *t)
 		if (*w == '(')
 		{
 			emit(TT_LITERAL, NULL, NULL, 0.0, '(');
+			pushx();
 			w++;
 			w += get_class_06_expression_numeric(w);
 		}
@@ -1000,6 +1109,7 @@ int get_class_06_expression_numeric(char *t)
 
 		if (*w == ')')
 		{
+			popx();
 			emit(TT_LITERAL, NULL, NULL, 0.0, ')');
 			w++;
 			break;
@@ -1007,7 +1117,6 @@ int get_class_06_expression_numeric(char *t)
 
 		if (!is_numeric_operator(w))
 			break;
-
 		w += get_operator(w);
 	}
 
@@ -1116,9 +1225,60 @@ int get_class_0A_expression_string(char *t)
 
 int get_class_0B_cassette_routines(char *t)
 {
-	t;
-	assert(0);
-	return 0;
+	char *w = t;
+
+	// LOAD ""
+	// LOAD "file"
+	// LOAD "file" CODE 
+	// LOAD "file" CODE start
+	// LOAD "file" CODE start,length
+	// LOAD "file" SCREEN$
+	// LOAD "file" DATA array()
+	// LOAD "file" DATA a$()
+	// SAVE "file"
+	// SAVE "file" CODE start,length
+	// SAVE "file" SCREEN$
+	// SAVE "file" LINE number
+	// SAVE "file" DATA array()
+	// SAVE "file" DATA a$()
+	// MERGE "file"
+	// VERIFY "file" CODE 
+	// VERIFY "file" CODE start
+	// VERIFY "file" CODE start,length
+	// VERIFY "file" SCREEN$
+	// VERIFY "file" DATA array()
+	// VERIFY "file" DATA a$()
+
+	w += get_class_0A_expression_string(w);
+
+	KEYWORD *keyword;
+	w += get_keyword(w, &keyword);
+
+	w += whitespace(w);
+
+	if (keyword)
+	{
+		if (strcmp(keyword->name, "SCREEN$") == 0)
+		{
+			//do nothing
+		}
+		else if (strcmp(keyword->name, "CODE")==0)
+		{
+			w += get_class_05_set_of_items(w);
+		}
+		else if (strcmp(keyword->name, "DATA")==0)
+		{
+			w += get_class_01_variable_name(w);
+			w += get_literal(w, '(');
+			w += get_literal(w, ')');
+		}
+		else if (strcmp(keyword->name, "LINE") == 0)
+		{
+			w += get_number(w);
+		}
+	}
+
+	return (int)(w-t);
 }
 
 int get_statement(char *t)
@@ -1180,6 +1340,8 @@ int get_sequence_of_statements(char *t)
 
 void tokenise(char *txt)
 {
+	clear_tokens();
+
 	size_t len = strlen(txt);
 	char *t = txt;
 
@@ -1190,6 +1352,8 @@ void tokenise(char *txt)
 		t += get_sequence_of_statements(t);
 		t += whitespacenl(t);
 	}
+	dump_tokens();
+	clear_tokens();
 }
 
 static const char *const testcase =

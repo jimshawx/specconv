@@ -932,6 +932,20 @@ LRESULT CALLBACK BASICDialogProc(
 			show_basic = 0;
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
+
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_RUN_BASIC:
+					char *txt = malloc(1000000);
+					GetDlgItemText(hwndDlg, IDC_BASICEDIT, txt, 1000000);
+					tokenise(txt);
+					free(txt);
+					break;
+			}
+			break;
 	}
 	return 0;
 }
@@ -1711,9 +1725,9 @@ void update_display()
 
 	char *basic_text = update_basic();
 	size_t len = strlen(basic_text);
-	int wlen = MultiByteToWideChar(CP_UTF8, 0, basic_text, len, NULL, 0);
+	int wlen = MultiByteToWideChar(CP_UTF8, 0, basic_text, (int)len, NULL, 0);
 	wchar_t *wtxt = malloc((wlen+1) * sizeof *wtxt);
-	MultiByteToWideChar(CP_UTF8, 0, basic_text, len, wtxt, wlen);
+	MultiByteToWideChar(CP_UTF8, 0, basic_text, (int)len, wtxt, wlen);
 	wtxt[wlen] = 0;
 	SendDlgItemMessageW(basic_dialog, IDC_BASICEDIT, WM_SETTEXT, 0, (LPARAM)wtxt);
 	free(wtxt);
@@ -1748,6 +1762,8 @@ char *get_working_folder(void)
 return working_directory;
 }
 
+
+extern void basictest(void);
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -1771,6 +1787,8 @@ int WINAPI WinMain(
 	hPrevInstance;
 
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+
+	basictest();
 
 	err = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if (err != S_OK) return 0;
