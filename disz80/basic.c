@@ -776,6 +776,8 @@ void convert_number_to_text(double n)
 
 void convert_number_to_ZXFP(double n)
 {
+	*program++ = 0x0E;
+
 	if (n >= -65535.0 && n <= 65535.0 && n == (int)n)
 	{
 		*program++ = 0;
