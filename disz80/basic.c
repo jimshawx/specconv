@@ -570,9 +570,57 @@ They can use any letters or digits as long as the first one is a letter.
 You can put spaces in as well to make it easier to read, but they won't count as part of the name.
 */
 
-int whitespace(unsigned char *t)
+int get_class_06_expression_numeric(char *t);
+int get_class_08_two_numerical_expressions(char *t);
+int get_class_0A_expression_string(char *t);
+
+typedef enum
 {
-	unsigned char *w=t;
+	TT_NUMBER,
+	TT_KEYWORD,
+	TT_LITERAL,
+	TT_VARIABLE,
+	TT_STRING,
+	TT_OPERATOR
+} TOKEN_TYPE;
+
+void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
+{
+	char txt[100];
+
+	switch ((int)tt)
+	{
+		case TT_NUMBER:
+			sprintf_s(txt, 100, "%lf", d);
+			break;
+		case TT_KEYWORD:
+			sprintf_s(txt, 100, "%s", k->name);
+			break;
+		case TT_LITERAL:
+			if (s)
+				sprintf_s(txt, 100, "%s", s);
+			else
+				sprintf_s(txt, 100, "%c", c);
+			break;
+		case TT_VARIABLE:
+			sprintf_s(txt, 100, "VAR %s", s);
+			break;
+		case TT_STRING:
+			sprintf_s(txt, 100, "STR %s", s);
+			break;
+		case TT_OPERATOR:
+			sprintf_s(txt, 100, "OP %c", c);
+			break;
+		default:
+			assert(0);
+	}
+	strcat_s(txt, 5, "\n");
+	OutputDebugString(txt);
+}
+
+int whitespace(char *t)
+{
+	char *w=t;
 	while (*w == ' ' || *w == 9)
 		w++;
 	return (int)(w - t);
@@ -587,17 +635,26 @@ void rtrim(char *w)
 
 int eol(char *w)
 {
-	return *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
+	char is_eol = *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
+
+	if (*w == ':')
+		emit(TT_LITERAL, NULL, NULL, 0.0, ':');
+
+	return is_eol;
 }
 
 int is_operator(char *w)
 {
-	return *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^';
+	char is_op = *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^';
+	if (is_op)
+		emit(TT_OPERATOR, NULL, NULL, 0.0, *w);
+	
+	return is_op;
 }
 
-int get_linenumber(unsigned char *t)
+int get_linenumber(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 
 	int num = 0;
@@ -613,20 +670,21 @@ int get_linenumber(unsigned char *t)
 	return (int)(w - t);
 }
 
-int get_literal(unsigned char *t, char p)
+int get_literal(char *t, char p)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 	assert(*w == p);
+	emit(TT_LITERAL, NULL, NULL, 0.0, p);
 	w++;
 
 	return (int)(w - t);
 }
 
 static char tmp[1000];
-int get_keyword(unsigned char *t, KEYWORD **k)
+int get_keyword(char *t, KEYWORD **k)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 
 	char *q = tmp;
@@ -646,19 +704,20 @@ int get_keyword(unsigned char *t, KEYWORD **k)
 		if (strcmp(kw->name, tmp) == 0)
 		{
 			*k = kw;
+			emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 			break;
 		}
 	}
 	return (int)(w - t);
 }
 
-int get_number(unsigned char *t)
+int get_number(char *t)
 {
 	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
 
 	//- is already gone, unary - eats it
 
-	unsigned char *w = t;
+	char *w = t;
 	char *q = tmp;
 
 	while (isdigit(*w))
@@ -675,19 +734,42 @@ int get_number(unsigned char *t)
 		int c = 0;
 		while (isdigit(*w) && c < 2)
 		{
-			*q++ = w++;
+			*q++ = *w++;
 			c++;
 		}
 	}
 	*q = '\0';
 	double d = strtod(tmp, NULL);
+	emit(TT_NUMBER, NULL, NULL, d, 0);
 
 	return (int)(w - t);
 }
 
-int get_class_01_variable_name(unsigned char *t)
+int get_string(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
+
+	for (;;)
+	{
+		if (*w == '"' && w[1] != '"')
+		{
+			char *inquote = t;
+			while (inquote != w)
+				*t++ = *inquote++;
+			*t = '\0';
+			emit(TT_STRING, NULL, tmp, 0.0, 0);
+			w++;
+			break;
+		}
+
+		w++;
+	}
+	return (int)(w - t);
+}
+
+int get_class_01_variable_name(char *t)
+{
+	char *w = t;
 	w += whitespace(w);
 
 	// a single letter followed by $
@@ -699,35 +781,36 @@ int get_class_01_variable_name(unsigned char *t)
 		*q++ = *w++;
 		if (*w == '$')
 		{
-			*q++ = w;
+			*q++ = *w++;
 		}
 		else
 		{
 			while (isalpha(*w) || *w == ' ')
-				*q++ = *q++;
+				*q++ = *w++;
 		}
 	}
 	*q++ = '\0';
 	rtrim(tmp);
+	emit(TT_VARIABLE, NULL, tmp, 0.0, 0);
 
 	return (int)(w - t);
 }
 
-int get_class_02_expression_numeric_or_string(unsigned char *t)
+int get_class_02_expression_numeric_or_string(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 
-	//w += get_class_06_expression_numeric(w);
-	w += get_class_06_expression_string(w);
+	w += get_class_06_expression_numeric(w);
+	//w += get_class_0A_expression_string(w);
 
 	//either class_0A or class_06
 	return (int)(w - t);
 }
 
-int get_class_03_optional_expression_numeric(unsigned char *t)
+int get_class_03_optional_expression_numeric(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 
 	//either 
@@ -735,41 +818,46 @@ int get_class_03_optional_expression_numeric(unsigned char *t)
 	//New Line
 	//numeric expression (class_06)
 
-	if (!eol(*w))
+	if (!eol(w))
 		w += get_class_06_expression_numeric(w);
 
 	return (int)(w-t);
 }
 
-int get_class_04_single_character(unsigned char *t)
+int get_class_04_single_character(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 	w += whitespace(w);
 
 	assert(isalpha(*w));
+	emit(TT_VARIABLE, NULL, NULL, 0.0, *w);
 
 	w++;
 	return (int)(w - t);
 }
 
-int get_class_05_set_of_items(unsigned char *t)
+int get_class_05_set_of_items(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 
 	//class_02
 	//followed by
 	//',' class_02
 
-	do
+	for (;;)
 	{
 		w += get_class_02_expression_numeric_or_string(w);
 		w += whitespace(w);
-	} while (*w++ == ',');
+		if (*w != ',')
+			break;
+		w++;
+		emit(TT_LITERAL, NULL, NULL, 0.0, ',');
+	}
 
 	return (int)(w-t);
 }
 
-int get_class_06_expression_numeric(unsigned char *t)
+int get_class_06_expression_numeric(char *t)
 {
 	//
 	//either
@@ -780,10 +868,9 @@ int get_class_06_expression_numeric(unsigned char *t)
 	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
 	//)
 
-	unsigned char *w = t;
+	char *w = t;
 
 	int brackets = 0;
-	int inquote = 0;
 	for (;;)
 	{
 		for (;;)
@@ -794,11 +881,13 @@ int get_class_06_expression_numeric(unsigned char *t)
 
 			if (*w == '(')
 			{
+				emit(TT_LITERAL, NULL, NULL, 0.0, '(');
 				brackets++;
 				w += get_class_06_expression_numeric(w);
 			}
 			else if (*w == ')')
 			{
+				emit(TT_LITERAL, NULL, NULL, 0.0, ')');
 				brackets--;
 				if (brackets == 0)
 				{
@@ -806,10 +895,9 @@ int get_class_06_expression_numeric(unsigned char *t)
 					break;
 				}
 			}
-			else if (*w == '"' && !inquote) inquote = 1;
-			else if (*w == '"' && w[1] != '"' && inquote) { inquote = 0; w++; }
+			else if (*w == '"') w += get_string(w);
 			else if (isdigit(*w) || *w == '.') w += get_number(w);
-			else if (is_operator(*w))
+			else if (is_operator(w))
 			{
 				w++;
 				w += get_class_06_expression_numeric(w + 1);
@@ -839,35 +927,34 @@ int get_class_06_expression_numeric(unsigned char *t)
 				else if (isalpha(*w))
 				{
 					//it's a variable
-					w++;
-					while (isalnum(*w) || *w == ' ')
-						w++;
+					w += get_class_01_variable_name(w);
 				}
 			}
 			w++;
 		}
 		w += whitespace(w);
 
-		if (!is_operator(*w))
+		if (!is_operator(w))
 			break;
+
 		w++;
 	}
 
 	assert(brackets == 0);
-	assert(inquote == 0);
 
 	return (int)(w - t);
 }
 
-int get_class_07_colour(unsigned char *t)
+int get_class_07_colour(char *t)
 {
+	t;
 	assert(0);
 	return 0;
 }
 
-int get_class_08_two_numerical_expressions(unsigned char *t)
+int get_class_08_two_numerical_expressions(char *t)
 {
-	unsigned char *w = t;
+	char *w = t;
 
 	//class_06 ',' class_06
 	w += get_class_06_expression_numeric(w);
@@ -877,13 +964,14 @@ int get_class_08_two_numerical_expressions(unsigned char *t)
 	return (int)(w-t);
 }
 
-int get_class_09_colour_with_two_numerical_expressions(unsigned char *t)
+int get_class_09_colour_with_two_numerical_expressions(char *t)
 {
+	t;
 	assert(0);
 	return 0;
 }
 
-int get_class_0A_expression_string(unsigned char *t)
+int get_class_0A_expression_string(char *t)
 {
 	//
 	//either
@@ -894,10 +982,9 @@ int get_class_0A_expression_string(unsigned char *t)
 	//"" quoted string
 	//)
 
-	unsigned char *w = t;
+	char *w = t;
 
 	int brackets = 0;
-	int inquote = 0;
 	for (;;)
 	{
 		for (;;)
@@ -920,9 +1007,8 @@ int get_class_0A_expression_string(unsigned char *t)
 					break;
 				}
 			}
-			else if (*w == '"' && !inquote) inquote = 1;
-			else if (*w == '"' && w[1] != '"') { inquote = 0; w++; }
-			else if (isalpha(*w) && w[1] == '$') w++;
+			else if (*w == '"') w += get_string(w);
+			else if (isalpha(*w) && w[1] == '$') w += get_class_01_variable_name(w);
 			else if (*w == '+')
 			{
 				w++;
@@ -946,7 +1032,7 @@ int get_class_0A_expression_string(unsigned char *t)
 					else if (keyword->program[1] == 'b')
 					{
 						w += get_literal(w, '(');
-
+						w += get_class_08_two_numerical_expressions(w);
 						w += get_literal(w, ')');
 					}
 				}
@@ -957,31 +1043,34 @@ int get_class_0A_expression_string(unsigned char *t)
 		w += whitespace(w);
 		if (!*w == '+')
 			break;
+
+		emit(TT_OPERATOR, NULL, NULL, 0.0, '+');
+
 		w++;
 	}
 	assert(brackets == 0);
-	assert(inquote == 0);
 
 	return (int)(w-t);
 }
 
-int get_class_0B_cassette_routines(unsigned char *t)
+int get_class_0B_cassette_routines(char *t)
 {
+	t;
 	assert(0);
 	return 0;
 }
 
-int get_statement(unsigned char *t)
+int get_statement(char *t)
 {
-	unsigned char *w=t;
+	char *w=t;
 	KEYWORD *keyword;
 
 	//keyword, followed by stuff determined by syntax table
 	w += get_keyword(t, &keyword);
 
-	assert(keyword == NULL);
+	assert(keyword != NULL);
 
-	char *p = keyword->program;
+	const char * p = keyword->program;
 	while (*p != '\0')
 	{
 		switch (*p)
@@ -1008,10 +1097,10 @@ int get_statement(unsigned char *t)
 	return (int)(w - t);
 }
 
-void tokenise(unsigned char *txt)
+void tokenise(char *txt)
 {
 	size_t len = strlen(txt);
-	unsigned char *t = txt;
+	char *t = txt;
 
 	while (t < txt+len)
 	{
@@ -1079,3 +1168,8 @@ static const char *const testcase =
 "490 DATA 254, 42, 204, 91, 54\r\n"\
 "500 DATA 206, 35, 54, 91, 195\r\n"\
 "510 DATA 0, 72\r\n";
+
+void basictest(void)
+{
+	tokenise((char *)testcase);
+}
