@@ -110,7 +110,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"RUN","3"},
 	{"SAVE","B"},
 	{"RANDOMIZE","3"},
-	{"IF","6THEN5"},
+	{"IF","6THENX"},//modified
 	{"CLS",""},
 	{"DRAW","95"},
 	{"CLEAR","3"},
@@ -573,6 +573,7 @@ You can put spaces in as well to make it easier to read, but they won't count as
 int get_class_06_expression_numeric(char *t);
 int get_class_08_two_numerical_expressions(char *t);
 int get_class_0A_expression_string(char *t);
+int get_sequence_of_statements(char *t);
 
 typedef enum
 {
@@ -613,7 +614,10 @@ void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 			sprintf_s(txt, 100, "[STR] %s", s);
 			break;
 		case TT_OPERATOR:
-			sprintf_s(txt, 100, "[OP ] %c", c);
+			if (s)
+				sprintf_s(txt, 100, "[OP ] %s", s);
+			else
+				sprintf_s(txt, 100, "[OP ] %c", c);
 			break;
 		case TT_LINENUMBER:
 			sprintf_s(txt, 100, "\n\n[LIN] %u", (unsigned int)d);
@@ -658,13 +662,43 @@ int eol(char *w)
 	return is_eol;
 }
 
-int is_operator(char *w)
+int is_numeric_operator(char *w)
 {
-	char is_op = *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^';
-	if (is_op)
-		emit(TT_OPERATOR, NULL, NULL, 0.0, *w);
-	
-	return is_op;
+	return *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^' || *w == '<' || *w == '>' || *w == '=';
+}
+
+int is_string_operator(char *w)
+{
+	return *w == '+' || *w == '<' || *w == '>' || *w == '=';
+}
+
+int get_operator(char *t)
+{
+	char *w = t;
+
+	if (*w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^')
+		w++;
+	else if (*w == '<')
+	{
+		if (w[1] == '=' || w[1] == '>')
+			w++;
+		w++;
+	}
+	else if (*w == '>')
+	{
+		if (w[1] == '=')
+			w++;
+		w++;
+	}
+
+	char op[100];
+	char *o = op, *p = t;
+	while (p != w)
+		*o++ = *p++;
+	*o = '\0';
+
+	emit(TT_OPERATOR, NULL, op, 0.0, 0);
+	return (int)(w - t);
 }
 
 int get_linenumber(char *t)
@@ -719,8 +753,11 @@ int get_keyword(char *t, KEYWORD **k)
 	*k = NULL;
 	for (int i = 0; i < sizeof keywords / sizeof * keywords; i++, kw++)
 	{
-		if (strcmp(kw->name, tmp) == 0)
+		size_t len = strlen(kw->name);
+		if (strncmp(kw->name, tmp, len) == 0)
 		{
+			w -= strlen(tmp) - len;
+
 			*k = kw;
 			emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 			break;
@@ -767,14 +804,19 @@ int get_string(char *t)
 {
 	char *w = t;
 
+	assert(*w == '"');
+
+	w++;
+	
 	for (;;)
 	{
 		if (*w == '"' && w[1] != '"')
 		{
-			char *inquote = t;
-			while (inquote != w)
-				*t++ = *inquote++;
-			*t = '\0';
+			char *inquote = t+1;
+			char *o = tmp;
+			while (inquote < w)
+				*o++ = *inquote++;
+			*o = '\0';
 			emit(TT_STRING, NULL, tmp, 0.0, 0);
 			w++;
 			break;
@@ -804,10 +846,26 @@ int get_class_01_variable_name(char *t)
 		else
 		{
 			while (isalpha(*w) || *w == ' ')
+			{
 				*q++ = *w++;
+
+				//dirty hacks, if the variable ends with " TO " then go back
+				if (w - 4 >= t && strncmp(w - 4, " TO ", 4) == 0)
+				{
+					w -= 4;
+					q -= 4;
+					break;
+				}
+				if (w - 6 >= t && strncmp(w - 6, " THEN ", 6) == 0)
+				{
+					w -= 6;
+					q -= 6;
+					break;
+				}
+			}
 		}
 	}
-	*q++ = '\0';
+	*q = '\0';
 	rtrim(tmp);
 	emit(TT_VARIABLE, NULL, tmp, 0.0, 0);
 
@@ -904,10 +962,10 @@ int get_class_06_expression_numeric(char *t)
 		}
 		else if (*w == '"') w += get_string(w);
 		else if (isdigit(*w) || *w == '.') w += get_number(w);
-		else if (is_operator(w))
+		else if (is_numeric_operator(w))
 		{
-			w++;
-			w += get_class_06_expression_numeric(w + 1);
+			w += get_operator(w);
+			w += get_class_06_expression_numeric(w);
 		}
 		else
 		{
@@ -947,10 +1005,10 @@ int get_class_06_expression_numeric(char *t)
 			break;
 		}
 
-		if (!is_operator(w))
+		if (!is_numeric_operator(w))
 			break;
 
-		w++;
+		w += get_operator(w);
 	}
 
 	return (int)(w - t);
@@ -995,7 +1053,6 @@ int get_class_0A_expression_string(char *t)
 
 	char *w = t;
 
-	int brackets = 0;
 	for (;;)
 	{
 		
@@ -1006,14 +1063,13 @@ int get_class_0A_expression_string(char *t)
 			if (*w == '(')
 			{
 				w++;
-				brackets++;
 				w += get_class_0A_expression_string(w);
 			}
 			else if (*w == '"') w += get_string(w);
 			else if (isalpha(*w) && w[1] == '$') w += get_class_01_variable_name(w);
-			else if (*w == '+')
+			else if (is_string_operator(w))
 			{
-				w++;
+				w += get_operator(w);
 				w += get_class_0A_expression_string(w);
 			}
 			else
@@ -1049,14 +1105,11 @@ int get_class_0A_expression_string(char *t)
 			break;
 		}
 
-		if (!*w == '+')
+		if (!is_string_operator(w))
 			break;
 
-		emit(TT_OPERATOR, NULL, NULL, 0.0, '+');
-
-		w++;
+		w += get_operator(w);
 	}
-	assert(brackets == 0);
 
 	return (int)(w-t);
 }
@@ -1095,12 +1148,32 @@ int get_statement(char *t)
 			case '9': w += get_class_09_colour_with_two_numerical_expressions(w); break;
 			case 'A': w += get_class_0A_expression_string(w); break;
 			case 'B': w += get_class_0B_cassette_routines(w); break;
+
+			case 'X': w += get_sequence_of_statements(w); break;
+
 			default:
 				w += get_literal(w, *p);
 				break;
 		}
 		p++;
 	}
+
+	return (int)(w - t);
+}
+
+int get_sequence_of_statements(char *t)
+{
+	char *w = t;
+
+	do
+	{
+		w += get_statement(w);
+		if (*w == ':')
+		{
+			emit(TT_LITERAL, NULL, NULL, 0.0, ':');
+			w++;
+		}
+	} while (!eol(w));
 
 	return (int)(w - t);
 }
@@ -1114,14 +1187,8 @@ void tokenise(char *txt)
 	{
 		//line number 0-65535 followed by statements separated by ':'
 		t += get_linenumber(t);
-
-		do
-		{
-			t += get_statement(t);
-			if (*t == ':')
-				t++;
-		} while (!eol(t));
-
+		t += get_sequence_of_statements(t);
+		t += whitespacenl(t);
 	}
 }
 
@@ -1130,9 +1197,9 @@ static const char *const testcase =
 "20 FOR f = 23296 TO 23487\r\n"\
 "30 READ a : POKE f, a\r\n"\
 "40 LET t = t + (f - 23286) * a : NEXT f\r\n"\
-"50 IF t < >2260540 THEN STOP\r\n"\
+"50 IF t <> 2260540 THEN STOP\r\n"\
 "60 FOR f = f TO 1e9 : READ a\r\n"\
-"70 IF a > 255 THEN GOTO 100\r\n"\
+"70 IF a > 255 THEN GO TO 100\r\n"\
 "80 POKE f, a\r\n"\
 "90 LET t = t + (f - 23478) * a : NEXT f\r\n"\
 "100 IF t<>a THEN STOP\r\n"\
