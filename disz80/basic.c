@@ -138,6 +138,25 @@ char *update_basic(void)
 	Enter
 	*/
 
+	{
+		char tm[10];
+		unsigned short STKEND = peek_fastw(23653);
+		unsigned char *stackend = peeka_fast(STKEND);
+		unsigned char *p;
+		OutputDebugString("INCOMING: ");
+		for (p = program; p < variables; p++)
+		{
+			sprintf_s(tm, 10, "%02X ", (int)*p);
+			OutputDebugString(tm);
+		}
+		OutputDebugString("\n");
+		for (;p < stackend; p++)
+		{
+			sprintf_s(tm, 10, "%02X ", (int)*p);
+			OutputDebugString(tm);
+		}
+		OutputDebugString("\n");
+	}
 	unsigned char *p = program;
 	char *t = basic;
 	while (p < variables)
@@ -584,23 +603,23 @@ typedef enum
 	TT_STRING,
 	TT_OPERATOR,
 	TT_LINENUMBER
-} TOKEN_TYPE;
+} ZXTOKEN_TYPE;
 
-typedef struct __TOKEN__
+typedef struct __ZXTOKEN__
 {
-	TOKEN_TYPE type;
+	ZXTOKEN_TYPE type;
 	char *string_value;
 	double number_value;
 	char char_value;
-	struct __TOKEN__ *next_token;
-} TOKEN;
+	struct __ZXTOKEN__ *next_token;
+} ZXTOKEN;
 
-TOKEN *token_head = NULL;
-TOKEN *curr_token = NULL;
+ZXTOKEN *token_head = NULL;
+ZXTOKEN *curr_token = NULL;
 
-TOKEN *new_token(TOKEN_TYPE tt)
+ZXTOKEN *new_token(ZXTOKEN_TYPE tt)
 {
-	TOKEN *t;
+	ZXTOKEN *t;
 	t = calloc(sizeof *t, 1);
 	assert(t);
 
@@ -617,7 +636,7 @@ TOKEN *new_token(TOKEN_TYPE tt)
 	return t;
 }
 
-void set_token_string(TOKEN *t, const char * const s)
+void set_token_string(ZXTOKEN *t, const char * const s)
 {
 	size_t len = strlen(s)+1;
 	t->string_value = malloc(len);
@@ -625,15 +644,21 @@ void set_token_string(TOKEN *t, const char * const s)
 	strcpy_s(t->string_value, len, s);
 }
 
+void free_token(ZXTOKEN *t)
+{
+	if (t->string_value)
+		free(t->string_value);
+	memset(t, 0, sizeof * t);
+	free(t);
+}
+
 void clear_tokens()
 {
 	curr_token = token_head;
 	while (curr_token != NULL)
 	{
-		TOKEN *n = curr_token->next_token;
-		if (curr_token->string_value)
-			free(curr_token->string_value);
-		free(curr_token);
+		ZXTOKEN *n = curr_token->next_token;
+		free_token(curr_token);
 		curr_token = n;
 	}
 	token_head = NULL;
@@ -644,7 +669,7 @@ int tab = 0;
 void popx() { tab--; assert(tab >= 0); }
 void pushx() { tab++; }
 
-void display_token(TOKEN *t)
+void display_token(ZXTOKEN *t)
 {
 	char txt[100];
 
@@ -708,6 +733,28 @@ void inject_program(void)
 	//setup VARS
 	//etc.
 
+	{
+		char tm[10];
+		//unsigned short STKEND = peek_fastw(23653);
+		//unsigned char *stackend = peeka_fast(STKEND);
+
+		OutputDebugString("OUTGOING: ");
+		unsigned char *p;
+		for (p = programbuffer; p < program; p++)
+		{
+			sprintf_s(tm, 10, "%02X ", (int)*p);
+			OutputDebugString(tm);
+		}
+		OutputDebugString("\n");
+		//for (; p < stackend; p++)
+		//{
+		//	sprintf_s(tm, 10, "%02X ", (int)*p);
+		//	OutputDebugString(tm);
+		//}
+		//OutputDebugString("\n");
+		//return;
+	}
+
 	unsigned short PROG = peek_fastw(23635);
 	unsigned char *prog = peeka_fast(PROG);
 
@@ -717,21 +764,24 @@ void inject_program(void)
 	unsigned short VARS = 23627;
 	poke_fastw(VARS, PROG + length);
 
-	poke_fast(prog + length, 0x80);
+	poke_fast(PROG + length, 0x80);
+	poke_fast(PROG + length+1, 0x0D);
+	poke_fast(PROG + length+2, 0x80);
 
 	unsigned short E_LINE = 23641;
 	poke_fastw(E_LINE, PROG + length + 1);
 
-	poke_fast(prog + length + 1, 0x80);
+	unsigned short K_CUR = 23643;
+	poke_fastw(K_CUR, PROG + length + 1);
 
 	unsigned short WORKSP = 23649;
-	poke_fastw(WORKSP, PROG + length + 1 + 1);
+	poke_fastw(WORKSP, PROG + length + 3);
 
 	unsigned short STKBOT = 23651;
-	poke_fastw(STKBOT, PROG + length + 1 + 1);
+	poke_fastw(STKBOT, PROG + length + 3);
 
 	unsigned short STKEND = 23653;
-	poke_fastw(STKEND, PROG + length + 1 + 1 + 2);
+	poke_fastw(STKEND, PROG + length + 3);
 }
 
 /*
@@ -748,7 +798,7 @@ void terminate_line(void)
 
 	//terminate the previous line
 	*program++ = 13;
-	unsigned short length = (int)(program - lengthptr);
+	unsigned short length = (int)(program - lengthptr)-2;
 	*lengthptr++ = length;
 	*lengthptr++ = length >> 8;
 	lengthptr = NULL;
@@ -771,7 +821,13 @@ void convert_number_to_text(double n)
 	if (n == (int)n)
 		program += sprintf_s(program, 20, "%d", (int)n);
 	else
-		program += sprintf_s(program, 100, "%18.7lf", n);
+	{
+		char tm[100];
+		sprintf_s(tm, 100, "%g\n", n);
+		OutputDebugString(tm);
+
+		program += sprintf_s(program, 100, "%g", n);
+	}
 }
 
 void convert_number_to_ZXFP(double n)
@@ -824,10 +880,10 @@ void convert_number_to_ZXFP(double n)
 	}
 
 	double check = decodeFP(program - 5);
-	assert(check == n);
+	//assert(check == n);
 }
 
-void convert_token(TOKEN *token)
+void convert_token(ZXTOKEN *token)
 {
 	switch ((int)token->type)
 	{
@@ -864,7 +920,6 @@ void convert_token(TOKEN *token)
 			{
 				*program++ = token->char_value;
 			}
-			*program++ = ' ';//todo?
 			break;
 
 		case TT_STRING:
@@ -873,18 +928,24 @@ void convert_token(TOKEN *token)
 			memcpy(program, token->string_value, len);
 			program += len;
 			*program++ = '"';
-			*program++ = ' ';//todo?
 			break;
 
 		case TT_OPERATOR:
 			{
 			size_t len = strlen(token->string_value);
-			memcpy(program, token->string_value, len);
-			program += len;
-			*program++ = '"';
-			*program++ = ' ';//todo?
+			if (len == 1)
+				*program++ = token->string_value[0];
+			else if (strcmp(token->string_value, "<>") == 0)
+				*program++ = 0xC9;
+			else if (strcmp(token->string_value, "<=") == 0)
+				*program++ = 0xC7;
+			else if (strcmp(token->string_value, ">=") == 0)
+				*program++ = 0xC8;
+			else
+				assert(0);
 			}
 			break;
+
 		case TT_LINENUMBER:
 			
 			terminate_line();
@@ -893,32 +954,82 @@ void convert_token(TOKEN *token)
 			*program++ = s >> 8;
 			*program++ = s;
 			lengthptr = program;
-
-			*program++ = ' ';//todo?
+			*program++ = 0xff;
+			*program++ = 0xff;
 
 			break;
 		default:
 			assert(0);
 	}
-	terminate_line();
+}
+
+int literal_matches(ZXTOKEN *t, char *literal)
+{
+	char *c = literal;
+	while (*c != '\0' && t && t->type == TT_LITERAL && t->char_value == *c)
+	{
+		t = t->next_token;
+		c++;
+	}
+	return *c == '\0';
+}
+
+void compress_token(ZXTOKEN *t, char *literal)
+{
+	size_t length = strlen(literal);
+
+	t->type = TT_KEYWORD;
+	t->char_value = 0;
+	t->string_value = malloc(length+1);
+	strcpy_s(t->string_value, length+1, literal);
+
+	ZXTOKEN *w = t->next_token, *x;
+	while (--length)
+	{
+		x = w;
+		w = w->next_token;
+		free_token(x);
+	}
+
+	t->next_token = w;
+}
+
+void merge_literals(void)
+{
+	//we generated 'TO' and 'THEN' as literals. Need to replace them with keywords
+
+	curr_token = token_head;
+	while (curr_token != NULL)
+	{
+		if (literal_matches(curr_token, "TO"))
+			compress_token(curr_token, "TO");
+		else if (literal_matches(curr_token, "THEN"))
+			compress_token(curr_token, "THEN");
+
+		curr_token = curr_token->next_token;
+	}
 }
 
 void convert_tokens(void)
 {
 	program = programbuffer = malloc(1000000);
+
+	merge_literals();
+
 	curr_token = token_head;
 	while (curr_token != NULL)
 	{
 		convert_token(curr_token);
 		curr_token = curr_token->next_token;
 	}
-	//inject_program();
+	terminate_line();
+	inject_program();
 	free(programbuffer);
 }
 
-void emit(TOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
+void emit(ZXTOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 {
-	TOKEN *token = new_token(tt);
+	ZXTOKEN *token = new_token(tt);
 
 	switch ((int)tt)
 	{
@@ -1025,13 +1136,12 @@ int get_linenumber(char *t)
 	w += whitespacenl(w);
 
 	int num = 0;
-	int mul = 1;
+	int mul = 10;
 
 	while (isdigit(*w))
 	{
 		num *= mul;
 		num += (*w - '0');
-		mul *= 10;
 		w++;
 	}
 

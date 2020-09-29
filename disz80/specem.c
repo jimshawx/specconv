@@ -943,6 +943,8 @@ LRESULT CALLBACK BASICDialogProc(
 					GetDlgItemText(hwndDlg, IDC_BASICEDIT, txt, 1000000);
 					tokenise(txt);
 					free(txt);
+
+					SetFocus(emu_window);
 					break;
 			}
 			break;
