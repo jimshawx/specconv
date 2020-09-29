@@ -141,8 +141,8 @@ char *update_basic(void)
 	/*
 	{
 		char tm[10];
-		unsigned short STKEND = peek_fastw(23653);
-		unsigned char *stackend = peeka_fast(STKEND);
+		//unsigned short STKEND = peek_fastw(23653);
+		//unsigned char *stackend = peeka_fast(STKEND);
 		unsigned char *p;
 		OutputDebugString("INCOMING: ");
 		for (p = program; p < variables; p++)
@@ -151,12 +151,12 @@ char *update_basic(void)
 			OutputDebugString(tm);
 		}
 		OutputDebugString("\n");
-		for (;p < stackend; p++)
-		{
-			sprintf_s(tm, 10, "%02X ", (int)*p);
-			OutputDebugString(tm);
-		}
-		OutputDebugString("\n");
+		//for (;p < stackend; p++)
+		//{
+		//	sprintf_s(tm, 10, "%02X ", (int)*p);
+		//	OutputDebugString(tm);
+		//}
+		//OutputDebugString("\n");
 	}
 	*/
 
@@ -845,9 +845,16 @@ unsigned char get_keyword_index(char *kwd)
 	return 0;
 }
 
-void convert_number_to_text(double n)
+void convert_number_to_text(double n, ZXTOKEN *token)
 {
-	program += sprintf_s((char *)program, 100, "%g", n);
+	if (token->type == TT_KEYWORD && strcmp(token->string_value, "BIN") == 0)
+	{
+		program += sprintf_s((char *)program, 100, "%llu", (unsigned long long)n);
+	}
+	else
+	{
+		program += sprintf_s((char *)program, 100, "%g", n);
+	}
 }
 
 void convert_number_to_ZXFP(double n)
@@ -903,12 +910,12 @@ void convert_number_to_ZXFP(double n)
 	//assert(check == n);
 }
 
-void convert_token(ZXTOKEN *token)
+void convert_token(ZXTOKEN *token, ZXTOKEN *prev_token)
 {
 	switch ((int)token->type)
 	{
 		case TT_NUMBER:
-			convert_number_to_text(token->number_value);
+			convert_number_to_text(token->number_value, prev_token);
 			convert_number_to_ZXFP(token->number_value);
 			break;
 
@@ -1039,10 +1046,12 @@ void convert_tokens(void)
 
 	merge_literals();
 
+	ZXTOKEN *prev_token = NULL;
 	curr_token = token_head;
 	while (curr_token != NULL)
 	{
-		convert_token(curr_token);
+		convert_token(curr_token, prev_token);
+		prev_token = curr_token;
 		curr_token = curr_token->next_token;
 	}
 	terminate_line();
