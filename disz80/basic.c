@@ -857,11 +857,27 @@ void convert_number_to_text(double n, ZXTOKEN *token)
 	}
 }
 
-void convert_number_to_ZXFP(double n)
+void convert_number_to_ZXFP(double n, ZXTOKEN *token)
 {
 	*program++ = 0x0E;
 
-	if (n >= -65535.0 && n <= 65535.0 && n == (int)n)
+	if (token->type == TT_KEYWORD && strcmp(token->string_value, "BIN") == 0)
+	{
+		unsigned short i = 0;
+		unsigned long long bin = (unsigned long long)n;
+		for (int e = 0; e < 16; e++)
+		{
+			lldiv_t dv = lldiv(bin, 10LL);
+			i |= (unsigned short)dv.rem << e;
+			bin = dv.quot;
+		}
+		*program++ = 0;
+		*program++ = 0;
+		*program++ = (unsigned char)i;
+		*program++ = (unsigned char)(i >> 8);
+		*program++ = 0;
+	}
+	else if (n >= -65535.0 && n <= 65535.0 && n == (int)n)
 	{
 		*program++ = 0;
 		if (n < 0)
@@ -916,7 +932,7 @@ void convert_token(ZXTOKEN *token, ZXTOKEN *prev_token)
 	{
 		case TT_NUMBER:
 			convert_number_to_text(token->number_value, prev_token);
-			convert_number_to_ZXFP(token->number_value);
+			convert_number_to_ZXFP(token->number_value, prev_token);
 			break;
 
 		case TT_KEYWORD:
@@ -1781,7 +1797,7 @@ int get_sequence_of_statements(TSTATE *t)
 	return copy_error(t, &w);
 }
 
-char *sample1, *sample1;
+char *sample1, *sample2;
 static char token_error[1000];
 char *tokenise(char *txt)
 {
@@ -1843,7 +1859,7 @@ char *tokenise(char *txt)
 
 char *basic_sample()
 {
-	return sample1;
+	return sample2;
 }
 /*
 10 LET f$="["
@@ -1879,14 +1895,14 @@ char *sample1 =
 */
 
 char *sample2 =
-"10 LET AYS=65533\n"\
-"20 LET AYW=49149\n"\
-"30 OUT AYS,0\n"\
-"40 OUT AYW,242\n"\
-"50 OUT AYS,1\n"\
-"60 OUT AYW,7\n"\
-"70 OUT AYS,8\n"\
-"80 OUT AYW,15\n"\
-"90 OUT AYS,7\n"\
-"100 OUT AYW,BIN 11111110\n";
+"10 LET AYS=65533\r\n"\
+"20 LET AYW=49149\r\n"\
+"30 OUT AYS,0\r\n"\
+"40 OUT AYW,242\r\n"\
+"50 OUT AYS,1\r\n"\
+"60 OUT AYW,7\r\n"\
+"70 OUT AYS,8\r\n"\
+"80 OUT AYW,15\r\n"\
+"90 OUT AYS,7\r\n"\
+"100 OUT AYW,BIN 11111110\r\n";
 
