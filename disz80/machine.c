@@ -911,6 +911,15 @@ unsigned int get_cycle(void)
 
 static void screen_update(void)
 {
+	static unsigned char last_flash=0xff;
+	//todo: sync with display somehow
+	unsigned char flash = (machine.cycle / (16 * machine.frame_length)) & 1;
+	if (flash != last_flash)
+	{
+		dirty_whole_screen();
+		last_flash = flash;
+	}
+	
 	machine.frame_cycle %= machine.frame_length;
 
 	//machine.line_timer just ticked so we hit a new line
@@ -948,7 +957,6 @@ static void screen_update(void)
 		//convert each frame at the end of the frame
 		if (scanline == machine.scanlines - 1)
 		{
-			unsigned char flash = (machine.frame_cycle / (16 * machine.frame_length)) & 1;
 			if (machine.machine_id >= SPEC_128K)
 			{
 				if (machine.shadow_screen)
@@ -965,7 +973,7 @@ static void screen_update(void)
 	else if (fast_screen == FS_SCANLINE)
 	{
 		//convert each scanline at the end of the scanline
-		unsigned char flash = (machine.frame_cycle / (16 * machine.frame_length)) & 1;
+
 		if (machine.machine_id >= SPEC_128K)
 		{
 			if (machine.shadow_screen)

@@ -138,6 +138,7 @@ char *update_basic(void)
 	Enter
 	*/
 
+	/*
 	{
 		char tm[10];
 		unsigned short STKEND = peek_fastw(23653);
@@ -157,6 +158,8 @@ char *update_basic(void)
 		}
 		OutputDebugString("\n");
 	}
+	*/
+
 	unsigned char *p = program;
 	char *t = basic;
 	while (p < variables)
@@ -588,11 +591,29 @@ but the names of ordinary numeric variables are much freer.
 They can use any letters or digits as long as the first one is a letter.
 You can put spaces in as well to make it easier to read, but they won't count as part of the name.
 */
+typedef enum
+{
+	OK,
+	EXPECTED_LITERAL,
+	EXPECTED_KEYWORD,
+	COLOUR_EXPRESSION,
+	COLOUR_EXPRESSION_2,
+	EXPECTED_LETTER,
+} ZX_ERROR;
 
-int get_class_06_expression_numeric(char *t);
-int get_class_08_two_numerical_expressions(char *t);
-int get_class_0A_expression_string(char *t);
-int get_sequence_of_statements(char *t);
+typedef struct
+{
+	char *src;
+	unsigned short line_number;
+	ZX_ERROR error;
+	int errval1;
+	int errval2;
+} TSTATE;
+
+int get_class_06_expression_numeric(TSTATE *t);
+int get_class_08_two_numerical_expressions(TSTATE *t);
+int get_class_0A_expression_string(TSTATE *t);
+int get_sequence_of_statements(TSTATE *t);
 
 typedef enum
 {
@@ -733,6 +754,7 @@ void inject_program(void)
 	//setup VARS
 	//etc.
 
+	/*
 	{
 		char tm[10];
 		//unsigned short STKEND = peek_fastw(23653);
@@ -754,11 +776,12 @@ void inject_program(void)
 		//OutputDebugString("\n");
 		//return;
 	}
+	*/
 
 	unsigned short PROG = peek_fastw(23635);
 	unsigned char *prog = peeka_fast(PROG);
 
-	size_t length = program - programbuffer;
+	unsigned short length = (unsigned short)(program - programbuffer);
 	memcpy(prog, programbuffer, length);
 
 	unsigned short VARS = 23627;
@@ -784,6 +807,11 @@ void inject_program(void)
 	poke_fastw(STKEND, PROG + length + 3);
 }
 
+//---------------------------------------------------------------------------------------
+// Given a tokenised ZX Spectrum BASIC program
+// Convert it and inject it into the emulation's memory
+//---------------------------------------------------------------------------------------
+
 /*
 	2bytes line number (Big Endian)
 	2bytes length of text (Little Endian) (including Enter)
@@ -798,19 +826,19 @@ void terminate_line(void)
 
 	//terminate the previous line
 	*program++ = 13;
-	unsigned short length = (int)(program - lengthptr)-2;
-	*lengthptr++ = length;
-	*lengthptr++ = length >> 8;
+	unsigned short length = (unsigned short)(program - lengthptr)-2;
+	*lengthptr++ = (unsigned char)length;
+	*lengthptr++ = (unsigned char)(length >> 8);
 	lengthptr = NULL;
 }
 
-int get_keyword_index(char *kwd)
+unsigned char get_keyword_index(char *kwd)
 {
 	KEYWORD *kw = keywords;
 	for (int i = 0; i < sizeof keywords / sizeof *keywords; i++, kw++)
 	{
 		if (strcmp(kw->name, kwd) == 0)
-			return i + 165;
+			return (unsigned char)(i + 165);
 	}
 	assert(0);
 	return 0;
@@ -818,16 +846,7 @@ int get_keyword_index(char *kwd)
 
 void convert_number_to_text(double n)
 {
-	if (n == (int)n)
-		program += sprintf_s(program, 20, "%d", (int)n);
-	else
-	{
-		char tm[100];
-		sprintf_s(tm, 100, "%g\n", n);
-		OutputDebugString(tm);
-
-		program += sprintf_s(program, 100, "%g", n);
-	}
+	program += sprintf_s((char *)program, 100, "%g", n);
 }
 
 void convert_number_to_ZXFP(double n)
@@ -847,8 +866,8 @@ void convert_number_to_ZXFP(double n)
 			*program++ = 0;
 		}
 		unsigned short i = (unsigned short)n;
-		*program++ = i;
-		*program++ = i>>8;
+		*program++ = (unsigned char)i;
+		*program++ = (unsigned char)(i>>8);
 		*program++ = 0;
 	}
 	else
@@ -872,14 +891,14 @@ void convert_number_to_ZXFP(double n)
 		exp -= 1023;
 		exp += 128 + 1;
 
-		*program++ = exp;
-		*program++ = (sign ? 0x80 : 0) | (mantissa >> 24);
-		*program++ = mantissa >> 16;
-		*program++ = mantissa >> 8;
-		*program++ = mantissa;
+		*program++ = (unsigned char)exp;
+		*program++ = (unsigned char)((sign ? 0x80 : 0) | (mantissa >> 24));
+		*program++ = (unsigned char)(mantissa >> 16);
+		*program++ = (unsigned char)(mantissa >> 8);
+		*program++ = (unsigned char)mantissa;
 	}
 
-	double check = decodeFP(program - 5);
+	//double check = decodeFP(program - 5);
 	//assert(check == n);
 }
 
@@ -923,11 +942,13 @@ void convert_token(ZXTOKEN *token)
 			break;
 
 		case TT_STRING:
+			{
 			*program++ = '"';
 			size_t len = strlen(token->string_value);
 			memcpy(program, token->string_value, len);
 			program += len;
 			*program++ = '"';
+			}
 			break;
 
 		case TT_OPERATOR:
@@ -947,16 +968,16 @@ void convert_token(ZXTOKEN *token)
 			break;
 
 		case TT_LINENUMBER:
-			
+			{
 			terminate_line();
 
 			unsigned short s = (unsigned short)token->number_value;
-			*program++ = s >> 8;
-			*program++ = s;
+			*program++ = (unsigned char)(s >> 8);
+			*program++ = (unsigned char)s;
 			lengthptr = program;
 			*program++ = 0xff;
 			*program++ = 0xff;
-
+			}
 			break;
 		default:
 			assert(0);
@@ -981,6 +1002,7 @@ void compress_token(ZXTOKEN *t, char *literal)
 	t->type = TT_KEYWORD;
 	t->char_value = 0;
 	t->string_value = malloc(length+1);
+	assert(t->string_value);
 	strcpy_s(t->string_value, length+1, literal);
 
 	ZXTOKEN *w = t->next_token, *x;
@@ -1027,6 +1049,17 @@ void convert_tokens(void)
 	free(programbuffer);
 }
 
+//---------------------------------------------------------------------------------------
+// A tokeniser to ZX Spectrum BASIC
+//---------------------------------------------------------------------------------------
+int copy_error(TSTATE *dststate, TSTATE *srcstate)
+{
+	dststate->error = srcstate->error;
+	dststate->errval1 = srcstate->errval1;
+	dststate->errval2 = srcstate->errval2;
+	return (int)(srcstate->src - dststate->src);
+}
+
 void emit(ZXTOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 {
 	ZXTOKEN *token = new_token(tt);
@@ -1063,20 +1096,20 @@ void emit(ZXTOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
 	//display_token(token);
 }
 
-int whitespace(char *t)
+int whitespace(TSTATE *t)
 {
-	char *w=t;
-	while (*w == ' ' || *w == 9)
-		w++;
-	return (int)(w - t);
+	TSTATE w = *t;
+	while (*w.src == ' ' || *w.src == 9)
+		w.src++;
+	return copy_error(t, &w);
 }
 
-int whitespacenl(char *t)
+int whitespacenl(TSTATE *t)
 {
-	char *w = t;
-	while (isspace(*w))
-		w++;
-	return (int)(w - t);
+	TSTATE w = *t;
+	while (isspace(*w.src))
+		w.src++;
+	return copy_error(t, &w);
 }
 
 void rtrim(char *w)
@@ -1086,93 +1119,98 @@ void rtrim(char *w)
 		*q-- = '\0';
 }
 
-int is_eol(char *w)
+int is_eol(TSTATE *w)
 {
-	return *w == ':' || *w == '\r' || *w == '\n' || *w == '\0';
+	return *w->src == ':' || *w->src == '\r' || *w->src == '\n' || *w->src == '\0';
 }
 
-int is_numeric_operator(char *w)
+int is_numeric_operator(TSTATE *w)
 {
-	return *w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^' || *w == '<' || *w == '>' || *w == '=';
+	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '=';
 }
 
-int is_string_operator(char *w)
+int is_string_operator(TSTATE *w)
 {
-	return *w == '+' || *w == '<' || *w == '>' || *w == '=';
+	return *w->src == '+' || *w->src == '<' || *w->src == '>' || *w->src == '=';
 }
 
-int get_operator(char *t)
+int get_operator(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
-	if (*w == '+' || *w == '-' || *w == '*' || *w == '/' || *w == '^')
-		w++;
-	else if (*w == '<')
+	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^')
+		w.src++;
+	else if (*w.src == '<')
 	{
-		if (w[1] == '=' || w[1] == '>')
-			w++;
-		w++;
+		if (w.src[1] == '=' || w.src[1] == '>')
+			w.src++;
+		w.src++;
 	}
-	else if (*w == '>')
+	else if (*w.src == '>')
 	{
-		if (w[1] == '=')
-			w++;
-		w++;
+		if (w.src[1] == '=')
+			w.src++;
+		w.src++;
 	}
 
 	char op[100];
-	char *o = op, *p = t;
-	while (p != w)
+	char *o = op, *p = t->src;
+	while (p != w.src)
 		*o++ = *p++;
 	*o = '\0';
 
 	emit(TT_OPERATOR, NULL, op, 0.0, 0);
-	return (int)(w - t);
+
+	return copy_error(t, &w);
 }
 
-int get_linenumber(char *t)
+int get_linenumber(TSTATE *t)
 {
-	char *w = t;
-	w += whitespacenl(w);
+	TSTATE w = *t;
+	w.src += whitespacenl(&w);
 
-	int num = 0;
-	int mul = 10;
-
-	while (isdigit(*w))
+	unsigned short num = 0;
+	while (isdigit(*w.src))
 	{
-		num *= mul;
-		num += (*w - '0');
-		w++;
+		num *= 10;
+		num += *w.src - '0';
+		w.src++;
 	}
 
 	emit(TT_LINENUMBER, NULL, NULL, (double)num, 0);
 
-	return (int)(w - t);
+	t->line_number = num;
+	
+	return copy_error(t, &w);
 }
 
-int get_literal(char *t, char p)
+int get_literal(TSTATE *t, char p)
 {
-	char *w = t;
-	w += whitespace(w);
-	assert(*w == p);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
+	if (*w.src != p)
+	{
+		w.error = EXPECTED_LITERAL;
+		w.errval1 = p;
+	}
 	emit(TT_LITERAL, NULL, NULL, 0.0, p);
-	w++;
+	w.src++;
 
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
 static char tmp[1000];
-int get_keyword(char *t, KEYWORD **k)
+int get_keyword(TSTATE *t, KEYWORD **k)
 {
-	char *w = t;
-	w += whitespace(w);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
 
 	char *q = tmp;
-	if (isalpha(*w) && isupper(*w))
+	if (isalpha(*w.src) && isupper(*w.src))
 	{
-		*q++ = *w++;
-		while ((isalpha(*w) && isupper(*w)) || *w == '$' || *w == ' ')
-			*q++ = *w++;
+		*q++ = *w.src++;
+		while ((isalpha(*w.src) && isupper(*w.src)) || *w.src == '$' || *w.src == ' ')
+			*q++ = *w.src++;
 	}
 	*q = '\0';
 	rtrim(tmp);
@@ -1184,40 +1222,51 @@ int get_keyword(char *t, KEYWORD **k)
 		size_t len = strlen(kw->name);
 		if (strncmp(kw->name, tmp, len) == 0)
 		{
-			w -= strlen(tmp) - len;
+			w.src -= strlen(tmp) - len;
 
 			*k = kw;
 			emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 			break;
 		}
 	}
-	return (int)(w - t);
+	if (*k == NULL)
+		w.error = EXPECTED_KEYWORD;
+
+	return copy_error(t, &w);
 }
 
-int get_number(char *t)
+int is_keyword(TSTATE *t, KEYWORD **k)
 {
-	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
+	int rv = get_keyword(t, k);
+	t->error = 0;
+	return rv;
+}
+
+
+int get_number(TSTATE *t)
+{
+	//literal number -*[0-9]*[.[0-9]*]*[[e|E]-*[0-9]{1-2}]*
 
 	//- is already gone, unary - eats it
 
-	char *w = t;
+	TSTATE w = *t;
 	char *q = tmp;
 
-	while (isdigit(*w))
-		*q++ = *w++;
-	if (*w == '.')
+	while (isdigit(*w.src))
+		*q++ = *w.src++;
+	if (*w.src == '.')
 	{
-		*q++ = *w++;
-		while (isdigit(*w))
-			*q++ = *w++;
+		*q++ = *w.src++;
+		while (isdigit(*w.src))
+			*q++ = *w.src++;
 	}
-	if (*w == 'e')
+	if (*w.src == 'e' || *w.src == 'E')
 	{
-		*q++ = *w++;
+		*q++ = *w.src++;
 		int c = 0;
-		while (isdigit(*w) && c < 2)
+		while (isdigit(*w.src) && c < 2)
 		{
-			*q++ = *w++;
+			*q++ = *w.src++;
 			c++;
 		}
 	}
@@ -1225,68 +1274,68 @@ int get_number(char *t)
 	double d = strtod(tmp, NULL);
 	emit(TT_NUMBER, NULL, NULL, d, 0);
 
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_string(char *t)
+int get_string(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
-	assert(*w == '"');
+	assert(*w.src == '"');
 
-	w++;
+	w.src++;
 	
 	for (;;)
 	{
-		if (*w == '"' && w[1] != '"')
+		if (*w.src == '"' && w.src[1] != '"')
 		{
-			char *inquote = t+1;
+			char *inquote = t->src+1;
 			char *o = tmp;
-			while (inquote < w)
+			while (inquote < w.src)
 				*o++ = *inquote++;
 			*o = '\0';
 			emit(TT_STRING, NULL, tmp, 0.0, 0);
-			w++;
+			w.src++;
 			break;
 		}
 
-		w++;
+		w.src++;
 	}
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_class_01_variable_name(char *t)
+int get_class_01_variable_name(TSTATE *t)
 {
-	char *w = t;
-	w += whitespace(w);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
 
 	// a single letter followed by $
 	// or a letter followed by letters numbers and spaces
 
 	char *q = tmp;
-	if (isalpha(*w))
+	if (isalpha(*w.src))
 	{
-		*q++ = *w++;
-		if (*w == '$')
+		*q++ = *w.src++;
+		if (*w.src == '$')
 		{
-			*q++ = *w++;
+			*q++ = *w.src++;
 		}
 		else
 		{
-			while (isalpha(*w) || *w == ' ')
+			while (isalpha(*w.src) || *w.src == ' ')
 			{
-				*q++ = *w++;
+				*q++ = *w.src++;
 
 				//dirty hacks, if the variable ends with " TO " then go back
-				if (w - 4 >= t && strncmp(w - 4, " TO ", 4) == 0)
+				if (w.src - 4 >= t->src && strncmp(w.src - 4, " TO ", 4) == 0)
 				{
-					w -= 4;
+					w.src -= 4;
 					q -= 4;
 					break;
 				}
-				if (w - 6 >= t && strncmp(w - 6, " THEN ", 6) == 0)
+				if (w.src - 6 >= t->src && strncmp(w.src - 6, " THEN ", 6) == 0)
 				{
-					w -= 6;
+					w.src -= 6;
 					q -= 6;
 					break;
 				}
@@ -1297,54 +1346,54 @@ int get_class_01_variable_name(char *t)
 	rtrim(tmp);
 	emit(TT_VARIABLE, NULL, tmp, 0.0, 0);
 
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_class_02_expression_numeric_or_string(char *t)
+int get_class_02_expression_numeric_or_string(TSTATE *t)
 {
-	char *w = t;
-	w += whitespace(w);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
 
-	w += get_class_06_expression_numeric(w);
-	//w += get_class_0A_expression_string(w);
+	w.src += get_class_06_expression_numeric(&w);
+	//w.src += get_class_0A_expression_string(&w);
 
 	//either class_0A or class_06
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_class_03_optional_expression_numeric(char *t)
+int get_class_03_optional_expression_numeric(TSTATE *t)
 {
-	char *w = t;
-	w += whitespace(w);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
 
 	//either 
 	//':'
 	//New Line
 	//numeric expression (class_06)
 
-	if (!is_eol(w))
-		w += get_class_06_expression_numeric(w);
-	else
-		w++;
+	if (!is_eol(&w))
+		w.src += get_class_06_expression_numeric(&w);
 
-	return (int)(w-t);
+	return copy_error(t, &w);
 }
 
-int get_class_04_single_character(char *t)
+int get_class_04_single_character(TSTATE *t)
 {
-	char *w = t;
-	w += whitespace(w);
+	TSTATE w = *t;
+	w.src += whitespace(&w);
 
-	assert(isalpha(*w));
-	emit(TT_VARIABLE, NULL, NULL, 0.0, *w);
+	if (!isalpha(*w.src))
+		w.error = EXPECTED_LETTER;
 
-	w++;
-	return (int)(w - t);
+	emit(TT_VARIABLE, NULL, NULL, 0.0, *w.src);
+
+	w.src++;
+	return copy_error(t, &w);
 }
 
-int get_class_05_set_of_items(char *t)
+int get_class_05_set_of_items(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
 	//class_02
 	//followed by
@@ -1352,18 +1401,18 @@ int get_class_05_set_of_items(char *t)
 
 	for (;;)
 	{
-		w += get_class_02_expression_numeric_or_string(w);
-		w += whitespace(w);
-		if (*w != ',')
+		w.src += get_class_02_expression_numeric_or_string(&w);
+		w.src += whitespace(&w);
+		if (*w.src != ',')
 			break;
-		w++;
+		w.src++;
 		emit(TT_LITERAL, NULL, NULL, 0.0, ',');
 	}
 
-	return (int)(w-t);
+	return copy_error(t, &w);
 }
 
-int get_class_06_expression_numeric(char *t)
+int get_class_06_expression_numeric(TSTATE *t)
 {
 	//
 	//either
@@ -1374,102 +1423,102 @@ int get_class_06_expression_numeric(char *t)
 	//literal number -*[0-9]*[.[0-9]*]*[e-*[0-9]{1-2}]*
 	//)
 
-	char *w = t;
+	TSTATE w = *t;
 
 	for (;;)
 	{
-		w += whitespace(w);
-		if (is_eol(w))
+		w.src += whitespace(&w);
+		if (is_eol(&w))
 			break;
 
-		if (*w == '(')
+		if (*w.src == '(')
 		{
 			emit(TT_LITERAL, NULL, NULL, 0.0, '(');
 			pushx();
-			w++;
-			w += get_class_06_expression_numeric(w);
+			w.src++;
+			w.src += get_class_06_expression_numeric(&w);
 		}
-		else if (*w == '"') w += get_string(w);
-		else if (isdigit(*w) || *w == '.') w += get_number(w);
-		else if (is_numeric_operator(w))
+		else if (*w.src == '"') w.src += get_string(&w);
+		else if (isdigit(*w.src) || *w.src == '.') w.src += get_number(&w);
+		else if (is_numeric_operator(&w))
 		{
-			w += get_operator(w);
-			w += get_class_06_expression_numeric(w);
+			w.src += get_operator(&w);
+			w.src += get_class_06_expression_numeric(&w);
 		}
 		else
 		{
 			//is it a keyword?
 			KEYWORD *keyword;
-			int l = get_keyword(w, &keyword);
+			int l = is_keyword(&w, &keyword);
 			if (keyword != NULL)
 			{
-				w += l;
+				w.src += l;
 
 				if (keyword->program[0] == 'n')
-					w += get_class_06_expression_numeric(w);
+					w.src += get_class_06_expression_numeric(&w);
 				else if (keyword->program[0] == 's')
-					w += get_class_0A_expression_string(w);
+					w.src += get_class_0A_expression_string(&w);
 				else if (keyword->program[1] == 'p')
-					w += get_class_08_two_numerical_expressions(w);
+					w.src += get_class_08_two_numerical_expressions(&w);
 				else if (keyword->program[1] == 'b')
 				{
-					w += get_literal(w, '(');
-					w += get_class_08_two_numerical_expressions(w);
-					w += get_literal(w, ')');
+					w.src += get_literal(&w, '(');
+					w.src += get_class_08_two_numerical_expressions(&w);
+					w.src += get_literal(&w, ')');
 				}
 			}
-			else if (isalpha(*w))
+			else if (isalpha(*w.src))
 			{
 				//it's a variable
-				w += get_class_01_variable_name(w);
+				w.src += get_class_01_variable_name(&w);
 			}
 		}
 
-		w += whitespace(w);
+		w.src += whitespace(&w);
 
-		if (*w == ')')
+		if (*w.src == ')')
 		{
 			popx();
 			emit(TT_LITERAL, NULL, NULL, 0.0, ')');
-			w++;
+			w.src++;
 			break;
 		}
 
-		if (!is_numeric_operator(w))
+		if (!is_numeric_operator(&w))
 			break;
-		w += get_operator(w);
+		w.src += get_operator(&w);
 	}
 
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_class_07_colour(char *t)
+int get_class_07_colour(TSTATE *t)
 {
-	t;
-	assert(0);
-	return 0;
+	TSTATE w = *t;
+	w.error = COLOUR_EXPRESSION;
+	return copy_error(t, &w);
 }
 
-int get_class_08_two_numerical_expressions(char *t)
+int get_class_08_two_numerical_expressions(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
 	//class_06 ',' class_06
-	w += get_class_06_expression_numeric(w);
-	w += get_literal(w, ',');
-	w += get_class_06_expression_numeric(w);
+	w.src += get_class_06_expression_numeric(&w);
+	w.src += get_literal(&w, ',');
+	w.src += get_class_06_expression_numeric(&w);
 
-	return (int)(w-t);
+	return copy_error(t, &w);
 }
 
-int get_class_09_colour_with_two_numerical_expressions(char *t)
+int get_class_09_colour_with_two_numerical_expressions(TSTATE *t)
 {
-	t;
-	assert(0);
-	return 0;
+	TSTATE w = *t;
+	w.error = COLOUR_EXPRESSION_2;
+	return copy_error(t, &w);
 }
 
-int get_class_0A_expression_string(char *t)
+int get_class_0A_expression_string(TSTATE *t)
 {
 	//
 	//either
@@ -1480,71 +1529,71 @@ int get_class_0A_expression_string(char *t)
 	//"" quoted string
 	//)
 
-	char *w = t;
+	TSTATE w = *t;
 
 	for (;;)
 	{
-		w += whitespace(w);
-		if (is_eol(w))
+		w.src += whitespace(&w);
+		if (is_eol(&w))
 			break;
 
-		if (*w == '(')
+		if (*w.src == '(')
 		{
-			w++;
-			w += get_class_0A_expression_string(w);
+			w.src++;
+			w.src += get_class_0A_expression_string(&w);
 		}
-		else if (*w == '"') w += get_string(w);
-		else if (isalpha(*w) && w[1] == '$') w += get_class_01_variable_name(w);
-		else if (is_string_operator(w))
+		else if (*w.src == '"') w.src += get_string(&w);
+		else if (isalpha(*w.src) && w.src[1] == '$') w.src += get_class_01_variable_name(&w);
+		else if (is_string_operator(&w))
 		{
-			w += get_operator(w);
-			w += get_class_0A_expression_string(w);
+			w.src += get_operator(&w);
+			w.src += get_class_0A_expression_string(&w);
 		}
 		else
 		{
 			//is it a keyword?
 			KEYWORD *keyword;
-			int l = get_keyword(w, &keyword);
+			int l = get_keyword(&w, &keyword);
 			if (keyword != NULL)
 			{
-				w += l;
+				w.src += l;
 
 				if (keyword->program[0] == 'n')
-					w += get_class_06_expression_numeric(w);
+					w.src += get_class_06_expression_numeric(&w);
 				else if (keyword->program[0] == 's')
-					w += get_class_0A_expression_string(w);
+					w.src += get_class_0A_expression_string(&w);
 				else if (keyword->program[1] == 'p')
-					w += get_class_08_two_numerical_expressions(w);
+					w.src += get_class_08_two_numerical_expressions(&w);
 				else if (keyword->program[1] == 'b')
 				{
-					w += get_literal(w, '(');
-					w += get_class_08_two_numerical_expressions(w);
-					w += get_literal(w, ')');
+					w.src += get_literal(&w, '(');
+					w.src += get_class_08_two_numerical_expressions(&w);
+					w.src += get_literal(&w, ')');
 				}
 			}
 		}
 			
-		w += whitespace(w);
+		w.src += whitespace(&w);
 
-		if (*w == ')')
+		if (*w.src == ')')
 		{
 			emit(TT_LITERAL, NULL, NULL, 0.0, ')');
-			w++;
+			w.src++;
 			break;
 		}
 
-		if (!is_string_operator(w))
+		if (!is_string_operator(&w))
 			break;
 
-		w += get_operator(w);
+		w.src += get_operator(&w);
 	}
 
-	return (int)(w-t);
+	return copy_error(t, &w);
 }
 
-int get_class_0B_cassette_routines(char *t)
+int get_class_0B_cassette_routines(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
 	// LOAD ""
 	// LOAD "file"
@@ -1568,12 +1617,12 @@ int get_class_0B_cassette_routines(char *t)
 	// VERIFY "file" DATA array()
 	// VERIFY "file" DATA a$()
 
-	w += get_class_0A_expression_string(w);
+	w.src += get_class_0A_expression_string(&w);
 
 	KEYWORD *keyword;
-	w += get_keyword(w, &keyword);
+	w.src += is_keyword(&w, &keyword);
 
-	w += whitespace(w);
+	w.src += whitespace(&w);
 
 	if (keyword)
 	{
@@ -1583,32 +1632,32 @@ int get_class_0B_cassette_routines(char *t)
 		}
 		else if (strcmp(keyword->name, "CODE")==0)
 		{
-			w += get_class_05_set_of_items(w);
+			w.src += get_class_05_set_of_items(&w);
 		}
 		else if (strcmp(keyword->name, "DATA")==0)
 		{
-			w += get_class_01_variable_name(w);
-			w += get_literal(w, '(');
-			w += get_literal(w, ')');
+			w.src += get_class_01_variable_name(&w);
+			w.src += get_literal(&w, '(');
+			w.src += get_literal(&w, ')');
 		}
 		else if (strcmp(keyword->name, "LINE") == 0)
 		{
-			w += get_number(w);
+			w.src += get_number(&w);
 		}
 	}
 
-	return (int)(w-t);
+	return copy_error(t, &w);
 }
 
-int get_statement(char *t)
+int get_statement(TSTATE *t)
 {
-	char *w=t;
+	TSTATE w = *t;
 	KEYWORD *keyword;
 
 	//keyword, followed by stuff determined by syntax table
-	w += get_keyword(t, &keyword);
+	w.src += get_keyword(&w, &keyword);
 
-	assert(keyword != NULL);
+	if (w.error) return copy_error(t, &w);
 
 	const char * p = keyword->program;
 	while (*p != '\0')
@@ -1616,45 +1665,51 @@ int get_statement(char *t)
 		switch (*p)
 		{
 			case '0': break;//done
-			case '1': w += get_class_01_variable_name(w); break;
-			case '2': w += get_class_02_expression_numeric_or_string(w); break;
-			case '3': w += get_class_03_optional_expression_numeric(w); break;
-			case '4': w += get_class_04_single_character(w); break;
-			case '5': w += get_class_05_set_of_items(w); break;
-			case '6': w += get_class_06_expression_numeric(w); break;
-			case '7': w += get_class_07_colour(w); break;
-			case '8': w += get_class_08_two_numerical_expressions(w); break;
-			case '9': w += get_class_09_colour_with_two_numerical_expressions(w); break;
-			case 'A': w += get_class_0A_expression_string(w); break;
-			case 'B': w += get_class_0B_cassette_routines(w); break;
+			case '1': w.src += get_class_01_variable_name(&w); break;
+			case '2': w.src += get_class_02_expression_numeric_or_string(&w); break;
+			case '3': w.src += get_class_03_optional_expression_numeric(&w); break;
+			case '4': w.src += get_class_04_single_character(&w); break;
+			case '5': w.src += get_class_05_set_of_items(&w); break;
+			case '6': w.src += get_class_06_expression_numeric(&w); break;
+			case '7': w.src += get_class_07_colour(&w); break;
+			case '8': w.src += get_class_08_two_numerical_expressions(&w); break;
+			case '9': w.src += get_class_09_colour_with_two_numerical_expressions(&w); break;
+			case 'A': w.src += get_class_0A_expression_string(&w); break;
+			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
 
-			case 'X': w += get_sequence_of_statements(w); break;
+			case 'X': w.src += get_sequence_of_statements(&w); break;
 
 			default:
-				w += get_literal(w, *p);
+				w.src += get_literal(&w, *p);
 				break;
 		}
 		p++;
+
+		if (w.error) return copy_error(t, &w);
 	}
 
-	return (int)(w - t);
+	return copy_error(t, &w);
 }
 
-int get_sequence_of_statements(char *t)
+int get_sequence_of_statements(TSTATE *t)
 {
-	char *w = t;
+	TSTATE w = *t;
 
 	do
 	{
-		w += get_statement(w);
-		if (*w == ':')
+		w.src += get_statement(&w);
+		
+		if (w.error) return copy_error(t, &w);
+
+		if (*w.src == ':')
 		{
 			emit(TT_LITERAL, NULL, NULL, 0.0, ':');
-			w++;
+			w.src++;
 		}
-	} while (!is_eol(w));
 
-	return (int)(w - t);
+	} while (!is_eol(&w));
+
+	return copy_error(t, &w);
 }
 
 void tokenise(char *txt)
@@ -1662,74 +1717,30 @@ void tokenise(char *txt)
 	clear_tokens();
 
 	size_t len = strlen(txt);
-	char *t = txt;
 
-	while (t < txt+len)
+	TSTATE w = { 0 };
+	w.src = txt;
+
+	while (w.src < txt+len)
 	{
 		//line number 0-65535 followed by statements separated by ':'
-		t += get_linenumber(t);
-		t += get_sequence_of_statements(t);
-		t += whitespacenl(t);
+		w.src += get_linenumber(&w);
+		w.src += get_sequence_of_statements(&w);
+		w.src += whitespacenl(&w);
+		if (w.error) break;
 	}
-	dump_tokens();
-	convert_tokens();
+
+	if (!w.error)
+	{
+		dump_tokens();
+		convert_tokens();
+	}
+	else
+	{
+		char tm[100];
+		sprintf_s(tm, 100, "ERROR %d at line %u\n", w.error, (unsigned int)w.line_number);
+		OutputDebugString(tm);
+	}
+
 	clear_tokens();
-}
-
-static const char *const testcase =
-"10 CLEAR : LET t=0\r\n"
-"20 FOR f = 23296 TO 23487\r\n"\
-"30 READ a : POKE f, a\r\n"\
-"40 LET t = t + (f - 23286) * a : NEXT f\r\n"\
-"50 IF t <> 2260540 THEN STOP\r\n"\
-"60 FOR f = f TO 1e9 : READ a\r\n"\
-"70 IF a > 255 THEN GO TO 100\r\n"\
-"80 POKE f, a\r\n"\
-"90 LET t = t + (f - 23478) * a : NEXT f\r\n"\
-"100 IF t<>a THEN STOP\r\n"\
-"110 PRINT \"Type CONTINUE\"\r\n"\
-"120 STOP : RANDOMIZE USR 23296\r\n"\
-"130 DATA 221, 42, 192, 91, 237\r\n"\
-"140 DATA 91, 194, 91, 62, 255\r\n"\
-"150 DATA 55, 205, 86, 5, 48\r\n"\
-"160 DATA 240, 243, 33, 201, 91\r\n"\
-"170 DATA 17, 106, 89, 1, 3\r\n"\
-"180 DATA 0, 237, 176, 237, 75\r\n"\
-"190 DATA 197, 91, 14, 0, 237\r\n"\
-"200 DATA 67, 109, 76, 237, 75\r\n"\
-"210 DATA 198, 91, 253, 42, 196\r\n"\
-"220 DATA 91, 14, 0, 237, 67\r\n"\
-"230 DATA 111, 76, 253, 78, 0\r\n"\
-"240 DATA 6, 0, 42, 106, 89\r\n"\
-"250 DATA 34, 113, 89, 9, 94\r\n"\
-"260 DATA 54, 84, 35, 86, 54\r\n"\
-"270 DATA 91, 237, 83, 106, 89\r\n"\
-"280 DATA 42, 113, 89, 58, 108\r\n"\
-"290 DATA 89, 237, 79, 233, 237\r\n"\
-"300 DATA 95, 214, 3, 254, 250\r\n"\
-"310 DATA 56, 2, 214, 128, 50\r\n"\
-"320 DATA 108, 89, 253, 35, 237\r\n"\
-"330 DATA 75, 111, 76, 16, 199\r\n"\
-"340 DATA 237, 75, 109, 76, 16\r\n"\
-"350 DATA 179, 58, 200, 91, 71\r\n"\
-"360 DATA 33, 24, 16, 34, 105\r\n"\
-"370 DATA 91, 24, 175, 33, 145\r\n"\
-"380 DATA 91, 34, 230, 254, 175\r\n"\
-"390 DATA 50, 183, 251, 195, 126\r\n"\
-"400 DATA 251, 1, 96, 54, 82\r\n"\
-"410 DATA 50, 17, 14, 12, 24\r\n"\
-"420 DATA 205, 64, 254, 33, 181\r\n"\
-"430 DATA 91, 34, 65, 254, 17\r\n"\
-"440 DATA 170, 91, 33, 70, 254\r\n"\
-"450 DATA 1, 11, 0, 34, 232\r\n"\
-"460 DATA 253, 235, 237, 176, 201\r\n"\
-"470 DATA 229, 33, 0, 72, 34\r\n"\
-"480 DATA 108, 255, 225, 195, 42\r\n"\
-"490 DATA 254, 42, 204, 91, 54\r\n"\
-"500 DATA 206, 35, 54, 91, 195\r\n"\
-"510 DATA 0, 72\r\n";
-
-void basictest(void)
-{
-	tokenise((char *)testcase);
 }
