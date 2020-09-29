@@ -970,6 +970,10 @@ void convert_token(ZXTOKEN *token, ZXTOKEN *prev_token)
 				*program++ = 0xC7;
 			else if (strcmp(token->string_value, ">=") == 0)
 				*program++ = 0xC8;
+			else if (strcmp(token->string_value, "AND") == 0)
+				*program++ = 0xC6;
+			else if (strcmp(token->string_value, "OR") == 0)
+				*program++ = 0xC5;
 			else
 				assert(0);
 			}
@@ -1164,6 +1168,18 @@ int get_operator(TSTATE *t)
 			w.src++;
 		w.src++;
 	}
+	else if (*w.src == 'A')
+	{
+		if (w.src[1] == 'N')
+			w.src++;
+		if (w.src[1] == 'D')
+			w.src++;
+	}
+	else if (*w.src == 'O')
+	{
+		if (w.src[1] == 'R')
+			w.src++;
+	}
 
 	char op[100];
 	char *o = op, *p = t->src;
@@ -1204,6 +1220,7 @@ int get_literal(TSTATE *t, char p)
 	{
 		w.error = EXPECTED_LITERAL;
 		w.errval1 = p;
+		w.errval2 = *w.src;
 	}
 	emit(TT_LITERAL, NULL, NULL, 0.0, p);
 	w.src++;
@@ -1746,6 +1763,7 @@ int get_sequence_of_statements(TSTATE *t)
 	return copy_error(t, &w);
 }
 
+char *sample1, *sample1;
 static char token_error[1000];
 char *tokenise(char *txt)
 {
@@ -1776,7 +1794,7 @@ char *tokenise(char *txt)
 		switch (w.error)
 		{
 			case EXPECTED_LITERAL:
-				sprintf_s(token_error, 1000, "Expected literal %c at line %u", w.errval1, (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Expected literal %c, got %c, at line %u", w.errval1, w.errval2, (unsigned int)w.line_number);
 				break;
 			case EXPECTED_KEYWORD:
 				sprintf_s(token_error, 1000, "Expected KEYWORD at line %u", (unsigned int)w.line_number);
@@ -1804,3 +1822,49 @@ char *tokenise(char *txt)
 
 	return rv;
 }
+
+/*
+10 LET f$="["
+20 LET n$="[[1], 2, [[3,4], 5], [[[]]], [[[6]]], 7, 8 []]"
+30 FOR i=2 TO (LEN n$)-1
+40 IF n$(i)>"/" AND n$(i)<":" THEN LET f$=f$+n$(i): GO TO 60
+50 IF n$(i)="," AND f$(LEN f$)<>"," THEN LET f$=f$+","
+60 NEXT i
+70 LET f$=f$+"]": PRINT f$
+*/
+
+char *sample1 =
+"10 LET f$=\"[\"\n"\
+"20 LET n$=\"[[1], 2, [[3,4], 5], [[[]]], [[[6]]], 7, 8 []]\"\n"\
+"30 FOR i=2 TO (LEN n$)-1\n"\
+"40 IF n$(i)>\"/\" AND n$(i)<\":\" THEN LET f$=f$+n$(i): GO TO 60\n"\
+"50 IF n$(i)=\",\" AND f$(LEN f$)<>\",\" THEN LET f$=f$+\",\"\n"\
+"60 NEXT i\n"\
+"70 LET f$=f$+\"]\": PRINT f$\n";
+
+
+/*
+10 LET AYS=65533
+20 LET AYW=49149
+30 OUT AYS,0
+40 OUT AYW,242
+50 OUT AYS,1
+60 OUT AYW,7
+70 OUT AYS,8
+80 OUT AYW,15
+90 OUT AYS,7
+100 OUT AYW,BIN 11111110
+*/
+
+char *sample2 =
+"10 LET AYS=65533\n"\
+"20 LET AYW=49149\n"\
+"30 OUT AYS,0\n"\
+"40 OUT AYW,242\n"\
+"50 OUT AYS,1\n"\
+"60 OUT AYW,7\n"\
+"70 OUT AYS,8\n"\
+"80 OUT AYW,15\n"\
+"90 OUT AYS,7\n"\
+"100 OUT AYW,BIN 11111110\n";
+
