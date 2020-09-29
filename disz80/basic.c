@@ -1052,6 +1052,8 @@ void convert_tokens(void)
 //---------------------------------------------------------------------------------------
 // A tokeniser to ZX Spectrum BASIC
 //---------------------------------------------------------------------------------------
+#define ERROR_CHECK() if (w.error) return copy_error(t, &w)
+
 int copy_error(TSTATE *dststate, TSTATE *srcstate)
 {
 	dststate->error = srcstate->error;
@@ -1474,6 +1476,8 @@ int get_class_06_expression_numeric(TSTATE *t)
 			}
 		}
 
+		ERROR_CHECK();
+
 		w.src += whitespace(&w);
 
 		if (*w.src == ')')
@@ -1572,7 +1576,9 @@ int get_class_0A_expression_string(TSTATE *t)
 				}
 			}
 		}
-			
+		
+		ERROR_CHECK();
+
 		w.src += whitespace(&w);
 
 		if (*w.src == ')')
@@ -1657,7 +1663,7 @@ int get_statement(TSTATE *t)
 	//keyword, followed by stuff determined by syntax table
 	w.src += get_keyword(&w, &keyword);
 
-	if (w.error) return copy_error(t, &w);
+	ERROR_CHECK();
 
 	const char * p = keyword->program;
 	while (*p != '\0')
@@ -1685,7 +1691,7 @@ int get_statement(TSTATE *t)
 		}
 		p++;
 
-		if (w.error) return copy_error(t, &w);
+		ERROR_CHECK();
 	}
 
 	return copy_error(t, &w);
@@ -1699,7 +1705,7 @@ int get_sequence_of_statements(TSTATE *t)
 	{
 		w.src += get_statement(&w);
 		
-		if (w.error) return copy_error(t, &w);
+		ERROR_CHECK();
 
 		if (*w.src == ':')
 		{
@@ -1712,7 +1718,8 @@ int get_sequence_of_statements(TSTATE *t)
 	return copy_error(t, &w);
 }
 
-void tokenise(char *txt)
+static token_error[1000];
+char *tokenise(char *txt)
 {
 	clear_tokens();
 
@@ -1721,26 +1728,48 @@ void tokenise(char *txt)
 	TSTATE w = { 0 };
 	w.src = txt;
 
-	while (w.src < txt+len)
+	while (w.src < txt+len && !w.error)
 	{
 		//line number 0-65535 followed by statements separated by ':'
 		w.src += get_linenumber(&w);
 		w.src += get_sequence_of_statements(&w);
 		w.src += whitespacenl(&w);
-		if (w.error) break;
 	}
 
+	//dump_tokens();
+
+	char *rv = NULL;
 	if (!w.error)
 	{
-		dump_tokens();
 		convert_tokens();
 	}
 	else
 	{
-		char tm[100];
-		sprintf_s(tm, 100, "ERROR %d at line %u\n", w.error, (unsigned int)w.line_number);
-		OutputDebugString(tm);
+		switch (w.error)
+		{
+			case EXPECTED_LITERAL:
+				sprintf_s(token_error, 1000, "Expected literal %c at line %u", w.errval1, (unsigned int)w.line_number);
+				break;
+			case EXPECTED_KEYWORD:
+				sprintf_s(token_error, 1000, "Expected KEYWORD at line %u", (unsigned int)w.line_number);
+				break;
+			case COLOUR_EXPRESSION:
+				sprintf_s(token_error, 1000, "Unhandled Colour Expression at line %u", (unsigned int)w.line_number);
+				break;
+			case COLOUR_EXPRESSION_2:
+				sprintf_s(token_error, 1000, "Unhandled Double Colour Expression line %u", (unsigned int)w.line_number);
+				break;
+			case EXPECTED_LETTER:
+				sprintf_s(token_error, 1000, "Expected letter at line %u", (unsigned int)w.line_number);
+				break;
+			default:
+				sprintf_s(token_error, 1000, "Unknown error at line %u", (unsigned int)w.line_number);
+				break;
+		}
+		rv = token_error;
 	}
 
 	clear_tokens();
+
+	return rv;
 }

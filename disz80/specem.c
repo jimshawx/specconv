@@ -939,12 +939,19 @@ LRESULT CALLBACK BASICDialogProc(
 			switch (LOWORD(wParam))
 			{
 				case IDC_RUN_BASIC:
-					char *txt = malloc(1000000);
-					GetDlgItemText(hwndDlg, IDC_BASICEDIT, txt, 1000000);
-					tokenise(txt);
-					free(txt);
+					{
+						SetDlgItemText(hwndDlg, IDC_BASIC_ERROR, "");
 
-					SetFocus(emu_window);
+						char *txt = malloc(1000000);
+						GetDlgItemText(hwndDlg, IDC_BASICEDIT, txt, 1000000);
+						char *err = tokenise(txt);
+						free(txt);
+
+						if (err != NULL)
+							SetDlgItemText(hwndDlg, IDC_BASIC_ERROR, err);
+
+						SetFocus(emu_window);
+					}
 					break;
 			}
 			break;
