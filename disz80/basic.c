@@ -94,8 +94,8 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"BORDER","6"},
 	{"CONTINUE",""},
 	{"DIM","5"},
-	{"REM","Y"},
-	{"FOR","4=6TO65"},
+	{"REM","Y"},//modified
+	{"FOR","4=6TO6Z"},//modified
 	{"GO TO","6"},
 	{"GO SUB","6"},
 	{"INPUT","5"},
@@ -1171,7 +1171,7 @@ int get_operator(TSTATE *t)
 {
 	TSTATE w = *t;
 
-	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^')
+	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^' || *w.src == '=')
 		w.src++;
 	else if (*w.src == '<')
 	{
@@ -1254,6 +1254,21 @@ int get_comment(TSTATE *t)
 	{
 		emit(TT_LITERAL, NULL, NULL, 0.0, *w.src);
 		w.src++;
+	}
+
+	return copy_error(t, &w);
+}
+
+int get_optional_step(TSTATE *t)
+{
+	TSTATE w = *t;
+	w.src += whitespace(&w);
+
+	if (w.src[0] == 'S' && w.src[1] == 'T' && w.src[2] == 'E' && w.src[3] == 'P')
+	{
+		KEYWORD *kw;
+		w.src += get_keyword(&w, &kw);
+		w.src += get_class_06_expression_numeric(&w);
 	}
 
 	return copy_error(t, &w);
@@ -1415,6 +1430,8 @@ int get_class_01_variable_name(TSTATE *t)
 	w.src += whitespace(&w);
 	if (*w.src == '(')
 	{
+		emit(TT_LITERAL, NULL, NULL, 0.0, '(');
+
 		pushx();
 		w.src++;
 		for (;;)
@@ -1763,6 +1780,7 @@ int get_statement(TSTATE *t)
 
 			case 'X': w.src += get_sequence_of_statements(&w); break;
 			case 'Y': w.src += get_comment(&w); break;
+			case 'Z': w.src += get_optional_step(&w); break;
 
 			default:
 				w.src += get_literal(&w, *p);
@@ -1785,6 +1803,7 @@ int get_sequence_of_statements(TSTATE *t)
 		w.src += get_statement(&w);
 		
 		ERROR_CHECK();
+		w.src += whitespace(&w);
 
 		if (*w.src == ':')
 		{
@@ -1859,7 +1878,7 @@ char *tokenise(char *txt)
 
 char *basic_sample()
 {
-	return sample2;
+	return sample1;
 }
 /*
 10 LET f$="["
