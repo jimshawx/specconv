@@ -615,6 +615,7 @@ int get_class_06_expression_numeric(TSTATE *t);
 int get_class_08_two_numerical_expressions(TSTATE *t);
 int get_class_0A_expression_string(TSTATE *t);
 int get_sequence_of_statements(TSTATE *t);
+int get_keyword(TSTATE *t, KEYWORD **k);
 
 typedef enum
 {
@@ -1158,7 +1159,7 @@ int is_eol(TSTATE *w)
 
 int is_numeric_operator(TSTATE *w)
 {
-	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '='
+	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '=' || *w->src == ',' || *w->src == ';'
 		|| strncmp(w->src, "AND", 3)==0 || strncmp(w->src, "OR", 2)==0;
 }
 
@@ -1171,7 +1172,7 @@ int get_operator(TSTATE *t)
 {
 	TSTATE w = *t;
 
-	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^' || *w.src == '=')
+	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^' || *w.src == '=' || *w.src == ',' || *w.src == ';')
 		w.src++;
 	else if (*w.src == '<')
 	{
@@ -1294,14 +1295,27 @@ int get_keyword(TSTATE *t, KEYWORD **k)
 	*k = NULL;
 	for (int i = 0; i < sizeof keywords / sizeof * keywords; i++, kw++)
 	{
-		size_t len = strlen(kw->name);
-		if (strncmp(kw->name, tmp, len) == 0)
+		if (strcmp(kw->name, tmp) == 0)
 		{
-			w.src -= strlen(tmp) - len;
-
 			*k = kw;
 			emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 			break;
+		}
+	}
+	if (*k == NULL)
+	{
+		kw = keywords;
+		for (int i = 0; i < sizeof keywords / sizeof * keywords; i++, kw++)
+		{
+			size_t len = strlen(kw->name);
+			if (strncmp(kw->name, tmp, len) == 0)
+			{
+				w.src -= strlen(tmp) - len;
+
+				*k = kw;
+				emit(TT_KEYWORD, kw, NULL, 0.0, 0);
+				break;
+			}
 		}
 	}
 	if (*k == NULL)
@@ -1555,9 +1569,9 @@ int get_class_06_expression_numeric(TSTATE *t)
 					w.src += get_class_06_expression_numeric(&w);
 				else if (keyword->program[0] == 's')
 					w.src += get_class_0A_expression_string(&w);
-				else if (keyword->program[1] == 'p')
+				else if (keyword->program[0] == 'p')
 					w.src += get_class_08_two_numerical_expressions(&w);
-				else if (keyword->program[1] == 'b')
+				else if (keyword->program[0] == 'b')
 				{
 					w.src += get_literal(&w, '(');
 					w.src += get_class_08_two_numerical_expressions(&w);
@@ -1594,7 +1608,7 @@ int get_class_06_expression_numeric(TSTATE *t)
 int get_class_07_colour(TSTATE *t)
 {
 	TSTATE w = *t;
-	w.error = COLOUR_EXPRESSION;
+	w.src += get_class_06_expression_numeric(&w);
 	return copy_error(t, &w);
 }
 
@@ -1613,7 +1627,7 @@ int get_class_08_two_numerical_expressions(TSTATE *t)
 int get_class_09_colour_with_two_numerical_expressions(TSTATE *t)
 {
 	TSTATE w = *t;
-	w.error = COLOUR_EXPRESSION_2;
+	w.src += get_class_08_two_numerical_expressions(&w);
 	return copy_error(t, &w);
 }
 
@@ -1661,9 +1675,9 @@ int get_class_0A_expression_string(TSTATE *t)
 					w.src += get_class_06_expression_numeric(&w);
 				else if (keyword->program[0] == 's')
 					w.src += get_class_0A_expression_string(&w);
-				else if (keyword->program[1] == 'p')
+				else if (keyword->program[0] == 'p')
 					w.src += get_class_08_two_numerical_expressions(&w);
-				else if (keyword->program[1] == 'b')
+				else if (keyword->program[0] == 'b')
 				{
 					w.src += get_literal(&w, '(');
 					w.src += get_class_08_two_numerical_expressions(&w);
@@ -1760,7 +1774,7 @@ int get_statement(TSTATE *t)
 
 	ERROR_CHECK();
 
-	const char * p = keyword->program;
+	const char *p = keyword->program;
 	while (*p != '\0')
 	{
 		switch (*p)
