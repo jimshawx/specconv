@@ -94,7 +94,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"BORDER","6"},
 	{"CONTINUE",""},
 	{"DIM","5"},
-	{"REM","5"},
+	{"REM","Y"},
 	{"FOR","4=6TO65"},
 	{"GO TO","6"},
 	{"GO SUB","6"},
@@ -599,6 +599,7 @@ typedef enum
 	COLOUR_EXPRESSION,
 	COLOUR_EXPRESSION_2,
 	EXPECTED_LETTER,
+	UNTERMINATED_STRING,
 } ZX_ERROR;
 
 typedef struct
@@ -1201,6 +1202,18 @@ int get_literal(TSTATE *t, char p)
 	return copy_error(t, &w);
 }
 
+int get_comment(TSTATE *t)
+{
+	TSTATE w = *t;
+	while (!is_eol(&w))
+	{
+		emit(TT_LITERAL, NULL, NULL, 0.0, *w.src);
+		w.src++;
+	}
+
+	return copy_error(t, &w);
+}
+
 static char tmp[1000];
 int get_keyword(TSTATE *t, KEYWORD **k)
 {
@@ -1298,6 +1311,11 @@ int get_string(TSTATE *t)
 			*o = '\0';
 			emit(TT_STRING, NULL, tmp, 0.0, 0);
 			w.src++;
+			break;
+		}
+		else if (is_eol(&w))
+		{
+			w.error = UNTERMINATED_STRING;
 			break;
 		}
 
@@ -1684,6 +1702,7 @@ int get_statement(TSTATE *t)
 			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
 
 			case 'X': w.src += get_sequence_of_statements(&w); break;
+			case 'Y': w.src += get_comment(&w); break;
 
 			default:
 				w.src += get_literal(&w, *p);
@@ -1718,7 +1737,7 @@ int get_sequence_of_statements(TSTATE *t)
 	return copy_error(t, &w);
 }
 
-static token_error[1000];
+static char token_error[1000];
 char *tokenise(char *txt)
 {
 	clear_tokens();
@@ -1761,6 +1780,9 @@ char *tokenise(char *txt)
 				break;
 			case EXPECTED_LETTER:
 				sprintf_s(token_error, 1000, "Expected letter at line %u", (unsigned int)w.line_number);
+				break;
+			case UNTERMINATED_STRING:
+				sprintf_s(token_error, 1000, "Unterminated string at line %u", (unsigned int)w.line_number);
 				break;
 			default:
 				sprintf_s(token_error, 1000, "Unknown error at line %u", (unsigned int)w.line_number);
