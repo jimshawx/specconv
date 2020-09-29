@@ -1142,7 +1142,8 @@ int is_eol(TSTATE *w)
 
 int is_numeric_operator(TSTATE *w)
 {
-	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '=';
+	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '='
+		|| strncmp(w->src, "AND", 3)==0 || strncmp(w->src, "OR", 2)==0;
 }
 
 int is_string_operator(TSTATE *w)
@@ -1174,11 +1175,13 @@ int get_operator(TSTATE *t)
 			w.src++;
 		if (w.src[1] == 'D')
 			w.src++;
+		w.src++;
 	}
 	else if (*w.src == 'O')
 	{
 		if (w.src[1] == 'R')
 			w.src++;
+		w.src++;
 	}
 
 	char op[100];
@@ -1339,7 +1342,7 @@ int get_string(TSTATE *t)
 			w.src++;
 			break;
 		}
-		else if (is_eol(&w))
+		else if (is_eol(&w) && *w.src != ':')
 		{
 			w.error = UNTERMINATED_STRING;
 			break;
@@ -1391,6 +1394,21 @@ int get_class_01_variable_name(TSTATE *t)
 	*q = '\0';
 	rtrim(tmp);
 	emit(TT_VARIABLE, NULL, tmp, 0.0, 0);
+
+	//optional array indexes : (numeric[,numeric][,numeric])
+	w.src += whitespace(&w);
+	if (*w.src == '(')
+	{
+		pushx();
+		w.src++;
+		for (;;)
+		{
+			w.src += get_class_06_expression_numeric(&w);
+			w.src += whitespace(&w);
+			if (*w.src != ',')
+				break;
+		}
+	}
 
 	return copy_error(t, &w);
 }
@@ -1823,6 +1841,10 @@ char *tokenise(char *txt)
 	return rv;
 }
 
+char *basic_sample()
+{
+	return sample1;
+}
 /*
 10 LET f$="["
 20 LET n$="[[1], 2, [[3,4], 5], [[[]]], [[[6]]], 7, 8 []]"
@@ -1834,13 +1856,13 @@ char *tokenise(char *txt)
 */
 
 char *sample1 =
-"10 LET f$=\"[\"\n"\
-"20 LET n$=\"[[1], 2, [[3,4], 5], [[[]]], [[[6]]], 7, 8 []]\"\n"\
-"30 FOR i=2 TO (LEN n$)-1\n"\
-"40 IF n$(i)>\"/\" AND n$(i)<\":\" THEN LET f$=f$+n$(i): GO TO 60\n"\
-"50 IF n$(i)=\",\" AND f$(LEN f$)<>\",\" THEN LET f$=f$+\",\"\n"\
-"60 NEXT i\n"\
-"70 LET f$=f$+\"]\": PRINT f$\n";
+"10 LET f$=\"[\"\r\n"\
+"20 LET n$=\"[[1], 2, [[3,4], 5], [[[]]], [[[6]]], 7, 8 []]\"\r\n"\
+"30 FOR i=2 TO (LEN n$)-1\r\n"\
+"40 IF n$(i)>\"/\" AND n$(i)<\":\" THEN LET f$=f$+n$(i): GO TO 60\r\n"\
+"50 IF n$(i)=\",\" AND f$(LEN f$)<>\",\" THEN LET f$=f$+\",\"\r\n"\
+"60 NEXT i\r\n"\
+"70 LET f$=f$+\"]\": PRINT f$\r\n";
 
 
 /*

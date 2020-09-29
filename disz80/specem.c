@@ -295,6 +295,11 @@ LRESULT CALLBACK EmuWindowProc(
 		case WM_KEYDOWN:
 			if ((wParam & 0xff) == VK_F1)
 				setr(0xb8);
+			if ((wParam & 0xff) == VK_F2)
+			{
+				char *txt = basic_sample();
+				if (txt) SetDlgItemText(basic_dialog, IDC_BASICEDIT, txt);
+			}
 			process_kbd_message((unsigned int)wParam, 1);
 			break;
 		case WM_KEYUP:

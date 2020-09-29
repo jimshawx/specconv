@@ -6,3 +6,4 @@ char *update_basic(void);
 double decodeFP(unsigned char *q);
 char *get_sysvars(void);
 char *tokenise(char *txt);
+char *basic_sample(void);
