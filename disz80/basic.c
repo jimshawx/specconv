@@ -76,7 +76,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"TO","", KT_COMMAND},
 	{"STEP","", KT_COMMAND},
 	{"DEF FN","5", KT_COMMAND},
-	{"CAT","T", KT_COMMAND},//modified
+	{"CAT","t", KT_COMMAND},//modified
 	{"FORMAT","U", KT_COMMAND},//modified
 	{"MOVE","S", KT_COMMAND},//modified
 	{"ERASE","U", KT_COMMAND},//modified
@@ -1921,7 +1921,7 @@ int get_statement(TSTATE *t)
 			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
 
 			case 'S': w.src += get_move(&w); break;
-			case 'T': w.src += get_cat(&w); break;
+			case 't': w.src += get_cat(&w); break;
 			case 'U': w.src += get_microdrive(&w); break;
 			case 'V': w.src += get_plot_circle_draw_statement(&w, keyword->name); break;
 			case 'W': w.src += get_print_input_statement(&w); break;
