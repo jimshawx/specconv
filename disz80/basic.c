@@ -14,10 +14,19 @@
 static char basic[200000];
 extern MACHINE machine;
 
+typedef enum
+{
+	KT_COMMAND=1,
+	KT_OPERATOR=2,
+	KT_FN=4,
+	KT_PRINT=8,
+} KEYWORD_TYPE;
+
 typedef struct
 {
 	const char *const name;
 	const char *const program;
+	KEYWORD_TYPE type;
 } KEYWORD;
 
 //b - bracketed pair
@@ -25,97 +34,97 @@ typedef struct
 //n - numeric
 //o - operator
 KEYWORD keywords[255 - 165 + 1] = {
-	{"RND",""},
-	{"INKEY$",""},
-	{"PI",""},
-	{"FN",""},
-	{"POINT","b"},
-	{"SCREEN$","b"},
-	{"ATTR","b"},
-	{"AT","p"},
-	{"TAB","n"},
-	{"VAL$","s"},
-	{"CODE","s"},
-	{"VAL","s"},
-	{"LEN","s"},
-	{"SIN","n"},
-	{"COS","n"},
-	{"TAN","n"},
-	{"ASN","n"},
-	{"ACS","n"},
-	{"ATN","n"},
-	{"LN","n"},
-	{"EXP","n"},
-	{"INT","n"},
-	{"SOR","n"},
-	{"SGN","n"},
-	{"ABS","n"},
-	{"PEEK","p"},
-	{"IN","n"},
-	{"USR","n"},
-	{"STR$","n"},
-	{"CHR$","n"},
-	{"NOT","n"},
-	{"BIN","n"},
-	{"OR","o"},
-	{"AND","o"},
-	{"<=","o"},
-	{">=","o"},
-	{"<>","o"},
-	{"LINE",""},
-	{"THEN",""},
-	{"TO",""},
-	{"STEP",""},
-	{"DEF FN","5"},
-	{"CAT",""},
-	{"FORMAT","A"},
-	{"MOVE","A,A"},
-	{"ERASE","A"},
-	{"OPEN #","6,A"},
-	{"CLOSE #","6"},
-	{"MERGE","B"},
-	{"VERIFY","B"},
-	{"BEEP","8"},
-	{"CIRCLE","95"},
-	{"INK","7"},
-	{"PAPER","7"},
-	{"FLASH","7"},
-	{"BRIGHT","7"},
-	{"INVERSE","7"},
-	{"OVER","7"},
-	{"OUT","8"},
-	{"LPRINT","5"},
-	{"LLIST","5"},
-	{"STOP",""},
-	{"READ","5"},
-	{"DATA","5"},
-	{"RESTORE","3"},
-	{"NEW",""},
-	{"BORDER","6"},
-	{"CONTINUE",""},
-	{"DIM","5"},
-	{"REM","Y"},//modified
-	{"FOR","4=6TO6Z"},//modified
-	{"GO TO","6"},
-	{"GO SUB","6"},
-	{"INPUT","5"},
-	{"LOAD","B"},
-	{"LIST","5"},
-	{"LET","1=2"},
-	{"PAUSE","6"},
-	{"NEXT","4"},
-	{"POKE","8"},
-	{"PRINT","5"},
-	{"PLOT","9"},
-	{"RUN","3"},
-	{"SAVE","B"},
-	{"RANDOMIZE","3"},
-	{"IF","6THENX"},//modified
-	{"CLS",""},
-	{"DRAW","95"},
-	{"CLEAR","3"},
-	{"RETURN",""},
-	{"COPY", ""}
+	{"RND","", KT_FN},
+	{"INKEY$","", KT_FN},
+	{"PI","", KT_FN},
+	{"FN","", KT_FN},
+	{"POINT","b", KT_FN},
+	{"SCREEN$","b", KT_FN},
+	{"ATTR","b", KT_FN},
+	{"AT","p", KT_PRINT},
+	{"TAB","n", KT_PRINT},
+	{"VAL$","s", KT_FN},
+	{"CODE","s", KT_FN},
+	{"VAL","s", KT_FN},
+	{"LEN","s", KT_FN},
+	{"SIN","n", KT_FN},
+	{"COS","n", KT_FN},
+	{"TAN","n", KT_FN},
+	{"ASN","n", KT_FN},
+	{"ACS","n", KT_FN},
+	{"ATN","n", KT_FN},
+	{"LN","n", KT_FN},
+	{"EXP","n", KT_FN},
+	{"INT","n", KT_FN},
+	{"SOR","n", KT_FN},
+	{"SGN","n", KT_FN},
+	{"ABS","n", KT_FN},
+	{"PEEK","p", KT_FN},
+	{"IN","n", KT_FN},
+	{"USR","n", KT_FN},
+	{"STR$","n", KT_FN},
+	{"CHR$","n", KT_FN},
+	{"NOT","n", KT_FN},
+	{"BIN","n", KT_FN},
+	{"OR","o", KT_OPERATOR},
+	{"AND","o", KT_OPERATOR},
+	{"<=","o", KT_OPERATOR},
+	{">=","o", KT_OPERATOR},
+	{"<>","o", KT_OPERATOR},
+	{"LINE","", KT_COMMAND},
+	{"THEN","", KT_COMMAND},
+	{"TO","", KT_COMMAND},
+	{"STEP","", KT_COMMAND},
+	{"DEF FN","5", KT_COMMAND},
+	{"CAT","", KT_COMMAND},
+	{"FORMAT","A", KT_COMMAND},
+	{"MOVE","A,A", KT_COMMAND},
+	{"ERASE","A", KT_COMMAND},
+	{"OPEN #","6,A", KT_COMMAND},
+	{"CLOSE #","6", KT_COMMAND},
+	{"MERGE","B", KT_COMMAND},
+	{"VERIFY","B", KT_COMMAND},
+	{"BEEP","8", KT_COMMAND},
+	{"CIRCLE","V", KT_COMMAND},//modified
+	{"INK","7", KT_COMMAND|KT_PRINT},
+	{"PAPER","7", KT_COMMAND | KT_PRINT},
+	{"FLASH","7", KT_COMMAND | KT_PRINT},
+	{"BRIGHT","7", KT_COMMAND | KT_PRINT},
+	{"INVERSE","7", KT_COMMAND | KT_PRINT},
+	{"OVER","7", KT_COMMAND | KT_PRINT},
+	{"OUT","8", KT_COMMAND},
+	{"LPRINT","5", KT_COMMAND},
+	{"LLIST","5", KT_COMMAND},
+	{"STOP","", KT_COMMAND},
+	{"READ","5", KT_COMMAND},
+	{"DATA","5", KT_COMMAND},
+	{"RESTORE","3", KT_COMMAND},
+	{"NEW","", KT_COMMAND},
+	{"BORDER","6", KT_COMMAND},
+	{"CONTINUE","", KT_COMMAND},
+	{"DIM","5", KT_COMMAND},
+	{"REM","Y", KT_COMMAND},//modified
+	{"FOR","4=6TO6Z", KT_COMMAND},//modified
+	{"GO TO","6", KT_COMMAND},
+	{"GO SUB","6", KT_COMMAND},
+	{"INPUT","W", KT_COMMAND},//modified
+	{"LOAD","B", KT_COMMAND},
+	{"LIST","5", KT_COMMAND},
+	{"LET","1=2", KT_COMMAND},
+	{"PAUSE","6", KT_COMMAND},
+	{"NEXT","4", KT_COMMAND},
+	{"POKE","8", KT_COMMAND},
+	{"PRINT","W", KT_COMMAND},//modified
+	{"PLOT","V", KT_COMMAND},//modified
+	{"RUN","3", KT_COMMAND},
+	{"SAVE","B", KT_COMMAND},
+	{"RANDOMIZE","3", KT_COMMAND},
+	{"IF","6THENX", KT_COMMAND},//modified
+	{"CLS","", KT_COMMAND},
+	{"DRAW","V", KT_COMMAND},//modified
+	{"CLEAR","3", KT_COMMAND},
+	{"RETURN","", KT_COMMAND},
+	{"COPY", "", KT_COMMAND}
 };
 
 char *update_basic(void)
@@ -421,170 +430,6 @@ char *get_sysvars(void)
 }
 
 /*
-1A48 DEFB + B1 DEF FN 1AF9 1A61 DEFB + 94 BORDER 1AF5
-1A49 DEFB + CB CAT 1B14 1A62 DEFB + 56 CONTINUE 1AB8
-1A4A DEFB + BC FORMAT 1B06 1A63 DEFB + 3F DIM 1AA2
-1A4B DEFB + BF MOVE 1B0A 1A64 DEFB + 41 REM 1AA5
-1A4C DEFB + C4 ERASE 1B10 1A65 DEFB + 2B FOR 1A90
-1A4D DEFB + AF OPEN # 1AFC 1A66 DEFB + 17 GO TO 1A7D
-1A4E DEFB + B4 CLOSE # 1B02 1A67 DEFB + 1F GO SUB 1A86
-1A4F DEFB + 93 MERGE 1AE2 1A68 DEFB + 37 INPUT 1A9F
-1A50 DEFB + 91 VERIFY 1AE1 1A69 DEFB + 77 LOAD 1AE0
-1A51 DEFB + 92 BEEP 1AE3 1A6A DEFB + 44 LIST 1AAE
-1A52 DEFB + 95 CIRCLE 1AE7 1A6B DEFB + 0F LET 1A7A
-1A53 DEFB + 98 INK 1AEB 1A6C DEFB + 59 PAUSE 1AC5
-1A54 DEFB + 98 PAPER 1AEC 1A6D DEFB + 2B NEXT 1A98
-1A55 DEFB + 98 FLASH 1AED 1A6E DEFB + 43 POKE 1AB1
-1A56 DEFB + 98 BRIGHT 1AEE 1A6F DEFB + 2D PRINT 1A9C
-1A57 DEFB + 98 INVERSE 1AEF 1A70 DEFB + 51 PLOT 1AC1
-1A58 DEFB + 98 OVER 1AF0 1A71 DEFB + 3A RUN 1AAB
-1A59 DEFB + 98 OUT 1AF1 1A72 DEFB + 6D SAVE 1ADF
-1A5A DEFB + 7F LPRINT 1AD9 1A73 DEFB + 42 RANDOMIZE 1AB5
-1A5B DEFB + 81 LLIST 1ADC 1A74 DEFB + 0D IF 1A81
-1A5C DEFB + 2E STOP 1A8A 1A75 DEFB + 49 CLS 1ABE
-1A5D DEFB + 6C READ 1AC9 1A76 DEFB + 5C DRAW 1AD2
-1A5E DEFB + 6E DATA 1ACC 1A77 DEFB + 44 CLEAR 1ABB
-1A5F DEFB + 70 RESTORE 1ACF 1A78 DEFB + 15 RETURN 1A8D
-1A60 DEFB + 48 NEW 1AA8 1A79 DEFB + 5D COPY 1AD6
-1A7A P-LET DEFB +01 CLASS-01
- DEFB +3D '='
- DEFB +02 CLASS-02
-1A7D P-GO-TO DEFB +06 CLASS-06
- DEFB +00 CLASS-00
- DEFB +67,+1E GO-TO,1E67
-1A81 P-IF DEFB +06 CLASS-06
- DEFB +CB 'THEN'
- DEFB +05 CLASS-05
- DEFB +F0,+1C IF,1CF0
-1A86 P-GO-SUB DEFB +06 CLASS-06
- DEFB +00 CLASS-00
- DEFB +ED,+1E GO-SUB,1EED
-1A8A P-STOP DEFB +00 CLASS-00
- DEFB +EE,+1C STOP,1CEE
-1A8D P-RETURN DEFB +00 CLASS-00
- DEFB +23,+1F RETURN,1F23
-1A90 P-FOR DEFB +04 CLASS-04
- DEFB +3D '='
- DEFB +06 CLASS-06
- DEFB +CC 'TO'
- DEFB +06 CLASS-06
- DEFB +05 CLASS-05
- DEFB +03,+1D FOR,1D03
-84 
-1A98 P-NEXT DEFB +04 CLASS-04
- DEFB +00 CLASS-00
- DEFB +AB,+1D NEXT,1DAB
-1A9C P-PRINT DEFB +05 CLASS-05
- DEFB +CD,+1F PRINT,1FCD
-1A9F P-INPUT DEFB +05 CLASS-05
- DEFB +89,+20 INPUT,2089
-1AA2 P-DIM DEFB +05 CLASS-05
- DEFB +02,+2C DIM,2C02
-1AA5 P-REM DEFB +05 CLASS-05
- DEFB +B2,+1B REM,1BB2
-1AA8 P-NEW DEFB +00 CLASS-00
- DEFB +B7,+11 NEW,11B7
-1AAB P-RUN DEFB +03 CLASS-03
- DEFB +A1,+1E RUN,1EA1
-1AAE P-LIST DEFB +05 CLASS-05
- DEFB +F9,+17 LIST,17F9
-1AB1 P-POKE DEFB +08 CLASS-08
- DEFB +00 CLASS-00
- DEFB +80,+1E POKE,1E80
-1AB5 P-RANDOM DEFB +03 CLASS-03
- DEFB +4F,+1E RANDOMIZE,1E4F
-1AB8 P-CONT DEFB +00 CLASS-00
- DEFB +5F,+1E CONTINUE,1E5F
-1ABB P-CLEAR DEFB +03 CLASS-03
- DEFB +AC,+1E CLEAR,1EAC
-1ABE P-CLS DEFB +00 CLASS-00
- DEFB +6B,+0D CLS,0D6B
-1AC1 P-PLOT DEFB +09 CLASS-09
- DEFB +00 CLASS-00
- DEFB +DC,+22 PLOT,22DC
-1AC5 P-PAUSE DEFB +06 CLASS-06
- DEFB +00 CLASS-00
- DEFB +3A,+1F PAUSE,1F3A
-1AC9 P-READ DEFB +05 CLASS-05
- DEFB +ED,+1D READ,1DED
-1ACC P-DATA DEFB +05 CLASS-05
- DEFB +27,+1E DATA,1E27
-1ACF P-RESTORE DEFB +03 CLASS-03
- DEFB +42,+1E RESTORE,1E42
-1AD2 P-DRAW DEFB +09 CLASS-09
- DEFB +05 CLASS-05
- DEFB +82,+23 DRAW,2382
-1AD6 P-COPY DEFB +00 CLASS-00
- DEFB +AC+0E COPY,0EAC
-1AD9 P-LPRINT DEFB +05 CLASS-05
- DEFB +C9,+1F LPRINT,1FC9
-1ADC P-LLIST DEFB +05 CLASS-05
- DEFB +F5,+17 LLIST,17F5
-1ADF P-SAVE DEFB +0B CLASS-0B
-1AE0 P-LOAD DEFB +0B CLASS-0B
-1AE1 P-VERIFY DEFB +0B CLASS-0B
-1AE2 P-MERGE DEFB +0B CLASS-0B
-1AE3 P-BEEP DEFB +08 CLASS-08
- DEFB +00 CLASS-00
- DEFB +F8,+03 BEEP,03F8
-1AE7 P-CIRCLE DEFB +09 CLASS-09
- DEFB +05 CLASS-05
- DEFB +20,+23 CIRCLE,2320
-1AEB P-INK DEFB +07 CLASS-07
-1AEC P-PAPER DEFB +07 CLASS-07
-1AED P-FLASH DEFB +07 CLASS-07
-1AEE P-BRIGHT DEFB +07 CLASS-07
-85
-1AEF P-INVERSE DEFB +07 CLASS-07
-1AF0 P-OVER DEFB +07 CLASS-07
-1AF1 P-OUT DEFB +08 CLASS-08
- DEFB +00 CLASS-00
- DEFB +7A,+1E OUT,1E7A
-1AF5 P-BORDER DEFB +06 CLASS-06
- DEFB +00 CLASS-00
- DEFB +94,+22 BORDER,2294
-1AF9 P-DEF-FN DEFB +05 CLASS-05
- DEFB +60,+1F DEF-FN,1F60
-1AFC P-OPEN DEFB +06 CLASS-06
- DEFB +2C ','
- DEFB +0A CLASS-0A
- DEFB +00 CLASS-00
- DEFB +36,+17 OPEN,1736
-1B02 P-CLOSE DEFB +06 CLASS-06
- DEFB +00 CLASS-00
- DEFB +E5,+16 CLOSE,16E5
-1B06 P-FORMAT DEFB +0A CLASS-0A
- DEFB +00 CLASS-00
- DEFB +93,+17 CAT-ETC,1793
-1B0A P-MOVE DEFB +0A CLASS-0A
- DEFB +2C ','
- DEFB +0A CLASS-0A
- DEFB +00 CLASS-00
- DEFB +93,+17 CAT-ETC,1793
-1B10 P-ERASE DEFB +0A CLASS-0A
- DEFB +00 CLASS-00
- DEFB +93,+17 CAT-ETC,1793
-1B14 P-CAT DEFB +00 CLASS-00
- DEFB +93,+17 CAT-ETC,1793
-*/
-
-/*
-Note: The requirements for the different command classes are as follows:
-CLASS-00 - No further operands.
-CLASS-01 - Used in LET. A variable is required.
-CLASS-02 - Used in LET. An expression, numeric or string, must follow.
-CLASS-03 - A numeric expression may follow. Zero to be used in case of default.
-CLASS-04 - A single character variable must follow.
-CLASS-05 - A set of items may be given.
-CLASS-06 - A numeric expression must follow.
-CLASS-07 - Handles colour items.
-CLASS-08 - Two numeric expressions, separated by a comma, must follow.
-CLASS-09 - As for CLASS-08 but colour items may precede the expressions.
-CLASS-0A - A string expression must follow.
-CLASS-0B - Handles cassette routines.
-*/
-
-/*
 the name of a string variable has to be a single letter followed by $; 
 and the name of the control variable of a FOR-NEXT loop must be a single letter;
 but the names of ordinary numeric variables are much freer.
@@ -600,17 +445,21 @@ typedef enum
 	COLOUR_EXPRESSION_2,
 	EXPECTED_LETTER,
 	UNTERMINATED_STRING,
+	UNEXPECTED_KEYWORD,
 } ZX_ERROR;
 
 typedef struct
 {
 	char *src;
 	unsigned short line_number;
+	char *line_start;
 	ZX_ERROR error;
 	int errval1;
 	int errval2;
+	char *errpos;
 } TSTATE;
 
+int get_class_03_optional_expression_numeric(TSTATE *t);
 int get_class_06_expression_numeric(TSTATE *t);
 int get_class_08_two_numerical_expressions(TSTATE *t);
 int get_class_0A_expression_string(TSTATE *t);
@@ -908,7 +757,7 @@ void convert_number_to_ZXFP(double n, ZXTOKEN *token)
 			if its value is zero, then the whole number is zero (the next 4 bytes are also 0)
 
 		byte 2 : the MSB of the mantissa - bit 7 is the signum bit
-			..
+		...
 		byte 5 : the LSB of the mantissa.
 */
 		mantissa >>= 21;
@@ -1090,7 +939,16 @@ int copy_error(TSTATE *dststate, TSTATE *srcstate)
 	dststate->error = srcstate->error;
 	dststate->errval1 = srcstate->errval1;
 	dststate->errval2 = srcstate->errval2;
+	dststate->errpos = srcstate->errpos;
 	return (int)(srcstate->src - dststate->src);
+}
+
+void set_error(TSTATE *t, ZX_ERROR err, int e1, int e2)
+{
+	t->error = err;
+	t->errval1 = e1;
+	t->errval2 = e2;
+	t->errpos = t->src;
 }
 
 void emit(ZXTOKEN_TYPE tt, KEYWORD *k, char *s, double d, char c)
@@ -1159,7 +1017,7 @@ int is_eol(TSTATE *w)
 
 int is_numeric_operator(TSTATE *w)
 {
-	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '=' || *w->src == ',' || *w->src == ';'
+	return *w->src == '+' || *w->src == '-' || *w->src == '*' || *w->src == '/' || *w->src == '^' || *w->src == '<' || *w->src == '>' || *w->src == '='
 		|| strncmp(w->src, "AND", 3)==0 || strncmp(w->src, "OR", 2)==0;
 }
 
@@ -1172,7 +1030,7 @@ int get_operator(TSTATE *t)
 {
 	TSTATE w = *t;
 
-	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^' || *w.src == '=' || *w.src == ',' || *w.src == ';')
+	if (*w.src == '+' || *w.src == '-' || *w.src == '*' || *w.src == '/' || *w.src == '^' || *w.src == '=')
 		w.src++;
 	else if (*w.src == '<')
 	{
@@ -1217,6 +1075,8 @@ int get_linenumber(TSTATE *t)
 	TSTATE w = *t;
 	w.src += whitespacenl(&w);
 
+	t->line_start = w.src;
+
 	unsigned short num = 0;
 	while (isdigit(*w.src))
 	{
@@ -1237,11 +1097,8 @@ int get_literal(TSTATE *t, char p)
 	TSTATE w = *t;
 	w.src += whitespace(&w);
 	if (*w.src != p)
-	{
-		w.error = EXPECTED_LITERAL;
-		w.errval1 = p;
-		w.errval2 = *w.src;
-	}
+		set_error(&w, EXPECTED_LITERAL, p, *w.src);
+
 	emit(TT_LITERAL, NULL, NULL, 0.0, p);
 	w.src++;
 
@@ -1276,7 +1133,8 @@ int get_optional_step(TSTATE *t)
 }
 
 static char tmp[1000];
-int get_keyword(TSTATE *t, KEYWORD **k)
+
+int get_keyword_internal(TSTATE *t, KEYWORD **k, int emit_keyword)
 {
 	TSTATE w = *t;
 	w.src += whitespace(&w);
@@ -1298,7 +1156,6 @@ int get_keyword(TSTATE *t, KEYWORD **k)
 		if (strcmp(kw->name, tmp) == 0)
 		{
 			*k = kw;
-			emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 			break;
 		}
 	}
@@ -1311,26 +1168,37 @@ int get_keyword(TSTATE *t, KEYWORD **k)
 			if (strncmp(kw->name, tmp, len) == 0)
 			{
 				w.src -= strlen(tmp) - len;
-
 				*k = kw;
-				emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 				break;
 			}
 		}
 	}
 	if (*k == NULL)
-		w.error = EXPECTED_KEYWORD;
+		set_error(&w, EXPECTED_KEYWORD, 0, 0);
+	else if (emit_keyword)
+		emit(TT_KEYWORD, kw, NULL, 0.0, 0);
 
 	return copy_error(t, &w);
 }
 
-int is_keyword(TSTATE *t, KEYWORD **k)
+int get_keyword(TSTATE *t, KEYWORD **k)
 {
-	int rv = get_keyword(t, k);
-	t->error = 0;
-	return rv;
+	return get_keyword_internal(t, k, 1);
 }
 
+int is_keyword(TSTATE *t, KEYWORD **k)
+{
+	TSTATE w = *t;
+	KEYWORD *nk;
+	if (k == NULL) k = &nk;
+	get_keyword_internal(&w, k, 0);
+	return *k != NULL;
+}
+
+int is_fn(KEYWORD *k)
+{
+	return k && (k->type & KT_FN);
+}
 
 int get_number(TSTATE *t)
 {
@@ -1389,9 +1257,10 @@ int get_string(TSTATE *t)
 		}
 		else if (is_eol(&w) && *w.src != ':')
 		{
-			w.error = UNTERMINATED_STRING;
-			break;
+			set_error(&w, UNTERMINATED_STRING, 0, 0);
 		}
+
+		ERROR_CHECK();
 
 		w.src++;
 	}
@@ -1416,7 +1285,7 @@ int get_class_01_variable_name(TSTATE *t)
 		}
 		else
 		{
-			while (isalpha(*w.src) || *w.src == ' ')
+			while (isalnum(*w.src) || *w.src == ' ')
 			{
 				*q++ = *w.src++;
 
@@ -1440,20 +1309,35 @@ int get_class_01_variable_name(TSTATE *t)
 	rtrim(tmp);
 	emit(TT_VARIABLE, NULL, tmp, 0.0, 0);
 
-	//optional array indexes : (numeric[,numeric][,numeric])
+	//optional array indexes : (range[,range][,range]) where range is [numeric|numeric TO|TO numeric|TO]
 	w.src += whitespace(&w);
 	if (*w.src == '(')
 	{
-		emit(TT_LITERAL, NULL, NULL, 0.0, '(');
+		w.src += get_literal(&w, '(');
 
 		pushx();
-		w.src++;
+
 		for (;;)
 		{
-			w.src += get_class_06_expression_numeric(&w);
+			w.src += get_class_03_optional_expression_numeric(&w);
+			KEYWORD *keyword;
+			if (is_keyword(&w, &keyword))
+			{
+				if (strcmp(keyword->name, "TO") == 0)
+				{
+					w.src += get_keyword(&w, &keyword);
+					w.src += get_class_03_optional_expression_numeric(&w);
+				}
+				else
+					break;
+			}
+			
 			w.src += whitespace(&w);
 			if (*w.src != ',')
 				break;
+			w.src += get_literal(&w, ',');
+
+			ERROR_CHECK();
 		}
 	}
 
@@ -1494,7 +1378,7 @@ int get_class_04_single_character(TSTATE *t)
 	w.src += whitespace(&w);
 
 	if (!isalpha(*w.src))
-		w.error = EXPECTED_LETTER;
+		set_error(&w, EXPECTED_LETTER, 0, 0);
 
 	emit(TT_VARIABLE, NULL, NULL, 0.0, *w.src);
 
@@ -1516,8 +1400,9 @@ int get_class_05_set_of_items(TSTATE *t)
 		w.src += whitespace(&w);
 		if (*w.src != ',')
 			break;
-		w.src++;
-		emit(TT_LITERAL, NULL, NULL, 0.0, ',');
+		w.src+= get_literal(&w,',');
+	
+		ERROR_CHECK();
 	}
 
 	return copy_error(t, &w);
@@ -1558,24 +1443,25 @@ int get_class_06_expression_numeric(TSTATE *t)
 		}
 		else
 		{
-			//is it a keyword?
-			KEYWORD *keyword;
-			int l = is_keyword(&w, &keyword);
-			if (keyword != NULL)
+			KEYWORD *keyword=NULL;
+			if (is_keyword(&w, &keyword))
 			{
-				w.src += l;
-
-				if (keyword->program[0] == 'n')
-					w.src += get_class_06_expression_numeric(&w);
-				else if (keyword->program[0] == 's')
-					w.src += get_class_0A_expression_string(&w);
-				else if (keyword->program[0] == 'p')
-					w.src += get_class_08_two_numerical_expressions(&w);
-				else if (keyword->program[0] == 'b')
+				if (is_fn(keyword))
 				{
-					w.src += get_literal(&w, '(');
-					w.src += get_class_08_two_numerical_expressions(&w);
-					w.src += get_literal(&w, ')');
+					w.src += get_keyword(&w, &keyword);
+
+					if (keyword->program[0] == 'n')
+						w.src += get_class_06_expression_numeric(&w);
+					else if (keyword->program[0] == 's')
+						w.src += get_class_0A_expression_string(&w);
+					else if (keyword->program[0] == 'p')
+						w.src += get_class_08_two_numerical_expressions(&w);
+					else if (keyword->program[0] == 'b')
+					{
+						w.src += get_literal(&w, '(');
+						w.src += get_class_08_two_numerical_expressions(&w);
+						w.src += get_literal(&w, ')');
+					}
 				}
 			}
 			else if (isalpha(*w.src))
@@ -1592,8 +1478,7 @@ int get_class_06_expression_numeric(TSTATE *t)
 		if (*w.src == ')')
 		{
 			popx();
-			emit(TT_LITERAL, NULL, NULL, 0.0, ')');
-			w.src++;
+			w.src += get_literal(&w, ')');
 			break;
 		}
 
@@ -1664,24 +1549,25 @@ int get_class_0A_expression_string(TSTATE *t)
 		}
 		else
 		{
-			//is it a keyword?
 			KEYWORD *keyword;
-			int l = get_keyword(&w, &keyword);
-			if (keyword != NULL)
+			if (is_keyword(&w, &keyword))
 			{
-				w.src += l;
-
-				if (keyword->program[0] == 'n')
-					w.src += get_class_06_expression_numeric(&w);
-				else if (keyword->program[0] == 's')
-					w.src += get_class_0A_expression_string(&w);
-				else if (keyword->program[0] == 'p')
-					w.src += get_class_08_two_numerical_expressions(&w);
-				else if (keyword->program[0] == 'b')
+				if (is_fn(keyword))
 				{
-					w.src += get_literal(&w, '(');
-					w.src += get_class_08_two_numerical_expressions(&w);
-					w.src += get_literal(&w, ')');
+					w.src += get_keyword(&w, &keyword);
+
+					if (keyword->program[0] == 'n')
+						w.src += get_class_06_expression_numeric(&w);
+					else if (keyword->program[0] == 's')
+						w.src += get_class_0A_expression_string(&w);
+					else if (keyword->program[0] == 'p')
+						w.src += get_class_08_two_numerical_expressions(&w);
+					else if (keyword->program[0] == 'b')
+					{
+						w.src += get_literal(&w, '(');
+						w.src += get_class_08_two_numerical_expressions(&w);
+						w.src += get_literal(&w, ')');
+					}
 				}
 			}
 		}
@@ -1734,13 +1620,10 @@ int get_class_0B_cassette_routines(TSTATE *t)
 
 	w.src += get_class_0A_expression_string(&w);
 
-	KEYWORD *keyword;
-	w.src += is_keyword(&w, &keyword);
-
-	w.src += whitespace(&w);
-
-	if (keyword)
+	if (is_keyword(&w, NULL))
 	{
+		KEYWORD *keyword;
+		w.src += get_keyword(&w, &keyword);
 		if (strcmp(keyword->name, "SCREEN$") == 0)
 		{
 			//do nothing
@@ -1764,6 +1647,147 @@ int get_class_0B_cassette_routines(TSTATE *t)
 	return copy_error(t, &w);
 }
 
+int get_print_input_statement(TSTATE *t)
+{
+	TSTATE w = *t;
+	w.src += whitespace(&w);
+
+	//PRINT
+	//[
+	//AT x,y |
+	//TAB n
+	//INK/PAPER/INVERSE/OVER/FLASH/BRIGHT n |
+	//[,;']* |
+	//string/number
+	//]*
+
+	for (;;)
+	{
+		KEYWORD *keyword;
+		if (is_keyword(&w, &keyword))
+		{
+			if (strcmp(keyword->name, "AT") == 0)
+			{
+				w.src += get_keyword(&w, &keyword);
+				w.src += get_class_08_two_numerical_expressions(&w);
+			}
+			else if (strcmp(keyword->name, "INK") == 0 ||
+				strcmp(keyword->name, "PAPER") == 0 ||
+				strcmp(keyword->name, "INVERSE") == 0 ||
+				strcmp(keyword->name, "OVER") == 0 ||
+				strcmp(keyword->name, "FLASH") == 0 ||
+				strcmp(keyword->name, "BRIGHT") == 0 ||
+				strcmp(keyword->name, "TAB") == 0)
+			{
+				w.src += get_keyword(&w, &keyword);
+				w.src += get_class_06_expression_numeric(&w);
+			}
+			else
+			{
+				//it's something else, which means it's an expression
+				w.src += get_class_02_expression_numeric_or_string(&w);
+			}
+		}
+		else if (*w.src == ',')
+		{
+			w.src += get_literal(&w, ',');
+		}
+		else if (*w.src == ';')
+		{
+			w.src += get_literal(&w, ';');
+		}
+		else if (*w.src == '\'')
+		{
+			w.src += get_literal(&w, '\'');
+		}
+		else
+		{
+			w.src += get_class_02_expression_numeric_or_string(&w);
+		}
+
+		w.src += whitespace(&w);
+		if (is_eol(&w))
+			break;
+
+		ERROR_CHECK();
+	}
+
+	return copy_error(t, &w);
+}
+
+int get_plot_circle_draw_statement(TSTATE *t, const char *const plot)
+{
+	TSTATE w = *t;
+	w.src += whitespace(&w);
+
+	//PLOT/CIRCLE/DRAW
+	//[
+	//INK/PAPER/INVERSE/OVER/FLASH/BRIGHT n |
+	//[,;']*
+	//]
+	//number,number
+	//if PLOT nothing
+	//if DRAW optional number
+	//if CIRCLE number
+
+	for (;;)
+	{
+		KEYWORD *keyword;
+		if (is_keyword(&w, &keyword))
+		{
+			if (strcmp(keyword->name, "INK") == 0 ||
+				strcmp(keyword->name, "PAPER") == 0 ||
+				strcmp(keyword->name, "INVERSE") == 0 ||
+				strcmp(keyword->name, "OVER") == 0 ||
+				strcmp(keyword->name, "FLASH") == 0 ||
+				strcmp(keyword->name, "BRIGHT") == 0)
+			{
+				w.src += get_keyword(&w, &keyword);
+				w.src += get_class_06_expression_numeric(&w);
+			}
+			else
+			{
+				//it's something else, which means it's an expression
+				break;
+			}
+		}
+		else if (*w.src == ',')
+		{
+			w.src += get_literal(&w, ',');
+		}
+		else if (*w.src == ';')
+		{
+			w.src += get_literal(&w, ';');
+		}
+		else if (*w.src == '\'')
+		{
+			w.src += get_literal(&w, '\'');
+		}
+		else
+		{
+			break;
+		}
+
+		w.src += whitespace(&w);
+		if (is_eol(&w))
+			break;
+
+		ERROR_CHECK();
+	}
+
+	w.src += get_class_06_expression_numeric(&w);
+	w.src += get_literal(&w, ',');
+	w.src += get_class_06_expression_numeric(&w);
+	w.src += whitespace(&w);
+
+	if (*w.src == ',' && strcmp(plot, "PLOT") != 0)
+	{
+		w.src += get_literal(&w, ',');
+		w.src += get_class_06_expression_numeric(&w);
+	}
+
+	return copy_error(t, &w);
+}
 int get_statement(TSTATE *t)
 {
 	TSTATE w = *t;
@@ -1792,6 +1816,8 @@ int get_statement(TSTATE *t)
 			case 'A': w.src += get_class_0A_expression_string(&w); break;
 			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
 
+			case 'V': w.src += get_plot_circle_draw_statement(&w, keyword->name); break;
+			case 'W': w.src += get_print_input_statement(&w); break;
 			case 'X': w.src += get_sequence_of_statements(&w); break;
 			case 'Y': w.src += get_comment(&w); break;
 			case 'Z': w.src += get_optional_step(&w); break;
@@ -1820,10 +1846,7 @@ int get_sequence_of_statements(TSTATE *t)
 		w.src += whitespace(&w);
 
 		if (*w.src == ':')
-		{
-			emit(TT_LITERAL, NULL, NULL, 0.0, ':');
-			w.src++;
-		}
+			w.src += get_literal(&w, ':');
 
 	} while (!is_eol(&w));
 
@@ -1855,31 +1878,38 @@ char *tokenise(char *txt)
 	if (!w.error)
 	{
 		convert_tokens();
+		sprintf_s(token_error, 1000, "0 OK, 0:1");
+		rv = token_error;
 	}
 	else
 	{
+		char posn[100];
+		sprintf_s(posn, 100, "at line %u column %u", (unsigned int)w.line_number, (unsigned int)(w.errpos - w.line_start));
 		switch (w.error)
 		{
 			case EXPECTED_LITERAL:
-				sprintf_s(token_error, 1000, "Expected literal %c, got %c, at line %u", w.errval1, w.errval2, (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Expected literal %c, got %c, %s", w.errval1, w.errval2, posn);
 				break;
 			case EXPECTED_KEYWORD:
-				sprintf_s(token_error, 1000, "Expected KEYWORD at line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Expected a KEYWORD %s", posn);
 				break;
 			case COLOUR_EXPRESSION:
-				sprintf_s(token_error, 1000, "Unhandled Colour Expression at line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Unhandled Colour Expression %s", posn);
 				break;
 			case COLOUR_EXPRESSION_2:
-				sprintf_s(token_error, 1000, "Unhandled Double Colour Expression line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Unhandled Double Colour Expression %s", posn);
 				break;
 			case EXPECTED_LETTER:
-				sprintf_s(token_error, 1000, "Expected letter at line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Expected letter %s", posn);
 				break;
 			case UNTERMINATED_STRING:
-				sprintf_s(token_error, 1000, "Unterminated string at line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Unterminated string %s", posn);
+				break;
+			case UNEXPECTED_KEYWORD:
+				sprintf_s(token_error, 1000, "Unexpected KEYWORD %s", posn);
 				break;
 			default:
-				sprintf_s(token_error, 1000, "Unknown error at line %u", (unsigned int)w.line_number);
+				sprintf_s(token_error, 1000, "Unknown error %s", posn);
 				break;
 		}
 		rv = token_error;
