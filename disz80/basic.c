@@ -104,7 +104,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"CONTINUE","", KT_COMMAND},
 	{"DIM","5", KT_COMMAND},
 	{"REM","Y", KT_COMMAND},//modified
-	{"FOR","4=6TO6Z", KT_COMMAND},//modified
+	{"FOR","4=6k2TO6Z", KT_COMMAND},//modified
 	{"GO TO","6", KT_COMMAND},
 	{"GO SUB","6", KT_COMMAND},
 	{"INPUT","W", KT_COMMAND},//modified
@@ -119,7 +119,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"RUN","3", KT_COMMAND},
 	{"SAVE","B", KT_COMMAND},
 	{"RANDOMIZE","3", KT_COMMAND},
-	{"IF","6THENX", KT_COMMAND},//modified
+	{"IF","6k4THENX", KT_COMMAND},//modified
 	{"CLS","", KT_COMMAND},
 	{"DRAW","V", KT_COMMAND},//modified
 	{"CLEAR","3", KT_COMMAND},
@@ -897,27 +897,27 @@ void compress_token(ZXTOKEN *t, char *literal)
 	t->next_token = w;
 }
 
-void merge_literals(void)
-{
-	//we generated 'TO' and 'THEN' as literals. Need to replace them with keywords
-
-	curr_token = token_head;
-	while (curr_token != NULL)
-	{
-		if (literal_matches(curr_token, "TO"))
-			compress_token(curr_token, "TO");
-		else if (literal_matches(curr_token, "THEN"))
-			compress_token(curr_token, "THEN");
-
-		curr_token = curr_token->next_token;
-	}
-}
+//void merge_literals(void)
+//{
+//	//we generated 'TO' and 'THEN' as literals. Need to replace them with keywords
+//
+//	curr_token = token_head;
+//	while (curr_token != NULL)
+//	{
+//		if (literal_matches(curr_token, "TO"))
+//			compress_token(curr_token, "TO");
+//		else if (literal_matches(curr_token, "THEN"))
+//			compress_token(curr_token, "THEN");
+//
+//		curr_token = curr_token->next_token;
+//	}
+//}
 
 void convert_tokens(void)
 {
 	program = programbuffer = malloc(1000000);
 
-	merge_literals();
+	//merge_literals();
 
 	ZXTOKEN *prev_token = NULL;
 	curr_token = token_head;
@@ -1120,23 +1120,7 @@ int get_comment(TSTATE *t)
 	return copy_error(t, &w);
 }
 
-int get_optional_step(TSTATE *t)
-{
-	TSTATE w = *t;
-	w.src += whitespace(&w);
-
-	if (w.src[0] == 'S' && w.src[1] == 'T' && w.src[2] == 'E' && w.src[3] == 'P')
-	{
-		KEYWORD *kw;
-		w.src += get_keyword(&w, &kw);
-		w.src += get_class_06_expression_numeric(&w);
-	}
-
-	return copy_error(t, &w);
-}
-
 static char tmp[1000];
-
 int get_keyword_internal(TSTATE *t, KEYWORD **k, int emit_keyword)
 {
 	TSTATE w = *t;
@@ -1201,6 +1185,29 @@ int is_keyword(TSTATE *t, KEYWORD **k)
 int is_fn(KEYWORD *k)
 {
 	return k && (k->type & KT_FN);
+}
+
+int get_optional_step(TSTATE *t)
+{
+	TSTATE w = *t;
+	w.src += whitespace(&w);
+
+	KEYWORD *keyword;
+	if (is_keyword(&w, &keyword))
+	{
+		if (strcmp(keyword->name, "STEP") == 0)
+		{
+			KEYWORD *kw;
+			w.src += get_keyword(&w, &kw);
+			w.src += get_class_06_expression_numeric(&w);
+		}
+		else
+		{
+			set_error(&w, UNEXPECTED_KEYWORD, 0, 0);
+		}
+	}
+
+	return copy_error(t, &w);
 }
 
 int get_number(TSTATE *t)
@@ -1919,6 +1926,18 @@ int get_statement(TSTATE *t)
 			case '9': w.src += get_class_09_colour_with_two_numerical_expressions(&w); break;
 			case 'A': w.src += get_class_0A_expression_string(&w); break;
 			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
+
+			case 'k':
+			{
+				p++;
+				char len = *p - '0';
+				KEYWORD *kw;
+				w.src += get_keyword(&w, &kw);
+				if (strncmp(kw->name, p+1, len) != 0)
+					set_error(&w, EXPECTED_KEYWORD, 0, 0);
+				p += len;
+			}
+			break;
 
 			case 'S': w.src += get_move(&w); break;
 			case 't': w.src += get_cat(&w); break;
