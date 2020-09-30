@@ -1600,6 +1600,7 @@ int get_microdrive(TSTATE *t)
 	TSTATE w = *t;
 	// ERASE "m";1;"file"
 	// FORMAT "m";1;"file"
+	// FORMAT "n";64
 
 	//Once the #4; has been processed, we end up here
 	//OPEN #4;"m";1;"file"
@@ -1628,7 +1629,7 @@ int get_cat(TSTATE *t)
 	//CAT #n,n
 
 	w.src += whitespace(&w);
-	if (w.src == '#')
+	if (*w.src == '#')
 	{
 		w.src += get_literal(&w, '#');
 		w.src += get_class_06_expression_numeric(&w);
@@ -1647,7 +1648,7 @@ int get_move(TSTATE *t)
 	//MOVE #2 TO "m";1;"file" TO #2
 	//MOVE "m";1;"file" TO "m";2;"file"
 	w.src += whitespace(&w);
-	if (w.src == '#')
+	if (*w.src == '#')
 	{
 		w.src += get_literal(&w, '#');
 		w.src += get_class_06_expression_numeric(&w);
@@ -1663,7 +1664,7 @@ int get_move(TSTATE *t)
 	w.src += get_keyword(&w, &keyword);
 
 	w.src += whitespace(&w);
-	if (w.src == '#')
+	if (*w.src == '#')
 	{
 		w.src += get_literal(&w, '#');
 		w.src += get_class_06_expression_numeric(&w);
