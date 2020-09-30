@@ -406,6 +406,43 @@ static const SYSVAR sysvars[] = {
 	{2, 23732, "P_RAMT", "Address of last byte of physical RAM."},
 };
 
+static const SYSVAR if1_sysvars[] = {
+	{1,23734, "FLAGS3","Flags"},
+	{2,23735, "VECTOR","Address used to extend the BASIC interpreter."},
+	{10, 23737, "SBRT","ROM paging subroutine."},
+	{2, 23747, "BAUD","Two byte number determining the, baud rate calculated as follows : BAUD = (3500000 / (26 * baud rate)) - 2. You can use this to set up non-standard baud rates."},
+	{1, 23749, "NTSTAT","Own network station number."},
+	{1, 23750, "IOBORD","Border colour used during I/O. You can POKE any colour you want."},
+	{2,23751, "SER_FL","2 byte workspace used by RS232"},
+	{2,23753, "SECTOR","2 byte workspace used by Microdrive"},
+	{2,23755, "CHADD_","Temporary store for CH_ADD"},
+	{1,23757,"NTRESP","Store for network response code"},
+	{1,23758, "NTDEST","Beginning of network buffer. Contains destination station number 0 - 64."},
+	{1,23759, "NTSRCE","Source station number."},
+	{2,3760, "NTNUMB","Network block number 0-65535."},
+	{1,23762, "NTTYPE","Header type code."},
+	{1,23763, "NTLEN","Data block length 0-255."},
+	{1,23764, "NTDCS","Data block checksum."},
+	{1,23765, "NTHCS","Header block checksum."},
+	{2,23766, "D_STRl","Start of 8 byte file specifier. 2 byte drive number 1-8."},
+	{1,23768, "S_STRl","Stream number 1-15."},
+	{1,23769, "L_STRl","Device type 'm', 'n', 't' or 'b'."},
+	{2,23770, "N_STRl","Length of filename."},
+	{2,23772, "", "Start of filename."},
+	{2,23774, "D_STR2","Second 8 byte file specifier. used by MOVE and LOAD commands."},
+	{1,23776, "S_STR2","Stream number 1-15."},
+	{1,23777, "L_STR2","Device type 'm', 'n', 't' or 'b'."},
+	{2,23778, "N_STR2","Length of filename."},
+	{2,23780, "", "Start of filename."},
+	{1,23782, "HD_00","Start of workspace for SAVE, LOAD, VERIFY and MERGE data type code."},
+	{2, 23783, "HD_08", "Length of data 0-65535"},
+	{2, 23785, "HD_0D", "Start of data 0-65535"},
+	{2, 23787, "HD_0F", "Program length 0-65535"},
+	{2, 23789, "HD_11", "Line number" },
+	{1, 23791, "COPIES", "Number of copies made by SAVE"},
+	{0, 23792,"", "Start of Microdrive MAPS or CHANS"},
+};
+
 static char sysvartxt[100000];
 
 char *get_sysvars(void)
