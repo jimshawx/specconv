@@ -76,11 +76,11 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"TO","", KT_COMMAND},
 	{"STEP","", KT_COMMAND},
 	{"DEF FN","5", KT_COMMAND},
-	{"CAT","", KT_COMMAND},
-	{"FORMAT","A", KT_COMMAND},
-	{"MOVE","A,A", KT_COMMAND},
-	{"ERASE","A", KT_COMMAND},
-	{"OPEN #","6,A", KT_COMMAND},
+	{"CAT","T", KT_COMMAND},//modified
+	{"FORMAT","U", KT_COMMAND},//modified
+	{"MOVE","S", KT_COMMAND},//modified
+	{"ERASE","U", KT_COMMAND},//modified
+	{"OPEN #","6;U", KT_COMMAND},//modified
 	{"CLOSE #","6", KT_COMMAND},
 	{"MERGE","B", KT_COMMAND},
 	{"VERIFY","B", KT_COMMAND},
@@ -93,7 +93,7 @@ KEYWORD keywords[255 - 165 + 1] = {
 	{"INVERSE","7", KT_COMMAND | KT_PRINT},
 	{"OVER","7", KT_COMMAND | KT_PRINT},
 	{"OUT","8", KT_COMMAND},
-	{"LPRINT","5", KT_COMMAND},
+	{"LPRINT","W", KT_COMMAND},//modified
 	{"LLIST","5", KT_COMMAND},
 	{"STOP","", KT_COMMAND},
 	{"READ","5", KT_COMMAND},
@@ -463,6 +463,7 @@ int get_class_03_optional_expression_numeric(TSTATE *t);
 int get_class_06_expression_numeric(TSTATE *t);
 int get_class_08_two_numerical_expressions(TSTATE *t);
 int get_class_0A_expression_string(TSTATE *t);
+int get_class_0B_cassette_routines(TSTATE *t);
 int get_sequence_of_statements(TSTATE *t);
 int get_keyword(TSTATE *t, KEYWORD **k);
 
@@ -554,6 +555,8 @@ void display_token(ZXTOKEN *t)
 			sprintf_s(txt, 100, "[KEY] %s", t->string_value);
 			break;
 		case TT_LITERAL:
+			if (t->char_value == '(') pushx();
+			if (t->char_value == ')') popx();
 			if (t->string_value)
 				sprintf_s(txt, 100, "[LIT] %s", t->string_value);
 			else
@@ -1592,6 +1595,89 @@ int get_class_0A_expression_string(TSTATE *t)
 	return copy_error(t, &w);
 }
 
+int get_microdrive(TSTATE *t)
+{
+	TSTATE w = *t;
+	// ERASE "m";1;"file"
+	// FORMAT "m";1;"file"
+
+	//Once the #4; has been processed, we end up here
+	//OPEN #4;"m";1;"file"
+	//OPEN #4;"S"
+	//OPEN #4;"K"
+	//OPEN #4;"P"
+
+	w.src += whitespace(&w);
+	w.src += get_class_0A_expression_string(&w);
+	w.src += whitespace(&w);
+	if (*w.src == ';')
+	{
+		w.src += get_literal(&w, ';');
+		w.src += get_class_06_expression_numeric(&w);
+		w.src += get_literal(&w, ';');
+		w.src += get_class_0B_cassette_routines(&w);
+	}
+	return copy_error(t, &w);
+}
+
+int get_cat(TSTATE *t)
+{
+	TSTATE w = *t;
+
+	//CAT n
+	//CAT #n,n
+
+	w.src += whitespace(&w);
+	if (w.src == '#')
+	{
+		w.src += get_literal(&w, '#');
+		w.src += get_class_06_expression_numeric(&w);
+		w.src += get_literal(&w, ',');
+	}
+	w.src += get_class_06_expression_numeric(&w);
+	return copy_error(t, &w);
+}
+
+int get_move(TSTATE *t)
+{
+	TSTATE w = *t;
+
+	//MOVE #1 to #2
+	//MOVE "m";1;"file" TO #2
+	//MOVE #2 TO "m";1;"file" TO #2
+	//MOVE "m";1;"file" TO "m";2;"file"
+	w.src += whitespace(&w);
+	if (w.src == '#')
+	{
+		w.src += get_literal(&w, '#');
+		w.src += get_class_06_expression_numeric(&w);
+		w.src += get_literal(&w, ',');
+	}
+	else
+	{
+		w.src += get_microdrive(&w);
+	}
+
+	//TO
+	KEYWORD *keyword;
+	w.src += get_keyword(&w, &keyword);
+
+	w.src += whitespace(&w);
+	if (w.src == '#')
+	{
+		w.src += get_literal(&w, '#');
+		w.src += get_class_06_expression_numeric(&w);
+		w.src += get_literal(&w, ',');
+	}
+	else
+	{
+		w.src += get_microdrive(&w);
+	}
+
+	return copy_error(t, &w);
+}
+
+
 int get_class_0B_cassette_routines(TSTATE *t)
 {
 	TSTATE w = *t;
@@ -1604,19 +1690,30 @@ int get_class_0B_cassette_routines(TSTATE *t)
 	// LOAD "file" SCREEN$
 	// LOAD "file" DATA array()
 	// LOAD "file" DATA a$()
+	// LOAD *"m";1;"file"...
 	// SAVE "file"
 	// SAVE "file" CODE start,length
 	// SAVE "file" SCREEN$
 	// SAVE "file" LINE number
 	// SAVE "file" DATA array()
 	// SAVE "file" DATA a$()
+	// SAVE *"m";1;"file"..
 	// MERGE "file"
+	// MERGE *"m";1;"file"...
 	// VERIFY "file" CODE 
 	// VERIFY "file" CODE start
 	// VERIFY "file" CODE start,length
 	// VERIFY "file" SCREEN$
 	// VERIFY "file" DATA array()
 	// VERIFY "file" DATA a$()
+
+	w.src += whitespace(&w);
+	if (*w.src == '*')
+	{
+		w.src += get_literal(&w, '*');
+		w.src += get_microdrive(&w);
+		return copy_error(t, &w);
+	}
 
 	w.src += get_class_0A_expression_string(&w);
 
@@ -1687,6 +1784,11 @@ int get_print_input_statement(TSTATE *t)
 				//it's something else, which means it's an expression
 				w.src += get_class_02_expression_numeric_or_string(&w);
 			}
+		}
+		else if (*w.src == '#')
+		{
+			w.src += get_literal(&w, ',');
+			w.src += get_class_06_expression_numeric(&w);
 		}
 		else if (*w.src == ',')
 		{
@@ -1788,6 +1890,7 @@ int get_plot_circle_draw_statement(TSTATE *t, const char *const plot)
 
 	return copy_error(t, &w);
 }
+
 int get_statement(TSTATE *t)
 {
 	TSTATE w = *t;
@@ -1816,6 +1919,9 @@ int get_statement(TSTATE *t)
 			case 'A': w.src += get_class_0A_expression_string(&w); break;
 			case 'B': w.src += get_class_0B_cassette_routines(&w); break;
 
+			case 'S': w.src += get_move(&w); break;
+			case 'T': w.src += get_cat(&w); break;
+			case 'U': w.src += get_microdrive(&w); break;
 			case 'V': w.src += get_plot_circle_draw_statement(&w, keyword->name); break;
 			case 'W': w.src += get_print_input_statement(&w); break;
 			case 'X': w.src += get_sequence_of_statements(&w); break;
