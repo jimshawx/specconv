@@ -141,7 +141,7 @@ void add_click(unsigned char click)
 
 	//8bit unsigned is 0..255 with 128 as midpoint
 	const int power = 127;
-	if (click)
+	if (!click)
 	{
 		*click_buffer++ = 0x80;
 		*click_buffer++ = 0x80;

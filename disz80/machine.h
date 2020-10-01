@@ -99,6 +99,9 @@ typedef struct
 
 	char has_ay;
 
+	char has_if1;
+	BANK if1rombank;
+	BANK *if1prevbank;
 } MACHINE;
 
 #define READ_CONTENTION 1

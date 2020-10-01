@@ -1,6 +1,8 @@
 //---------------------------------------------------------------------------------------
 // (C) Copyright Jim Shaw 2004
 //---------------------------------------------------------------------------------------
+#include <windows.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,6 +71,27 @@ REG_PACK *get_regs(void)
 void page_ram(int bank)
 {
 	machine.membank[3] = &machine.rambanks[bank];
+}
+
+void page_interface1(void)
+{
+	char tmp[1000];
+	sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
+	OutputDebugString(tmp);
+	if (machine.membank[0] == &machine.if1rombank)
+	{
+		//page out
+		machine.membank[0] = machine.if1prevbank;
+	}
+	else
+	{
+		//page in
+		machine.if1prevbank = machine.membank[0];
+		machine.membank[0] = &machine.if1rombank;
+
+		//hack, copy in the second 8K of the just-paged-out ROM, because we only handle 16K bank swaps
+		memcpy(machine.membank[0]->memory + 0x2000, machine.if1prevbank->memory + 0x2000, 0x2000);
+	}
 }
 
 void init_parity(void)
@@ -2268,6 +2291,12 @@ static void retz(void)
 
 static void ret(void)
 {
+	if (machine.has_if1 && regs.pc == 0x0701)
+	{
+		regs.pc = peek_fastw(regs.sp);
+		page_interface1();
+	}
+
 	cycles_used += 10;
 	regs.pc = pop();
 	regs.memptr = regs.pc;
@@ -2489,6 +2518,9 @@ static void adc_i8(void)
 
 static void rst_08h(void)
 {
+	if (machine.has_if1)
+		page_interface1();
+
 	cycles_used += 11;
 	push(regs.pc);
 	regs.pc = 8;

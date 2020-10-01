@@ -56,6 +56,12 @@ void kill_machine(void)
 			machine.rambanks[x].memory=NULL;
 		}
 	}
+
+	if (machine.has_if1)
+	{
+		free(machine.if1rombank.memory);
+		machine.if1rombank.memory = NULL;
+	}
 }
 
 //---------------------------------------------------------------------------------------
@@ -136,6 +142,10 @@ void init_machine(int machine_id)
 		"..\\resources\\roms\\128.rom",
 		"..\\resources\\roms\\plus2.rom",
 		"..\\resources\\roms\\plus3.rom",
+	};
+	static const char *const if1_rom_names[2] = {
+		"..\\resources\\roms\\if1.rom",
+		"..\\resources\\roms\\if1v2.rom",
 	};
 
 	folder = get_working_folder();
@@ -321,14 +331,25 @@ void init_machine(int machine_id)
 	machine.cycle = 0;
 
 	if (machine.machine_id == SPEC_128K ||
-	    machine.machine_id == SPEC_PLUS2 ||
+		machine.machine_id == SPEC_PLUS2 ||
 		machine.machine_id == SPEC_PLUS2A ||
-	    machine.machine_id == SPEC_PLUS3)
+		machine.machine_id == SPEC_PLUS3)
 		machine.has_ay = 1;
 
-
+	machine.has_if1 = 1;
+	if (machine.has_if1)
+	{
+		machine.if1rombank.bank_no = 0;
+		machine.if1rombank.flags = BF_READONLY;
+		machine.if1rombank.memory = malloc(0x4000);
+		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, if1_rom_names[1]);
+		fopen_s(&f, rompath, "rb");
+		assert(f);
+		fread(machine.if1rombank.memory, 0x2000, 1, f);
+		memset(machine.if1rombank.memory + 0x2000, 0, 0x2000);
+		fclose(f);
+	}
 	reset_machine();
-
 }
 
 //---------------------------------------------------------------------------------------
@@ -382,6 +403,17 @@ unsigned char in(unsigned short p)
 	{
 //		(000FUDLR, active high)
 		return kempston_keys;
+	}
+
+	//IF1 microdrive
+	if (machine.has_if1)
+	{
+		if (p == 231)//0xE7
+			return 0;
+		if (p == 239)//0xEF
+			return 0;
+		if (p == 247)//0xF7
+			return 0;
 	}
 
 	//if (machine.tape_playing)
@@ -573,6 +605,17 @@ void out(unsigned short p, unsigned char d)
 			case SPEC_PLUS3:
 				return;
 		}
+	}
+
+		//IF1 microdrive
+	if (machine.has_if1)
+	{
+		if (p == 231)//0xE7
+			return;
+		if (p == 239)//0xEF
+			return;
+		if (p == 247)//0xF7
+			return;
 	}
 
 	//ULA port xxxx-xxxx-xxxx-xxx0
@@ -829,6 +872,10 @@ unsigned short emulate_next(void)
 		logout(sregs->pc, instr);
 	}*/
 
+	/*
+	if (sregs->pc == 8)
+		page_interface1();
+	*/
 
 	i = get_imm8();
 

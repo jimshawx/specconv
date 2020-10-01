@@ -445,22 +445,44 @@ static const SYSVAR if1_sysvars[] = {
 
 static char sysvartxt[100000];
 
+void render_sysvar(const SYSVAR *sv, char **w)
+{
+	char *t = *w;
+	if (strcmp(sv->name, "SBRT") == 0)
+		t += sprintf_s(t, 1000, "%-7s %5d   %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %s", sv->name, sv->address,
+			peek_fast(sv->address), peek_fast(sv->address+1),
+			peek_fast(sv->address+2), peek_fast(sv->address + 3),
+			peek_fast(sv->address+4), peek_fast(sv->address + 5),
+			peek_fast(sv->address+6), peek_fast(sv->address + 7),
+			peek_fast(sv->address+8), peek_fast(sv->address + 9),
+			sv->description);
+	else if (sv->size == 1)
+		t += sprintf_s(t, 1000, "%-7s %5d   %02X (%5d) %s", sv->name, sv->address, peek_fast(sv->address), peek_fast(sv->address), sv->description);
+	else if (sv->size == 2)
+		t += sprintf_s(t, 1000, "%-7s %5d %04X (%5d) %s", sv->name, sv->address, peek_fastw(sv->address), peek_fastw(sv->address), sv->description);
+	else if (sv->size == 3)
+		t += sprintf_s(t, 1000, "%-7s %5d   (%8u) %s", sv->name, sv->address, (unsigned int)peek_fastw(sv->address) + 65536 * (unsigned int)peek_fast(sv->address + 2), sv->description);
+	else
+		t += sprintf_s(t, 1000, "%-7s %5d              %s", sv->name, sv->address, sv->description);
+	t += sprintf_s(t, 10, "\r\n");
+	*w = t;
+}
+
 char *get_sysvars(void)
 {
 	char *t = sysvartxt;
 
-	const SYSVAR * sv = sysvars;
-	for (int i = 0; i < sizeof sysvars / sizeof * sysvars; i++, sv++)
+	const SYSVAR *sv;
+	sv = sysvars;
+	for (int i = 0; i < sizeof sysvars / sizeof *sysvars; i++, sv++)
+		render_sysvar(sv, &t);
+
+	if (machine.has_if1)
 	{
-		if (sv->size == 1)
-			t += sprintf_s(t, 1000, "%-7s %5d   %02X (%5d) %s", sv->name, sv->address, peek_fast(sv->address), peek_fast(sv->address), sv->description);
-		else if (sv->size == 2)
-			t += sprintf_s(t, 1000, "%-7s %5d %04X (%5d) %s", sv->name, sv->address, peek_fastw(sv->address), peek_fastw(sv->address), sv->description);
-		else if (sv->size == 3)
-			t += sprintf_s(t, 1000, "%-7s %5d   (%8u) %s", sv->name, sv->address, (unsigned int)peek_fastw(sv->address) + 65536 * (unsigned int)peek_fast(sv->address+2), sv->description);
-		else
-			t += sprintf_s(t, 1000, "%-7s %5d              %s", sv->name, sv->address, sv->description);
-		t += sprintf_s(t, 10, "\r\n");
+		t += sprintf_s(t, 1000, "\r\nInterface 1\r\n");
+		sv = if1_sysvars;
+		for (int i = 0; i < sizeof if1_sysvars / sizeof *if1_sysvars; i++, sv++)
+			render_sysvar(sv, &t);
 	}
 
 	return sysvartxt;
