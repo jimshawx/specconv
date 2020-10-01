@@ -310,7 +310,22 @@ void convert_screen(unsigned int first_line, unsigned int lines, unsigned char *
 //----------------------------------------------------------------------------------------------------------
 void paint_screen(HDC hdc, unsigned int first_line)
 {
-	StretchDIBits(hdc, 0,0, SCANLINE_WIDTH,192+2*BORDER_WIDTH, 0,first_line-BORDER_WIDTH-7, SCANLINE_WIDTH,192+2*BORDER_WIDTH, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
+	//StretchDIBits(hdc, 0, 0, SCANLINE_WIDTH, 192 + 2 * BORDER_WIDTH, 0, first_line - BORDER_WIDTH - 7, SCANLINE_WIDTH, 192 + 2 * BORDER_WIDTH, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
+
+	int actual_screen_height = 192 + 2 * BORDER_WIDTH;
+
+	HWND hwnd = WindowFromDC(hdc);
+	RECT rect;
+	GetClientRect(hwnd, &rect);
+	rect.right -= rect.left;
+	rect.bottom -= rect.top;
+
+	float scale0 = (float)rect.right / (float)SCANLINE_WIDTH;
+	float scale1 = (float)rect.bottom / (float)actual_screen_height;
+
+	if (scale1 < scale0) scale0 = scale1;
+
+	StretchDIBits(hdc, 0, 0, (int)(SCANLINE_WIDTH*scale0), (int)(actual_screen_height * scale0), 0, (SCREEN_HEIGHT - actual_screen_height)/2, SCANLINE_WIDTH, actual_screen_height, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
 }
 
 //----------------------------------------------------------------------------------------------------------
