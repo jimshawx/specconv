@@ -227,98 +227,98 @@ void process_kbd_message(unsigned int vkey, int keydown)
 		speckeys[6] &= ~1;
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xDE])// "
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_7])// "
 	{
 		speckeys[3] &= ~(1<<0);//P
 		speckeys[7] &= ~(1<<1);//sym shift
 		speckeys[6] |=  (1<<0);//no caps shift
 	}
-	else if (keyboard[0xDE])// '
+	else if (keyboard[VK_OEM_7])// '
 	{
 		speckeys[1] &= ~(1 << 3);//7
 		speckeys[7] &= ~(1 << 1);//sym shift
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xBA])//colon
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_1])//colon
 	{
 		speckeys[6] &= ~(1 << 1);//Z
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |=  (1<<0);//no caps shift
 	}
-	else if (keyboard[0xBA])//semicolon
+	else if (keyboard[VK_OEM_1])//semicolon
 	{
 		speckeys[3] &= ~(1 << 1);//O
 		speckeys[7] &= ~(1 << 1);//sym shift
 	}
 	
-	if (keyboard[VK_SHIFT] && keyboard[0xBC])// <
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_COMMA])// <
 	{
 		speckeys[2] &= ~(1 << 3);//R
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |= (1 << 0);//no caps shift
 	}
-	else if (keyboard[0xBC])//comma
+	else if (keyboard[VK_OEM_COMMA])//comma
 	{
 		speckeys[7] &= ~(1<<3);//N
 		speckeys[7] &= ~(1<<1);//sym shift
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xBE])// >
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_PERIOD])// >
 	{
 		speckeys[2] &= ~(1 << 4);//T
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |= (1 << 0);//no caps shift
 	}
-	else if (keyboard[0xBE])//full stop
+	else if (keyboard[VK_OEM_PERIOD])//full stop
 	{
 		speckeys[7] &= ~(1<<2);//M
 		speckeys[7] &= ~(1<<1);//sym shift
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xBD])// _
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_MINUS])// _
 	{
 		speckeys[1] &= ~(1 << 0);//0
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |= (1 << 0);//no caps shift
 	}
-	else if (keyboard[0xBD])// -
+	else if (keyboard[VK_OEM_MINUS])// -
 	{
 		speckeys[5] &= ~(1 << 3);//J
 		speckeys[7] &= ~(1 << 1);//sym shift
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xBB])// +
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_PLUS])// +
 	{
 		speckeys[5] &= ~(1 << 2);//K
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |= (1 << 0);//no caps shift
 	}
-	else if (keyboard[0xBB])// =
+	else if (keyboard[VK_OEM_PLUS])// =
 	{
 		speckeys[5] &= ~(1 << 1);//L
 		speckeys[7] &= ~(1 << 1);//sym shift
 	}
 
-	if (keyboard[VK_SHIFT] && keyboard[0xBF])// ?
+	if (keyboard[VK_SHIFT] && keyboard[VK_OEM_2])// ?
 	{
 		speckeys[6] &= ~(1 << 3);//C
 		speckeys[7] &= ~(1 << 1);//sym shift
 		speckeys[6] |= (1 << 0);//no caps shift
 	}
-	else if (keyboard[0xBF])// /
+	else if (keyboard[VK_OEM_2])// /
 	{
 		speckeys[6] &= ~(1 << 4);//V
 		speckeys[7] &= ~(1 << 1);//sym shift
 	}
 
-	//if (keyboard[VK_SHIFT] && keyboard[0xDB])// {
+	//if (keyboard[VK_SHIFT] && keyboard[VK_OEM_4])// {
 	//{
 	//	speckeys[1] &= ~(1 << 2);//8
 	//	speckeys[7] &= ~(1 << 1);//sym shift
 	//	speckeys[6] |= (1 << 0);//no caps shift
 	//}
 
-	//if (keyboard[VK_SHIFT] && keyboard[0xDD])// }
+	//if (keyboard[VK_SHIFT] && keyboard[VK_OEM_6])// }
 	//{
 	//	speckeys[1] &= ~(1 << 1);//9
 	//	speckeys[7] &= ~(1 << 1);//sym shift
