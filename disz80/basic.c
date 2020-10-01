@@ -449,13 +449,18 @@ void render_sysvar(const SYSVAR *sv, char **w)
 {
 	char *t = *w;
 	if (strcmp(sv->name, "SBRT") == 0)
-		t += sprintf_s(t, 1000, "%-7s %5d   %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %s", sv->name, sv->address,
+		t += sprintf_s(t, 1000, "%-7s %5d   %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %s\r\n%s", sv->name, sv->address,
 			peek_fast(sv->address), peek_fast(sv->address+1),
 			peek_fast(sv->address+2), peek_fast(sv->address + 3),
 			peek_fast(sv->address+4), peek_fast(sv->address + 5),
 			peek_fast(sv->address+6), peek_fast(sv->address + 7),
 			peek_fast(sv->address+8), peek_fast(sv->address + 9),
-			sv->description);
+			sv->description,
+			"                           5CB9 21 26 04    ld hl,0426h\r\n"\
+			"                           5CBC CD 10 00    call 0010h\r\n"\
+			"                           5CBF 22 BA 5C    ld (5CBAh),hl\r\n"\
+			"                           5CC2 C9          ret"
+			);
 	else if (sv->size == 1)
 		t += sprintf_s(t, 1000, "%-7s %5d   %02X (%5d) %s", sv->name, sv->address, peek_fast(sv->address), peek_fast(sv->address), sv->description);
 	else if (sv->size == 2)

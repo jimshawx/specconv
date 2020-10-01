@@ -872,10 +872,8 @@ unsigned short emulate_next(void)
 		logout(sregs->pc, instr);
 	}*/
 
-	/*
-	if (sregs->pc == 8)
+	if (machine.has_if1 && (sregs->pc == 8 || sregs->pc == 0x1708))
 		page_interface1();
-	*/
 
 	i = get_imm8();
 

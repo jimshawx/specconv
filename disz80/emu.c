@@ -1,8 +1,6 @@
 //---------------------------------------------------------------------------------------
 // (C) Copyright Jim Shaw 2004
 //---------------------------------------------------------------------------------------
-#include <windows.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,9 +73,10 @@ void page_ram(int bank)
 
 void page_interface1(void)
 {
-	char tmp[1000];
-	sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
-	OutputDebugString(tmp);
+	//char tmp[1000];
+	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
+	//OutputDebugString(tmp);
+
 	if (machine.membank[0] == &machine.if1rombank)
 	{
 		//page out
@@ -2518,8 +2517,8 @@ static void adc_i8(void)
 
 static void rst_08h(void)
 {
-	if (machine.has_if1)
-		page_interface1();
+	/*if (machine.has_if1)
+		page_interface1();*/
 
 	cycles_used += 11;
 	push(regs.pc);
