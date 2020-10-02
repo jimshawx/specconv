@@ -325,7 +325,7 @@ void paint_screen(HDC hdc, unsigned int first_line)
 
 	if (scale1 < scale0) scale0 = scale1;
 
-	StretchDIBits(hdc, 0, 0, (int)(SCANLINE_WIDTH*scale0), (int)(actual_screen_height * scale0), 0, (SCREEN_HEIGHT - actual_screen_height)/2, SCANLINE_WIDTH, actual_screen_height, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
+	StretchDIBits(hdc, 0, 0, (int)(SCANLINE_WIDTH*scale0), (int)(actual_screen_height * scale0), 0, (SCREEN_HEIGHT - actual_screen_height - BORDER_WIDTH/2)/2, SCANLINE_WIDTH, actual_screen_height, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
 }
 
 //----------------------------------------------------------------------------------------------------------

@@ -376,14 +376,24 @@ LRESULT CALLBACK EmuWindowProc(
 
 		case WM_KEYDOWN:
 			if ((wParam & 0xff) == VK_F1)
-				setr(0xb8);
+				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 1) | (((40 + 192) * 1) << 16));
 			if ((wParam & 0xff) == VK_F2)
+				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 2) | (((40 + 192) * 2) << 16));
+			if ((wParam & 0xff) == VK_F3)
+				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 3) | (((40 + 192) * 3) << 16));
+			if ((wParam & 0xff) == VK_F4)
+				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 4) | (((40 + 192) * 4) << 16));
+
+			if ((wParam & 0xff) == VK_F7)
+				setr(0xb8);
+			if ((wParam & 0xff) == VK_F8)
 			{
 				char *txt = basic_sample();
 				if (txt) SetDlgItemText(basic_dialog, IDC_BASICEDIT, txt);
 			}
 			process_kbd_message((unsigned int)wParam, 1);
 			break;
+
 		case WM_KEYUP:
 			process_kbd_message((unsigned int)wParam, 0);
 			break;
@@ -392,23 +402,22 @@ LRESULT CALLBACK EmuWindowProc(
 			flush_keyboard();
 			break;
 
-			/*
 		case WM_SIZE:
 			{
-			float scale;
 			RECT r;
 			r.left = r.top = 0;
 			r.right = LOWORD(lParam);
 			r.bottom = HIWORD(lParam);
-			//ex_style = WS_EX_TOOLWINDOW|WS_EX_TOPMOST;
-			//style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
-			//AdjustWindowRectEx(&r, stype, FALSE, ex_style); 
+			float scale = 1.0f/ ((40.0f + 256.0f) / (40.0f + 192.0f));
+			r.bottom = (int)(r.right * scale);
 
-			scale = (float)(r.right-r.left)/((float)(border*2)+256.0f);
-			set_screen_scale(scale, border, border);//(int)(40.0f*scale), (int)(40.0f*scale));
+			int ex_style = WS_EX_TOOLWINDOW;
+			int style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
+			AdjustWindowRectEx(&r, style, FALSE, ex_style);
+
+			SetWindowPos(hwnd, NULL, 0,0, r.right-r.left, r.bottom-r.top, SWP_NOMOVE| SWP_NOREDRAW| SWP_NOREPOSITION| SWP_NOZORDER);
 			}
 			break;
-			*/
 
 		case WM_CLOSE:
 			break;
