@@ -3,10 +3,10 @@
 //---------------------------------------------------------------------------------------
 void create_screen(void);
 void kill_screen(void);
-void convert_scanline(unsigned int first_line, unsigned int line, unsigned char *screen, unsigned char flash, unsigned char border);
-void convert_screen(unsigned int first_line, unsigned int lines, unsigned char *screen, unsigned char flash, unsigned char *borders);
-void dirty_screen(unsigned int first_line, unsigned short address, unsigned char value, unsigned char flash);
-void repaint_screen(unsigned int first_line);
+void convert_scanline(unsigned int line, unsigned char border);
+void convert_screen(unsigned char *borders);
+void dirty_screen(unsigned short address, unsigned char value);
+void repaint_screen(void);
 void dirty_whole_screen(void);
 
 #define GFX_SCREEN 1
@@ -14,3 +14,12 @@ void dirty_whole_screen(void);
 #define GFX_CHAR   4
 #define GFX_ATTR   8
 
+#define BORDER_WIDTH 50
+#define SCANLINE_WIDTH (2*BORDER_WIDTH+256)
+#define SCREEN_HEIGHT 312
+
+void ula_init(int num_scanlines, int first_scanline, int scanline_cycle_count);
+void ula_reset_tick(void);
+void ula_tick(int tick, int drawing);
+void ula_out(unsigned char out);
+void ula_page(void);

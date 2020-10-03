@@ -137,7 +137,7 @@ void poke(unsigned short a, unsigned char b)
 	bank = a>>14;
 
 	if (bank == 1)
-		dirty_screen(machine.first_scanline, a, b, (machine.cycle/(16*machine.frame_length))&1);
+		dirty_screen(a, b);
 
 	if (machine.membank[bank]->flags&BF_READONLY)
 	{
@@ -1831,7 +1831,7 @@ static void ld_hll(void)
 }
 static void halt(void)
 {
-	cycles_used += 4;//four for halt, four for nop
+	//cycles_used += 4;//four for halt, four for nop
 	nop();
 	regs.pc-=1;
 }

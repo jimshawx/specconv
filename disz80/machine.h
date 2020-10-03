@@ -6,10 +6,10 @@ typedef enum
 {
 	FS_SCANLINE = 0,//convert each scanline at the end of the scanline
 	FS_SCREEN = 1,//convert each frame at the end of the frame
-	FS_PAINT = 2,//write the pixels into the display exactly when the cpu does
+	FS_IMMEDIATE = 2,//write the pixels into the display exactly when the cpu does
 	FS_OFF = 3,//don't update the screen
-	//todo: need one here where the ULA is just reading screen data at its own clock rate
-	FS_MAX = FS_OFF
+	FS_ULA = 4,//copy the screen in realtime using the ula
+	FS_MAX = FS_ULA
 } FASTSCREEN;
 
 typedef struct
@@ -64,8 +64,7 @@ typedef struct
 	unsigned char border;
 	unsigned char mic;
 	unsigned char ear;
-	unsigned int  cycle;
-	int shadow_screen;
+	unsigned long long  cycle;
 
 	int cpu_hz;
 
@@ -134,3 +133,4 @@ FASTSCREEN get_screen_mode(void);
 unsigned int get_first_scanline(void);
 unsigned char in(unsigned short p);
 void out(unsigned short p, unsigned char d);
+void page_interface1(void);

@@ -376,13 +376,13 @@ LRESULT CALLBACK EmuWindowProc(
 
 		case WM_KEYDOWN:
 			if ((wParam & 0xff) == VK_F1)
-				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 1) | (((40 + 192) * 1) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH*2 + 256) * 1) | (((BORDER_WIDTH * 2 + 192) * 1) << 16));
 			if ((wParam & 0xff) == VK_F2)
-				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 2) | (((40 + 192) * 2) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 2) | (((BORDER_WIDTH * 2 + 192) * 2) << 16));
 			if ((wParam & 0xff) == VK_F3)
-				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 3) | (((40 + 192) * 3) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 3) | (((BORDER_WIDTH * 2 + 192) * 3) << 16));
 			if ((wParam & 0xff) == VK_F4)
-				PostMessage(hwnd, WM_SIZE, 0, ((40 + 256) * 4) | (((40 + 192) * 4) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 4) | (((BORDER_WIDTH * 2 + 192) * 4) << 16));
 
 			if ((wParam & 0xff) == VK_F7)
 				setr(0xb8);
@@ -408,7 +408,7 @@ LRESULT CALLBACK EmuWindowProc(
 			r.left = r.top = 0;
 			r.right = LOWORD(lParam);
 			r.bottom = HIWORD(lParam);
-			float scale = 1.0f/ ((40.0f + 256.0f) / (40.0f + 192.0f));
+			float scale = 1.0f/ ((BORDER_WIDTH * 2 + 256.0f) / (BORDER_WIDTH * 2 + 192.0f));
 			r.bottom = (int)(r.right * scale);
 
 			int ex_style = WS_EX_TOOLWINDOW;
@@ -1851,10 +1851,12 @@ static void update_status_bar(void)
 {
 	switch (get_screen_mode())
 	{
-		case 0: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0 (scanline)"); break;
-		case 1: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1 (frame)"); break;
-		case 2: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2 (repaint)"); break;
-		case 3: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 3 (off)"); break;
+		case FS_SCANLINE: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 0 (scanline)"); break;
+		case FS_SCREEN: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 1 (frame)"); break;
+		case FS_IMMEDIATE: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 2 (repaint)"); break;
+		case FS_OFF: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 3 (off)"); break;
+		case FS_ULA: SendMessage(status_window, SB_SETTEXT, 0, (LPARAM)"mode 4 (ULA)"); break;
+		default: assert(0);
 	}
 	SendMessage(status_window, SB_SETTEXT, 1, (LPARAM)(is_sound_on() ? "Sound ON" : "Sound OFF"));
 	SendMessage(status_window, SB_SETTEXT, 2, (LPARAM)(auto_update ? "Dlg Update ON" : "Dlg Update OFF"));
@@ -1938,8 +1940,8 @@ int WINAPI WinMain(
 	ex_style = WS_EX_TOOLWINDOW /*| WS_EX_COMPOSITED*/;
 	style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
 	rect.top=rect.left=0;
-	rect.right=256+2*20;//border;
-	rect.bottom=192+2*20;//border;
+	rect.right=256+2*BORDER_WIDTH;//border;
+	rect.bottom=192+2*BORDER_WIDTH;//border;
 //	get_emu_screen_size(&rect.right, &rect.bottom);
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
 	emu_window = CreateWindowEx(ex_style, emu_class, "Emulation", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
@@ -2030,12 +2032,12 @@ int WINAPI WinMain(
 	ShowWindow(fpu_dialog, SW_HIDE);
 
 	//db_init();
+	emulate_init();
 	init_sound();
 	AY_init();
 	init_tape();
 	init_machine(SPEC_48K);
 	set_machine_rate(1);
-	emulate_init();
 	disassemble_plain();
 	update_display();
 

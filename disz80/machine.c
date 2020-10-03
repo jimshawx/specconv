@@ -25,13 +25,13 @@ static void screen_update(void);
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-FASTSCREEN fast_screen = 0;
+FASTSCREEN fast_screen = FS_ULA;
 MACHINE machine = { 0 };
 //extern REG_PACK regs;
 extern unsigned int cycles_used;
 extern unsigned int tape_cycles;
 
-static unsigned char borders[312];
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -350,6 +350,7 @@ void init_machine(int machine_id)
 		fclose(f);
 	}
 	reset_machine();
+	ula_init(machine.scanlines, machine.first_scanline, machine.line_length);
 }
 
 //---------------------------------------------------------------------------------------
@@ -504,10 +505,11 @@ void out(unsigned short p, unsigned char d)
 				if (machine.port_7FFD & 0x20)
 					break;
 				machine.membank[3] = &machine.rambanks[d&0x7];
-				machine.shadow_screen = !!(d&0x8);
+				//machine.shadow_screen = !!(d&0x8);
 
 				machine.membank[0] = &machine.rombanks[!!(d&0x10)];
 				machine.port_7FFD = d;
+				ula_page();
 				return;
 
 			case SPEC_PLUS2A:
@@ -518,13 +520,14 @@ void out(unsigned short p, unsigned char d)
 				{
 				int rom;
 				machine.membank[3] = &machine.rambanks[d&0x7];
-				machine.shadow_screen = !!(d&0x8);
+				//machine.shadow_screen = !!(d&0x8);
 
 				rom = !!(d&0x10);
 				rom += 2*(!!(machine.port_1FFD&0x4));
 
 				machine.membank[0] = &machine.rombanks[rom];
 				machine.port_7FFD = d;
+				ula_page();
 				}
 				return;
 		}
@@ -574,13 +577,14 @@ void out(unsigned short p, unsigned char d)
 				{
 					int rom;
 					machine.membank[3] = &machine.rambanks[machine.port_7FFD&0x7];
-					machine.shadow_screen = !!(machine.port_7FFD&0x8);
+					//machine.shadow_screen = !!(machine.port_7FFD&0x8);
 
 					rom = !!(machine.port_7FFD&0x10);
 					rom += 2*(!!(d&0x4));
 
 					machine.membank[0] = &machine.rombanks[rom];
 				}
+				ula_page();
 				return;
 		}
 	}
@@ -607,7 +611,7 @@ void out(unsigned short p, unsigned char d)
 		}
 	}
 
-		//IF1 microdrive
+	//IF1 microdrive
 	if (machine.has_if1)
 	{
 		if (p == 231)//0xE7
@@ -624,27 +628,20 @@ void out(unsigned short p, unsigned char d)
 		machine.border = d&0x7;
 		machine.ear = (unsigned char)!!(d&0x10);
 		machine.mic = (unsigned char)!!(d&0x8);
+		ula_out(d);
 	}
 }
 
 //---------------------------------------------------------------------------------------
-//
+// force a screen update with latest contents, no matter the screen mode
 //---------------------------------------------------------------------------------------
 void update_screen(void)
 {
 	dirty_whole_screen();
-
-	if (machine.machine_id >= SPEC_128K)
-	{
-		if (machine.shadow_screen)
-			convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, (machine.cycle>>13)&1, borders);
-		else
-			convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, (machine.cycle>>13)&1, borders);
-	}
-	else
-	{
-		convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, (machine.cycle>>13)&1, borders);
-	}
+	unsigned char borders[SCREEN_HEIGHT];
+	memset(borders, 7, sizeof borders);
+	convert_screen(borders);
+	repaint_screen();
 }
 
 //---------------------------------------------------------------------------------------
@@ -810,6 +807,9 @@ unsigned short emulate_start_game(START_REGS *start_regs)
 	sregs->iff2 = (start_regs->interrupt>>1)&1;
 
 	machine.border = start_regs->border_colour;
+	unsigned char d = in(254);
+	d = (d & ~7) | machine.border;
+	out(256, d);
 
 //	retn();
 	sregs->pc = start_regs->PC;
@@ -920,6 +920,7 @@ unsigned short emulate_next(void)
 			//want to synchronise the screen update with the NMI
 			machine.line_timer = machine.line_length;
 			machine.frame_cycle = 0;
+			ula_reset_tick();
 		}
 		interrupt();
 		machine.interrupt_timer = machine.frame_length;
@@ -929,6 +930,8 @@ unsigned short emulate_next(void)
 	//update the screen
 	machine.frame_cycle += cycles_used;
 	machine.line_timer -= cycles_used;
+
+	ula_tick(cycles_used, fast_screen == FS_ULA);
 	if (machine.line_timer < 0)
 		screen_update();
 
@@ -940,7 +943,7 @@ unsigned short emulate_next(void)
 		{
 			machine.ay_timer += machine.ay_countdown;
 			//AY_update(machine.ay_timer);
-			AY_update(machine.cycle);
+			AY_update((int)machine.cycle);
 		}
 	}
 
@@ -951,11 +954,24 @@ return sregs->pc;
 
 unsigned int get_cycle(void)
 {
-	return machine.cycle;
+	return (unsigned int)machine.cycle;
 }
 
+//---------------------------------------------------------------------------------------
+// gets called every scanline
+//---------------------------------------------------------------------------------------
 static void screen_update(void)
 {
+	//machine.line_timer just ticked so we hit a new line
+
+	//set the timer to go off at the end of the next line
+	machine.line_timer += machine.line_length;
+
+	if (fast_screen == FS_OFF || fast_screen == FS_ULA)
+		return;
+
+	static unsigned char borders[SCREEN_HEIGHT];
+
 	static unsigned char last_flash=0xff;
 	//todo: sync with display somehow
 	unsigned char flash = (machine.cycle / (16 * machine.frame_length)) & 1;
@@ -966,11 +982,6 @@ static void screen_update(void)
 	}
 	
 	machine.frame_cycle %= machine.frame_length;
-
-	//machine.line_timer just ticked so we hit a new line
-
-	//set the timer to go off at the end of the next line
-	machine.line_timer += machine.line_length;
 
 	//this is the scanline we just started, want to paint the previous one
 	unsigned int scanline;
@@ -985,54 +996,19 @@ static void screen_update(void)
 	else
 		scanline--;
 
-	if (fast_screen == FS_OFF)
+	if (fast_screen == FS_IMMEDIATE)
 	{
-		//do nothing
-	}
-	else if (fast_screen == FS_PAINT)
-	{
-		borders[scanline] = machine.border;
-
-		//repaint the Windows display every frame
-		if (scanline == machine.scanlines - 1)
-			repaint_screen(machine.first_scanline);
+		//poke() is calling in to write direct to the screen
 	}
 	else if (fast_screen == FS_SCREEN)
 	{
 		//convert each frame at the end of the frame
 		if (scanline == machine.scanlines - 1)
-		{
-			if (machine.machine_id >= SPEC_128K)
-			{
-				if (machine.shadow_screen)
-					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[7].memory, flash, borders);
-				else
-					convert_screen(machine.first_scanline, machine.scanlines, machine.rambanks[5].memory, flash, borders);
-			}
-			else
-			{
-				convert_screen(machine.first_scanline, machine.scanlines, machine.membank[1]->memory, flash, borders);
-			}
-		}
+			convert_screen(borders);
 	}
 	else if (fast_screen == FS_SCANLINE)
 	{
 		//convert each scanline at the end of the scanline
-
-		if (machine.machine_id >= SPEC_128K)
-		{
-			if (machine.shadow_screen)
-				convert_scanline(machine.first_scanline, scanline, machine.rambanks[7].memory, flash, machine.border);
-			else
-				convert_scanline(machine.first_scanline, scanline, machine.rambanks[5].memory, flash, machine.border);
-		}
-		else
-		{
-			convert_scanline(machine.first_scanline, scanline, machine.membank[1]->memory, flash, machine.border);
-		}
-
-		//repaint the Windows display every frame
-		if (scanline == machine.scanlines - 1)
-			repaint_screen(machine.first_scanline);
+		convert_scanline(scanline, machine.border);
 	}
 }
