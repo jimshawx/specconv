@@ -1,0 +1,14 @@
+//-----------------------------------------------------------------------------------------------------------------
+// Copyright 2020 James Shaw. All Rights Reserved.
+//-----------------------------------------------------------------------------------------------------------------
+#pragma once
+
+typedef enum
+{
+	LOG_INFO,
+	LOG_WARN,
+	LOG_ERROR
+} LOG_LEVEL;
+
+void elog(const char *fmt, ...);
+void elog(LOG_LEVEL level, const char *fmt, ...);

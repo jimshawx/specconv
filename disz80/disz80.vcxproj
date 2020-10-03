@@ -229,6 +229,7 @@
     <ClCompile Include="dasm.c" />
     <ClCompile Include="emu.c" />
     <ClCompile Include="files.c" />
+    <ClCompile Include="logger.c" />
     <ClCompile Include="machine.c" />
     <ClCompile Include="sound.c" />
     <ClCompile Include="sound2.c" />
@@ -245,6 +246,7 @@
     <ClInclude Include="emu.h" />
     <ClInclude Include="files.h" />
     <ClInclude Include="ins.h" />
+    <ClInclude Include="logger.h" />
     <ClInclude Include="machine.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="specem.h" />
