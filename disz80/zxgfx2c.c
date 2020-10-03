@@ -438,10 +438,11 @@ static void ula_draw()
 		//hack (48K need to write 2 more cycles (4 pixels) of border to fill our scanline
 		if (cycle == ula.narrow_border_time * 2 + 128 && ula.narrow_border_time == 24)
 		{
-			*ula.screen_dst++ = zx_colours[ula.border_colour];
-			*ula.screen_dst++ = zx_colours[ula.border_colour];
-			*ula.screen_dst++ = zx_colours[ula.border_colour];
-			*ula.screen_dst++ = zx_colours[ula.border_colour];
+			unsigned int colour = ula.screen_dst[-1];
+			*ula.screen_dst++ = colour;
+			*ula.screen_dst++ = colour;
+			*ula.screen_dst++ = colour;
+			*ula.screen_dst++ = colour;
 			pixels += 4;
 		}
 	}
@@ -485,7 +486,7 @@ static void ula_draw()
 		//which bits? 2 bits per clock
 		//T state  0   1   2   3
 		//bits    76  54  32  10
-		int pair = cycle & 3;
+		int pair = (cycle - ula.narrow_border_time) & 3;
 		unsigned char mask = 0x80;
 		mask >>= 2 * pair;
 		*ula.screen_dst++ = (bits & mask) ? ink : paper;
