@@ -18,7 +18,7 @@ void elog(const char *fmt, ...)
 	OutputDebugString(tmp);
 }
 
-void elog(LOG_LEVEL level, const char *fmt, ...)
+void eloglevel(LOG_LEVEL level, const char *fmt, ...)
 {
 	char tmp[MAX_LOG_MSG];
 	va_list v;
