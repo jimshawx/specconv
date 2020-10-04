@@ -1906,6 +1906,7 @@ int WINAPI WinMain(
 	timeBeginPeriod(1);
 
 	GetCurrentDirectory(_MAX_PATH, working_directory);
+	CreateDirectory("databases", NULL);
 
 	dis_instance = hInstance;
 
@@ -2031,7 +2032,7 @@ int WINAPI WinMain(
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
 
-	//db_init();
+	db_init();
 	emulate_init();
 	init_sound();
 	AY_init();
@@ -2091,7 +2092,7 @@ int WINAPI WinMain(
 	kill_sound();
 	free_tape();
 	kill_machine();
-	//db_shutdown();
+	db_shutdown();
 
 	DeleteObject(background);
 	timeEndPeriod(1);

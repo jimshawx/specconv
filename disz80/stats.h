@@ -1,11 +1,14 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright Jim Shaw 2004
+// (C) Copyright James Shaw 2004. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
-#define MK_UNKN 0
-#define MK_CODE 1
-#define MK_DATA_RD 2
-#define MK_DATA_WR 4
+typedef enum
+{
+	MK_UNKN = 0,
+	MK_CODE = 1,
+	MK_DATA_RD = 2,
+	MK_DATA_WR = 4,
+} MK_TYPE;
 
 //---------------------------------------------------------------------------------------
 //
@@ -13,4 +16,4 @@
 void reset_coverage(void);
 void pc_trace(unsigned short address);
 void do_stats(int type, unsigned char i);
-void mark_type(unsigned short address, int type);
+void mark_type(unsigned short address, MK_TYPE type);

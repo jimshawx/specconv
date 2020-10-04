@@ -29,7 +29,7 @@ void reset_coverage(void)
 	pc_track_pos = 0;
 }
 
-void mark_type(unsigned short address, int type)
+void mark_type(unsigned short address, MK_TYPE type)
 {
 	coverage[address] |= type;
 }
