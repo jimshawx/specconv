@@ -404,7 +404,7 @@ char *local_time(double julianday)
 	//Julian day number 0 assigned to the day starting at noon on Monday, January 1, 4713 BC.
 	//FileTime epoch is 1/1/1601, that's 134774.0 days apart from 1/1/1970 (ask Wolfram Alpha).
 
-	double utc = julianday - 2440587.5 + 134744.0 + 30.0;//days since 1/1/1601 //todo: +30.0 seems to be needed
+	double utc = julianday - 2440587.5 + 134774.0;//days since 1/1/1601
 	ft.u = (unsigned long long)(utc * 86400.0 * 1000.0 * 1000.0 * 10.0);//100ns since 1/1/1601
 
 	FILETIME ws;
