@@ -390,27 +390,30 @@ static int init_and_upgrade_schema(sqlite3 *db)
 	return 0;
 }
 
-char *fmt_time(double julianday)
+char *local_time(double julianday)
 {
-	static char tmp[200];
-	FILETIME t;
+	static char tmp[24];
+	union
+	{
+		unsigned long long u;
+		FILETIME t;
+	} ft;
 	SYSTEMTIME st;
-	//2440587.5 is the julian day at 1/1/1970 0:00 UTC. 86400 is seconds in a day
-	//Julian day number 0 assigned to the day starting at noon on Monday, January 1, 4713 BC
-	double utc = (julianday - 2440587.5) * 86400.0;//<- seconds
-	utc *= 1000.0;//millis
-	utc *= 10.0;//100ns
 
-	//FileTime epoch is 1/1/1601, that's 134774 days apart
-	utc += (369 * 365 + 89)*86400.0*1000.0*10.0;
-	utc *= 1000.0;
-	unsigned long long utcll = (unsigned long long)utc;
-	memcpy(&t, &utcll, sizeof t);
-	FileTimeToLocalFileTime(&t, &t);
-	FileTimeToSystemTime(&t, &st);
-	int cc = GetDateFormat(LOCALE_USER_DEFAULT, 0, &st, "yyyy-MM-dd", tmp , 200);
-	GetTimeFormat(LOCALE_USER_DEFAULT, TIME_FORCE24HOURFORMAT, &st, "THH:mm:ss", tmp+cc-1, 200-cc);
+	//2440587.5 is the julian day at 1/1/1970 0:00 UTC. 86400 is seconds in a day.
+	//Julian day number 0 assigned to the day starting at noon on Monday, January 1, 4713 BC.
+	//FileTime epoch is 1/1/1601, that's 134774.0 days apart from 1/1/1970 (ask Wolfram Alpha).
 
+	double utc = julianday - 2440587.5 + 134744.0 + 30.0;//days since 1/1/1601 //todo: +30.0 seems to be needed
+	ft.u = (unsigned long long)(utc * 86400.0 * 1000.0 * 1000.0 * 10.0);//100ns since 1/1/1601
+
+	FILETIME ws;
+	FileTimeToLocalFileTime(&ft.t, &ws);
+	FileTimeToSystemTime(&ws, &st);
+	char *t = tmp;
+	t += GetDateFormat(LOCALE_USER_DEFAULT, 0, &st, "yyyy-MM-dd", t, (int)(tmp-t+24)); t--;
+	t += GetTimeFormat(LOCALE_USER_DEFAULT, TIME_FORCE24HOURFORMAT, &st, "THH:mm:ss", t, (int)(tmp-t+24)); t--;
+	sprintf_s(t, tmp-t+24,".%03d", st.wMilliseconds);
 	return tmp;
 }
 
@@ -435,9 +438,8 @@ void test(void)
 
 	int count;
 	ZX_TYPE *tt = search_ZXTYPE(db, &count);
-	for (int i = 0; i < count; i++)
-		elog("%d %s\n", tt[i].time, fmt_time(tt[i].time));
-
+	while (count--)
+		elog("%s\n", local_time(tt++->time));
 	sqlite3_close(db);
 }
 
