@@ -22,7 +22,7 @@ int db_init(void)
 	int err;
 
 
-	err = sqlite3_open("databases/quazatron.db", &db);
+	err = sqlite3_open("databases/disassembly.db", &db);
 	assert(err == SQLITE_OK);
 
 	int fk_status = -1;
@@ -109,11 +109,64 @@ typedef struct
 {
 	int id;
 	ZXTIME time;
+	char *name;
+} ZX_DB;
+
+const char DB_create[] = "create table zxdb (id integer primary key autoincrement, time real not null, name text not null);";
+
+void DB_map_in(ZX_DB *zx, sqlite3_stmt *stmt)
+{
+	zx->id = sqlite3_column_int(stmt, 0);
+	zx->time = sqlite3_column_double(stmt, 1);
+	zx->name = _strdup((const char *)sqlite3_column_text(stmt, 2));
+}
+
+void DB_map_out(ZX_DB *zx, sqlite3_stmt *stmt)
+{
+	sqlite3_bind_text(stmt, 1, zx->name, -1, NULL);
+}
+
+int save_ZXDB(sqlite3 *db, ZX_DB *zx)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "insert into zxdb (time, name) values (julianday('now'),?);", -1, &stmt, NULL);
+	DB_map_out(zx, stmt);
+	int err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXDB %s\n", sqlite3_errmsg(db));
+	sqlite3_finalize(stmt);
+	return (err == SQLITE_DONE) ? (int)sqlite3_last_insert_rowid(db) : -1;
+}
+
+ZX_DB *search_ZXDB(sqlite3 *db, int *count)
+{
+	ZX_DB *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
+
+	int err;
+	sqlite3_stmt *stmt;
+
+	err = sqlite3_prepare_v2(db, "select id,time,name from zxdb;", -1, &stmt, NULL);
+
+	while (sqlite3_step(stmt) == SQLITE_ROW)
+		DB_map_in(rvptr++, stmt);
+
+	sqlite3_finalize(stmt);
+
+	if (count) *count = (int)(rvptr - rv);
+	return realloc(rv, (char *)rvptr - (char *)rv);
+}
+
+//---------------------------------------------------------------------------------------
+
+typedef struct
+{
+	int id;
+	ZXTIME time;
 	unsigned short address;
 	char *name;
+	int dbid;
 } ZX_LABEL;
 
-const char LABEL_create[] = "create table zxlabel (id integer primary key autoincrement, time real not null, address integer not null, name text not null);";
+const char LABEL_create[] = "create table zxlabel (id integer primary key autoincrement, time real not null, address integer not null, name text not null, dbid integer not null, foreign key (dbid) references zxdb(id));";
 
 void LABEL_map_in(ZX_LABEL *zx, sqlite3_stmt *stmt)
 {
@@ -121,24 +174,25 @@ void LABEL_map_in(ZX_LABEL *zx, sqlite3_stmt *stmt)
 	zx->time = sqlite3_column_double(stmt, 1);
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 2);
 	zx->name = _strdup((const char *)sqlite3_column_text(stmt, 3));
+	zx->dbid = sqlite3_column_int(stmt, 4);
 }
 
 void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
 {
-	sqlite3_bind_int(stmt, 1, zx->id);
-	sqlite3_bind_int(stmt, 2, zx->address);
-	sqlite3_bind_text(stmt, 3, zx->name, -1, NULL);
+	sqlite3_bind_int(stmt, 1, zx->address);
+	sqlite3_bind_text(stmt, 2, zx->name, -1, NULL);
+	sqlite3_bind_int(stmt, 3, zx->dbid);
 }
 
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
 {
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxlabel (time, type, address, size) values (julianday('now'), ?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxlabel (time, address, name, dbid) values (julianday('now'), ?,?,?);", -1, &stmt, NULL);
 	LABEL_map_out(zx, stmt);
 	int err = sqlite3_step(stmt);
-	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXTYPE %s\n", sqlite3_errmsg(db));
+	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXLABEL %s\n", sqlite3_errmsg(db));
 	sqlite3_finalize(stmt);
-	return err != SQLITE_DONE;
+	return (err == SQLITE_DONE) ? (int)sqlite3_last_insert_rowid(db) : -1;
 }
 
 ZX_LABEL *search_ZXLABEL(sqlite3 *db, int *count)
@@ -148,7 +202,7 @@ ZX_LABEL *search_ZXLABEL(sqlite3 *db, int *count)
 	int err;
 	sqlite3_stmt *stmt;
 
-	err = sqlite3_prepare_v2(db, "select id,time,address,name from zxlabel;", -1, &stmt, NULL);
+	err = sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel;", -1, &stmt, NULL);
 
 	while (sqlite3_step(stmt) == SQLITE_ROW)
 		LABEL_map_in(rvptr++, stmt);
@@ -159,6 +213,8 @@ ZX_LABEL *search_ZXLABEL(sqlite3 *db, int *count)
 	return realloc(rv, (char *)rvptr - (char *)rv);
 }
 
+//---------------------------------------------------------------------------------------
+
 typedef struct
 {
 	int id;
@@ -166,9 +222,10 @@ typedef struct
 	MK_TYPE type;
 	unsigned short address;
 	unsigned short size;
+	int dbid;
 } ZX_TYPE;
 
-const char TYPE_create[] = "create table zxtype (id integer primary key autoincrement, time real not null, type integer not null, address integer not null, size integer not null);";
+const char TYPE_create[] = "create table zxtype (id integer primary key autoincrement, time real not null, type integer not null, address integer not null, size integer not null, dbid integer not null, foreign key (dbid) references zxdb(id));";
 
 void TYPE_map_in(ZX_TYPE *zx, sqlite3_stmt *stmt)
 {
@@ -177,25 +234,27 @@ void TYPE_map_in(ZX_TYPE *zx, sqlite3_stmt *stmt)
 	zx->type = sqlite3_column_int(stmt, 2);
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 3);
 	zx->size = (unsigned short)sqlite3_column_int(stmt, 4);
+	zx->dbid = sqlite3_column_int(stmt, 5);
 }
 void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
 {
 	sqlite3_bind_int(stmt, 1, zx->type);
 	sqlite3_bind_int(stmt, 2, zx->address);
 	sqlite3_bind_int(stmt, 3, zx->size);
+	sqlite3_bind_int(stmt, 4, zx->dbid);
 }
 
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size) values (julianday('now'),?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size, dbid) values (julianday('now'),?,?,?,?);", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
 	err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE)
 		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
 	sqlite3_finalize(stmt);
-	return err != SQLITE_DONE;
+	return (err == SQLITE_DONE) ? (int)sqlite3_last_insert_rowid(db) : -1;
 }
 
 ZX_TYPE *search_ZXTYPE(sqlite3 *db, int *count)
@@ -205,7 +264,7 @@ ZX_TYPE *search_ZXTYPE(sqlite3 *db, int *count)
 	int err;
 	sqlite3_stmt *stmt;
 
-	err = sqlite3_prepare_v2(db, "select id,time,address,size from zxtype;", -1, &stmt, NULL);
+	err = sqlite3_prepare_v2(db, "select id,time,address,size,dbid from zxtype;", -1, &stmt, NULL);
 
 	while (sqlite3_step(stmt) == SQLITE_ROW)
 		TYPE_map_in(rvptr++, stmt);
@@ -243,6 +302,7 @@ typedef struct
 const ZX_TABLE schema_creators[] =
 {
 	{"zxschema", SCHEMA_create},
+	{"zxdb", DB_create},
 	{"zxlabel", LABEL_create},
 	{"zxtype", TYPE_create}
 };
@@ -325,7 +385,7 @@ static int init_schema(sqlite3 *db)
 		err = sqlite3_exec(db, schema_creators[i].createsql, NULL, NULL, &errtxt);
 		if (err != SQLITE_OK)
 		{
-			eloglevel(LOG_ERROR, "[DB] %s\n", errtxt);
+			eloglevel(LOG_ERROR, "[DB] bootstrap %d %s\n", i, errtxt);
 			sqlite3_free(errtxt);
 
 			rollback(db);
@@ -422,21 +482,48 @@ void test(void)
 	sqlite3 *db;
 	int err;
 
-	err = sqlite3_open("databases/quazatron.db", &db);
+	err = sqlite3_open("databases/disassembly.db", &db);
 	assert(err == SQLITE_OK);
 
+	int count;
+
+	ZX_DB *zxdb = search_ZXDB(db, &count);
+	int dbid;
+	if (count == 0)
+	{
+		ZX_DB d;
+		d.name = "quazatron";
+		dbid = save_ZXDB(db, &d);
+	}
+	else
+	{
+		dbid = zxdb->id;
+	}
+
 	ZX_TYPE p;
-	p.size = 1;
+	p.dbid = dbid;
+	p.size = 6144;
 	p.address = 16384;
 	p.type = MK_DATA_WR | MK_DATA_RD;
 	save_ZXTYPE(db, &p);
 
+	p.dbid = dbid;
 	p.size = 768;
 	p.address = 22528;
 	p.type = MK_DATA_WR | MK_DATA_RD;
 	save_ZXTYPE(db, &p);
 
-	int count;
+	ZX_LABEL l;
+	l.address = 16384;
+	l.dbid = dbid;
+	l.name = "screen";
+	save_ZXLABEL(db, &l);
+
+	l.address = 22528;
+	l.dbid = dbid;
+	l.name = "attributes";
+	save_ZXLABEL(db, &l);
+
 	ZX_TYPE *tt = search_ZXTYPE(db, &count);
 	while (count--)
 		elog("%s\n", local_time(tt++->time));
