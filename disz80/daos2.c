@@ -287,7 +287,14 @@ typedef struct
 
 const SCHEMA_UPGRADE schema_upgrades[] =
 {
-	{1,"add indexes", "create table indexes (id int);"}
+	{1,"add indexes",	"create index zxdb_id on zxdb (id);"\
+						"create index zxlabel_id on zxlabel (id);"\
+						"create index zxlabel_dbid on zxlabel (dbid);"\
+						"create index zxlabel_time on zxlabel (time asc);"\
+						"create index zxtype_id on zxtype (id); "\
+						"create index zxtype_dbid on zxtype (dbid);"\
+						"create index zxtype_time on zxtype (time asc);"
+	}
 };
 
 //---------------------------------------------------------------------------------------
@@ -400,14 +407,13 @@ static int init_schema(sqlite3 *db)
 static int upgrade_schema(sqlite3 *db)
 {
 	int err;
-
-	int version = immediate(db, "select version from zxschema;");
+	int version = immediate(db, "select max(version) from zxschema;");
 	if (version == -1)
 		return -1;
 
 	for (int i = 0; i < sizeof schema_upgrades / sizeof * schema_upgrades; i++)
 	{
-		if (schema_upgrades->version <= version)
+		if (schema_upgrades[i].version <= version)
 			continue;
 
 		//each upgrade is all or nothing
@@ -416,9 +422,12 @@ static int upgrade_schema(sqlite3 *db)
 		if (err != SQLITE_OK)
 			return -1;
 
-		err = sqlite3_exec(db, schema_upgrades[i].updatesql, NULL, NULL, NULL);
+		char *errtxt = NULL;
+		err = sqlite3_exec(db, schema_upgrades[i].updatesql, NULL, NULL, &errtxt);
 		if (err != SQLITE_OK)
 		{
+			eloglevel(LOG_ERROR, "[DB] upgrade %d %s", schema_upgrades[i].version, errtxt);
+			sqlite3_free(errtxt);
 			rollback(db);
 			return -1;
 		}
@@ -513,20 +522,36 @@ void test(void)
 	p.type = MK_DATA_WR | MK_DATA_RD;
 	save_ZXTYPE(db, &p);
 
+	p.dbid = dbid;
+	p.size = 16384;
+	p.address = 0;
+	p.type = MK_CODE;
+	save_ZXTYPE(db, &p);
+
 	ZX_LABEL l;
 	l.address = 16384;
 	l.dbid = dbid;
-	l.name = "screen";
+	l.name = "SCREEN";
 	save_ZXLABEL(db, &l);
 
 	l.address = 22528;
 	l.dbid = dbid;
-	l.name = "attributes";
+	l.name = "ATTRIBUTES";
 	save_ZXLABEL(db, &l);
 
-	ZX_TYPE *tt = search_ZXTYPE(db, &count);
+	l.address = 0;
+	l.dbid = dbid;
+	l.name = "START";
+	save_ZXLABEL(db, &l);
+
+	ZX_TYPE *zxt = search_ZXTYPE(db, &count);
 	while (count--)
-		elog("%s\n", local_time(tt++->time));
+		elog("%s\n", local_time(zxt++->time));
+
+	ZX_LABEL *zxl = search_ZXLABEL(db, &count);
+	while (count--)
+		elog("%s\n", local_time(zxl++->time));
+
 	sqlite3_close(db);
 }
 
