@@ -1,6 +1,8 @@
 //---------------------------------------------------------------------------------------
 // (C) Copyright James Shaw 2020. All Rights Reserved.
 //---------------------------------------------------------------------------------------
+#include <windows.h>
+
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -19,14 +21,21 @@ int db_init(void)
 	sqlite3 *db;
 	int err;
 
+
 	err = sqlite3_open("databases/quazatron.db", &db);
 	assert(err == SQLITE_OK);
 
-	elog("%s\n", sqlite3_libversion());
+	int fk_status = -1;
+	err = sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_FKEY, 1, &fk_status);
+	assert(err == SQLITE_OK);
+
+	elog("[DB] %s\n", sqlite3_libversion());
 
 	err = init_and_upgrade_schema(db);
 
 	sqlite3_close(db);
+
+	test();
 
 	return err;
 }
@@ -55,13 +64,12 @@ void db_shutdown(void)
 //
 //---------------------------------------------------------------------------------------
 #include "stats.h"
+#define MAX_ROW_COUNT 1000000
+typedef double ZXTIME;
 
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-#define MAX_ROW_COUNT 1000000
-
-typedef double ZXTIME;
 
 typedef struct
 {
@@ -70,20 +78,33 @@ typedef struct
 	char *description;
 } ZX_SCHEMA;
 
-const char SCHEMA_create[] = "create table zxschema (version int primary key not null, time real not null, description text); insert into zxschema values (0,strftime('%Y-%m-%d %H:%M:%f','now'),'initial schema');";
+const char SCHEMA_create[] = "create table zxschema (version integer primary key not null, time real not null, description text); insert into zxschema values (0, julianday('now'), 'initial schema');";
 void SCHEMA_map_in(ZX_SCHEMA *zx, sqlite3_stmt *stmt)
 {
 	zx->version = sqlite3_column_int(stmt, 0);
 	zx->time = sqlite3_column_double(stmt, 1);
 	zx->description = _strdup((const char *)sqlite3_column_text(stmt, 2));
 }
+
 void SCHEMA_map_out(ZX_SCHEMA *zx, sqlite3_stmt *stmt)
 {
 	sqlite3_bind_int(stmt, 1, zx->version);
-	sqlite3_bind_double(stmt, 2, zx->time);
-	sqlite3_bind_text(stmt, 3, zx->description, -1, NULL);
+	sqlite3_bind_text(stmt, 2, zx->description, -1, NULL);
 }
 
+int save_ZXSCHEMA(sqlite3 *db, ZX_SCHEMA *zx)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "insert into zxschema (version, time, description) values (?,julianday('now'),?);", -1, &stmt, NULL);
+	SCHEMA_map_out(zx, stmt);
+	int err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXSCHEMA %s\n", sqlite3_errmsg(db));
+	sqlite3_finalize(stmt);
+	return err != SQLITE_DONE;
+}
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 typedef struct
 {
 	int id;
@@ -92,7 +113,8 @@ typedef struct
 	char *name;
 } ZX_LABEL;
 
-const char LABEL_create[] = "create table zxlabel (id int primary key not null autoincrement, time real not null, address int not null, name text not null);";
+const char LABEL_create[] = "create table zxlabel (id integer primary key autoincrement, time real not null, address integer not null, name text not null);";
+
 void LABEL_map_in(ZX_LABEL *zx, sqlite3_stmt *stmt)
 {
 	zx->id = sqlite3_column_int(stmt, 0);
@@ -100,12 +122,41 @@ void LABEL_map_in(ZX_LABEL *zx, sqlite3_stmt *stmt)
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 2);
 	zx->name = _strdup((const char *)sqlite3_column_text(stmt, 3));
 }
+
 void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
 {
 	sqlite3_bind_int(stmt, 1, zx->id);
-	sqlite3_bind_double(stmt, 2, zx->time);
-	sqlite3_bind_int(stmt, 3, zx->address);
-	sqlite3_bind_text(stmt, 4, zx->name, -1, NULL);
+	sqlite3_bind_int(stmt, 2, zx->address);
+	sqlite3_bind_text(stmt, 3, zx->name, -1, NULL);
+}
+
+int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "insert into zxlabel (time, type, address, size) values (julianday('now'), ?,?,?);", -1, &stmt, NULL);
+	LABEL_map_out(zx, stmt);
+	int err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXTYPE %s\n", sqlite3_errmsg(db));
+	sqlite3_finalize(stmt);
+	return err != SQLITE_DONE;
+}
+
+ZX_LABEL *search_ZXLABEL(sqlite3 *db, int *count)
+{
+	ZX_LABEL *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
+
+	int err;
+	sqlite3_stmt *stmt;
+
+	err = sqlite3_prepare_v2(db, "select id,time,address,name from zxlabel;", -1, &stmt, NULL);
+
+	while (sqlite3_step(stmt) == SQLITE_ROW)
+		LABEL_map_in(rvptr++, stmt);
+
+	sqlite3_finalize(stmt);
+
+	if (count) *count = (int)(rvptr - rv);
+	return realloc(rv, (char *)rvptr - (char *)rv);
 }
 
 typedef struct
@@ -117,7 +168,7 @@ typedef struct
 	unsigned short size;
 } ZX_TYPE;
 
-const char TYPE_create[] = "create table zxtype (id int primary key not null autoincrement, time real not null, type int not null, address int not null, size int not null);";
+const char TYPE_create[] = "create table zxtype (id integer primary key autoincrement, time real not null, type integer not null, address integer not null, size integer not null);";
 
 void TYPE_map_in(ZX_TYPE *zx, sqlite3_stmt *stmt)
 {
@@ -129,37 +180,39 @@ void TYPE_map_in(ZX_TYPE *zx, sqlite3_stmt *stmt)
 }
 void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
 {
-	//sqlite3_bind_int(stmt, 1, zx->id);
-	//sqlite3_bind_double(stmt, 2, zx->time);
-	sqlite3_bind_int(stmt, 3, zx->type);
-	sqlite3_bind_int(stmt, 4, zx->address);
-	sqlite3_bind_int(stmt, 5, zx->size);
+	sqlite3_bind_int(stmt, 1, zx->type);
+	sqlite3_bind_int(stmt, 2, zx->address);
+	sqlite3_bind_int(stmt, 3, zx->size);
 }
 
-void save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
+int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	err = sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size) values (strftime('%Y-%m-%d %H:%M:%f','now'),?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size) values (julianday('now'),?,?,?);", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
-	sqlite3_step(stmt);
+	err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE)
+		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
 	sqlite3_finalize(stmt);
+	return err != SQLITE_DONE;
 }
 
-ZX_TYPE *search_ZXTYPE(sqlite3 *db)
+ZX_TYPE *search_ZXTYPE(sqlite3 *db, int *count)
 {
 	ZX_TYPE *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
 	
 	int err;
 	sqlite3_stmt *stmt;
 
-	err = sqlite3_prepare_v2(db, "select * from zxtype;", -1, &stmt, NULL);
+	err = sqlite3_prepare_v2(db, "select id,time,address,size from zxtype;", -1, &stmt, NULL);
 
 	while (sqlite3_step(stmt) == SQLITE_ROW)
 		TYPE_map_in(rvptr++, stmt);
 	
 	sqlite3_finalize(stmt);
 	
+	if (count) *count = (int)(rvptr - rv);
 	return realloc(rv, (char *)rvptr - (char *)rv);
 }
 
@@ -268,9 +321,13 @@ static int init_schema(sqlite3 *db)
 
 	for (int i = 0; i < sizeof schema_creators / sizeof * schema_creators; i++)
 	{
-		err = sqlite3_exec(db, schema_creators[i].createsql, NULL, NULL, NULL);
+		char *errtxt = NULL;
+		err = sqlite3_exec(db, schema_creators[i].createsql, NULL, NULL, &errtxt);
 		if (err != SQLITE_OK)
 		{
+			eloglevel(LOG_ERROR, "[DB] %s\n", errtxt);
+			sqlite3_free(errtxt);
+
 			rollback(db);
 			return -1;
 		}
@@ -306,13 +363,10 @@ static int upgrade_schema(sqlite3 *db)
 			return -1;
 		}
 
-		sqlite3_stmt *stmt;
-		err = sqlite3_prepare_v2(db, "insert into zxschema values (?,strftime('%Y-%m-%d %H:%M:%f','now'),?);", -1, &stmt, NULL);
-		sqlite3_bind_int(stmt, 1, schema_upgrades[i].version);
-		sqlite3_bind_text(stmt, 2, schema_upgrades[i].description, -1, NULL);
-		err = sqlite3_step(stmt);
-		sqlite3_finalize(stmt);
-		if (err != SQLITE_OK)
+		ZX_SCHEMA schema;
+		schema.version = schema_upgrades[i].version;
+		schema.description = (char *)schema_upgrades[i].description;
+		if (save_ZXSCHEMA(db, &schema))
 		{
 			rollback(db);
 			return -1;
@@ -336,8 +390,29 @@ static int init_and_upgrade_schema(sqlite3 *db)
 	return 0;
 }
 
+char *fmt_time(double julianday)
+{
+	static char tmp[200];
+	FILETIME t;
+	SYSTEMTIME st;
+	//2440587.5 is the julian day at 1/1/1970 0:00 UTC. 86400 is seconds in a day
+	//Julian day number 0 assigned to the day starting at noon on Monday, January 1, 4713 BC
+	double utc = (julianday - 2440587.5) * 86400.0;//<- seconds
+	utc *= 1000.0;//millis
+	utc *= 10.0;//100ns
 
+	//FileTime epoch is 1/1/1601, that's 134774 days apart
+	utc += (369 * 365 + 89)*86400.0*1000.0*10.0;
+	utc *= 1000.0;
+	unsigned long long utcll = (unsigned long long)utc;
+	memcpy(&t, &utcll, sizeof t);
+	FileTimeToLocalFileTime(&t, &t);
+	FileTimeToSystemTime(&t, &st);
+	int cc = GetDateFormat(LOCALE_USER_DEFAULT, 0, &st, "yyyy-MM-dd", tmp , 200);
+	GetTimeFormat(LOCALE_USER_DEFAULT, TIME_FORCE24HOURFORMAT, &st, "THH:mm:ss", tmp+cc-1, 200-cc);
 
+	return tmp;
+}
 
 void test(void)
 {
@@ -358,8 +433,11 @@ void test(void)
 	p.type = MK_DATA_WR | MK_DATA_RD;
 	save_ZXTYPE(db, &p);
 
-	ZX_TYPE *tt = search_ZXTYPE(db);
-	tt;
+	int count;
+	ZX_TYPE *tt = search_ZXTYPE(db, &count);
+	for (int i = 0; i < count; i++)
+		elog("%d %s\n", tt[i].time, fmt_time(tt[i].time));
 
 	sqlite3_close(db);
 }
+
