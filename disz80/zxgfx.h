@@ -14,6 +14,7 @@ void dirty_whole_screen(void);
 #define GFX_CHAR   4
 #define GFX_ATTR   8
 
+#define PRETTY_BORDER_WIDTH 30
 #define BORDER_WIDTH 50
 #define SCANLINE_WIDTH (2*BORDER_WIDTH+256)
 #define SCREEN_HEIGHT 312

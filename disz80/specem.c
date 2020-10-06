@@ -351,13 +351,13 @@ LRESULT CALLBACK EmuWindowProc(
 
 		case WM_KEYDOWN:
 			if ((wParam & 0xff) == VK_F1)
-				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH*2 + 256) * 1) | (((BORDER_WIDTH * 2 + 192) * 1) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH *2 + 256) * 1) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 1) << 16));
 			if ((wParam & 0xff) == VK_F2)
-				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 2) | (((BORDER_WIDTH * 2 + 192) * 2) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 2) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 2) << 16));
 			if ((wParam & 0xff) == VK_F3)
-				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 3) | (((BORDER_WIDTH * 2 + 192) * 3) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 3) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 3) << 16));
 			if ((wParam & 0xff) == VK_F4)
-				PostMessage(hwnd, WM_SIZE, 0, ((BORDER_WIDTH * 2 + 256) * 4) | (((BORDER_WIDTH * 2 + 192) * 4) << 16));
+				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 4) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 4) << 16));
 
 			if ((wParam & 0xff) == VK_F7)
 				setr(0xb8);
@@ -383,7 +383,7 @@ LRESULT CALLBACK EmuWindowProc(
 			r.left = r.top = 0;
 			r.right = LOWORD(lParam);
 			r.bottom = HIWORD(lParam);
-			float scale = 1.0f/ ((BORDER_WIDTH * 2 + 256.0f) / (BORDER_WIDTH * 2 + 192.0f));
+			float scale = 1.0f/ ((PRETTY_BORDER_WIDTH * 2 + 256.0f) / (PRETTY_BORDER_WIDTH * 2 + 192.0f));
 			r.bottom = (int)(r.right * scale);
 
 			int ex_style = WS_EX_TOOLWINDOW;
@@ -1888,8 +1888,8 @@ int WINAPI WinMain(
 	ex_style = WS_EX_TOOLWINDOW /*| WS_EX_COMPOSITED*/;
 	style = WS_CAPTION|WS_VISIBLE|WS_SIZEBOX;
 	rect.top=rect.left=0;
-	rect.right=256+2*BORDER_WIDTH;//border;
-	rect.bottom=192+2*BORDER_WIDTH;//border;
+	rect.right=256+2* PRETTY_BORDER_WIDTH;//border;
+	rect.bottom=192+2* PRETTY_BORDER_WIDTH;//border;
 //	get_emu_screen_size(&rect.right, &rect.bottom);
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
 	emu_window = CreateWindowEx(ex_style, emu_class, "Emulation", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);

@@ -99,6 +99,7 @@ void *db_rowptr(DB_RES *res)
 {
 	void *rv = (void *)((char *)res->rows + res->count * res->rowsize);
 	res->count++;
+	assert(res->count < MAX_ROW_COUNT);
 	return rv;
 }
 
@@ -109,6 +110,7 @@ char *db_strdup(DB_RES *res, char *str)
 	assert(b);
 	strcpy_s(b, len, str);
 	res->strings[res->n_strings++] = b;
+	assert(res->n_strings < MAX_STRING_COUNT);
 	return b;
 }
 
