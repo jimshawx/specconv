@@ -67,6 +67,19 @@ void db_shutdown(void)
 #define MAX_ROW_COUNT 1000000
 typedef double ZXTIME;
 
+#define SEARCH_PREAMBLE(type)\
+type *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;\
+sqlite3_stmt *stmt;
+
+#define SEARCH_EXECUTE(mapper)\
+while (sqlite3_step(stmt) == SQLITE_ROW)\
+	mapper(rvptr++, stmt);\
+\
+sqlite3_finalize(stmt);\
+\
+if (count) *count = (int)(rvptr - rv);\
+return realloc(rv, (char *)rvptr - (char *)rv);
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -139,20 +152,9 @@ int save_ZXDB(sqlite3 *db, ZX_DB *zx)
 
 ZX_DB *search_ZXDB(sqlite3 *db, int *count)
 {
-	ZX_DB *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
-
-	int err;
-	sqlite3_stmt *stmt;
-
-	err = sqlite3_prepare_v2(db, "select id,time,name from zxdb;", -1, &stmt, NULL);
-
-	while (sqlite3_step(stmt) == SQLITE_ROW)
-		DB_map_in(rvptr++, stmt);
-
-	sqlite3_finalize(stmt);
-
-	if (count) *count = (int)(rvptr - rv);
-	return realloc(rv, (char *)rvptr - (char *)rv);
+	SEARCH_PREAMBLE(ZX_DB);
+	sqlite3_prepare_v2(db, "select id,time,name from zxdb order by name;", -1, &stmt, NULL);
+	SEARCH_EXECUTE(DB_map_in);
 }
 
 //---------------------------------------------------------------------------------------
@@ -197,20 +199,18 @@ int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
 
 ZX_LABEL *search_ZXLABEL(sqlite3 *db, int *count)
 {
-	ZX_LABEL *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
+	SEARCH_PREAMBLE(ZX_LABEL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel order by time;", -1, &stmt, NULL);
+	SEARCH_EXECUTE(LABEL_map_in);
+}
 
-	int err;
-	sqlite3_stmt *stmt;
-
-	err = sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel;", -1, &stmt, NULL);
-
-	while (sqlite3_step(stmt) == SQLITE_ROW)
-		LABEL_map_in(rvptr++, stmt);
-
-	sqlite3_finalize(stmt);
-
-	if (count) *count = (int)(rvptr - rv);
-	return realloc(rv, (char *)rvptr - (char *)rv);
+ZX_LABEL *search_ZXLABEL_by_name(sqlite3 *db, int *count, int dbid, char *name)
+{
+	SEARCH_PREAMBLE(ZX_LABEL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel where dbid = ? and name = ? order by time;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	sqlite3_bind_text(stmt, 2, name, -1, NULL);
+	SEARCH_EXECUTE(LABEL_map_in);
 }
 
 //---------------------------------------------------------------------------------------
@@ -259,20 +259,9 @@ int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 
 ZX_TYPE *search_ZXTYPE(sqlite3 *db, int *count)
 {
-	ZX_TYPE *rv = malloc(MAX_ROW_COUNT * sizeof * rv), *rvptr = rv;
-	
-	int err;
-	sqlite3_stmt *stmt;
-
-	err = sqlite3_prepare_v2(db, "select id,time,address,size,dbid from zxtype;", -1, &stmt, NULL);
-
-	while (sqlite3_step(stmt) == SQLITE_ROW)
-		TYPE_map_in(rvptr++, stmt);
-	
-	sqlite3_finalize(stmt);
-	
-	if (count) *count = (int)(rvptr - rv);
-	return realloc(rv, (char *)rvptr - (char *)rv);
+	SEARCH_PREAMBLE(ZX_TYPE);
+	sqlite3_prepare_v2(db, "select id,time,address,size,dbid from zxtype order by time;", -1, &stmt, NULL);
+	SEARCH_EXECUTE(TYPE_map_in);
 }
 
 //---------------------------------------------------------------------------------------
@@ -486,6 +475,32 @@ char *local_time(double julianday)
 	return tmp;
 }
 
+#include "disview.h"
+extern ROM_LABEL rom_labels[];
+void insert_ROM_labels(sqlite3 *db, int dbid)
+{
+	int count;
+	ROM_LABEL *lab = &rom_labels[0];
+	ZX_LABEL l;
+	l.dbid = dbid;
+
+	search_ZXLABEL_by_name(db, &count, dbid, lab->label);
+	if (count != 0)
+		return;
+
+	begin(db);
+
+	while (lab->label != NULL)
+	{
+		l.address = lab->address;
+		l.name = (char *)lab->label;
+		save_ZXLABEL(db, &l);
+		lab++;
+	}
+
+	commit(db);
+}
+
 void test(void)
 {
 	sqlite3 *db;
@@ -538,19 +553,16 @@ void test(void)
 	l.dbid = dbid;
 	l.name = "ATTRIBUTES";
 	save_ZXLABEL(db, &l);
-
-	l.address = 0;
-	l.dbid = dbid;
-	l.name = "START";
-	save_ZXLABEL(db, &l);
+  
+	insert_ROM_labels(db, dbid);
 
 	ZX_TYPE *zxt = search_ZXTYPE(db, &count);
-	while (count--)
-		elog("%s\n", local_time(zxt++->time));
+	//while (count--)
+	//	elog("%s\n", local_time(zxt++->time));
 
 	ZX_LABEL *zxl = search_ZXLABEL(db, &count);
-	while (count--)
-		elog("%s\n", local_time(zxl++->time));
+	//while (count--)
+	//	elog("%s\n", local_time(zxl++->time));
 
 	sqlite3_close(db);
 }

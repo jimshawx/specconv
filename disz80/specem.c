@@ -31,6 +31,7 @@
 #include "daos.h"
 #include "dbgmem.h"
 #include "disview.h"
+#include "logger.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -1818,8 +1819,6 @@ char *get_working_folder(void)
 return working_directory;
 }
 
-
-extern void basictest(void);
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -1830,7 +1829,6 @@ int WINAPI WinMain(
 	_In_ int nCmdShow
 )
 {
-
 	WNDCLASSEX clas;
 	MSG msg;
 	int style, ex_style;
