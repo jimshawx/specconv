@@ -12,7 +12,7 @@
 
 #include "machine.h"
 #include "files.h"
-#include "specem.h"
+#include "disview.h"
 #include "emu.h"
 #include "dbgmem.h"
 

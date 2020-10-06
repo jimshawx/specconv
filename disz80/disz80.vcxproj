@@ -226,8 +226,9 @@
   <ItemGroup>
     <ClCompile Include="ay8912.c" />
     <ClCompile Include="basic.c" />
-    <ClCompile Include="daos2.c" />
+    <ClCompile Include="daos.c" />
     <ClCompile Include="dasm.c" />
+    <ClCompile Include="disview.c" />
     <ClCompile Include="emu.c" />
     <ClCompile Include="files.c" />
     <ClCompile Include="logger.c" />
@@ -243,7 +244,9 @@
     <ClInclude Include="ay8912.h" />
     <ClInclude Include="basic.h" />
     <ClInclude Include="daos.h" />
+    <ClInclude Include="dasm.h" />
     <ClInclude Include="dbgmem.h" />
+    <ClInclude Include="disview.h" />
     <ClInclude Include="emu.h" />
     <ClInclude Include="files.h" />
     <ClInclude Include="ins.h" />

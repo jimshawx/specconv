@@ -724,7 +724,8 @@ void machine_page_rom()
 	curr_rom %= n_roms;
 	machine.membank[0] = &machine.rombanks[curr_rom];
 
-	disassemble_plain();
+	//todo: deal with banks and disassembly
+	//disassemble_plain();
 }
 
 //---------------------------------------------------------------------------------------
@@ -973,7 +974,7 @@ static void screen_update(void)
 	static unsigned char borders[SCREEN_HEIGHT];
 
 	static unsigned char last_flash=0xff;
-	//todo: sync with display somehow
+	//todo: sync flash with display somehow
 	unsigned char flash = (machine.cycle / (16 * machine.frame_length)) & 1;
 	if (flash != last_flash)
 	{

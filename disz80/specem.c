@@ -30,6 +30,7 @@
 #include "stats.h"
 #include "daos.h"
 #include "dbgmem.h"
+#include "disview.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -56,8 +57,6 @@ char specconv_class[] = "specconvCLASS";
 char emu_class[] = "specemuCLASS";
 char coverage_class[] = "speccovCLASS";
 
-//void disassemble(void);
-void disassemble_plain(void);
 void show_startup(void);
 void update_display(void);
 static void update_status_bar(void);
@@ -65,37 +64,12 @@ int toggle_breakpoint(unsigned short pc);
 void set_breakpoint(unsigned short pc);
 void set_temp_breakpoint(unsigned short pc);
 
-extern void paint_screen(HDC hdc,unsigned int first_line);
+extern void paint_screen(HDC hdc);
 
 static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar;
 static int auto_update = 0;
 
 int border = 20;
-
-typedef struct
-{
-//	int line_no;
-	unsigned short pc;
-} PC_ENTRY;
-
-static PC_ENTRY pc_entry[65536];
-static int pc_line_count;
-
-unsigned short find_next_pc(void)
-{
-	unsigned short curr_pc;
-	PC_ENTRY *pce = pc_entry;
-	int x;
-
-	curr_pc = get_regs()->pc;
-
-	for (x = 0; x < pc_line_count; x++, pce++)
-	{
-		if (pce->pc > curr_pc)
-			return pce->pc;
-	}
-return 0;
-}
 
 int emulating = 0;
 
@@ -368,7 +342,7 @@ LRESULT CALLBACK EmuWindowProc(
 			if (GetUpdateRect(hwnd, &paint.rcPaint,TRUE))
 			{
 				BeginPaint(hwnd, &paint);
-				paint_screen(paint.hdc, get_first_scanline());
+				paint_screen(paint.hdc);
 				EndPaint(hwnd, &paint);
 			}
 			}
@@ -598,10 +572,10 @@ LRESULT CALLBACK WindowProc(
 
 					//help menu
 					case ID_HELP_ABOUT:
-						MessageBox(NULL,	"Speccy Decompiler\n"
-											"(C) Copyright Jim Shaw 2002\n"
-											"All Rights Reserved.\n",
-											"About", MB_OK);
+						MessageBoxW(NULL,	L"Speccy Emulator and Decompiler.\n"
+											L"\xA9 Copyright James Shaw 2002.\n"
+											L"All Rights Reserved.\n",
+											L"About", MB_OK);
 						break;
 
 					//popup menu
@@ -612,12 +586,9 @@ LRESULT CALLBACK WindowProc(
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
-						assert(line >= 0 && line < 65536);
-						if (toggle_breakpoint(pc_entry[line].pc)==0)
-							set_breakpoint(pc_entry[line].pc);
-						//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETLINE, line, (LPARAM)text);
-						//sprintf(text, "%04X", pc_entry[line].pc);
-						//MessageBox(hwnd, text, "Hello", MB_OK);
+
+						if (toggle_breakpoint(get_pc_at_line(line))==0)
+							set_breakpoint(get_pc_at_line(line));
 						}
 						break;
 
@@ -628,14 +599,10 @@ LRESULT CALLBACK WindowProc(
 						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
-						assert(line >= 0 && line < 65536);
 						{
 						REG_PACK *regs = get_regs();
-						regs->pc = pc_entry[line].pc;
+						regs->pc = get_pc_at_line(line);
 						}
-						//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETLINE, line, (LPARAM)text);
-						//sprintf(text, "%04X", pc_entry[line].pc);
-						//MessageBox(hwnd, text, "Hello", MB_OK);
 						}
 						break;
 
@@ -1332,14 +1299,6 @@ return result;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-void get_name(void)
-{
-}
-
-void tag(int type)
-{
-	type;
-}
 
 LRESULT CALLBACK DialogProc(
   HWND hwndDlg,  // handle to dialog box
@@ -1616,9 +1575,7 @@ static CHARRANGE last_range;
 #pragma warning(disable: 4706)
 void update_display()
 {
-	int x;
 	int y;
-	int line;
 	REG_PACK *regs;
 	int charidx;
 	int charidx2;
@@ -1638,17 +1595,6 @@ void update_display()
 
 	regs = get_regs();
 
-//	line = pc_line_count-1;
-	assert(pc_line_count >= 0 && pc_line_count < 65536);
-	line = 0;
-	for (x = 0; x < pc_line_count; x++)
-	{
-		if (pc_entry[x].pc >= regs->pc)
-		{
-			line = x;
-			break;
-		}
-	}
 
 	//registers window
 	sprintf_s(regs_text, 1024,
@@ -1683,6 +1629,7 @@ void update_display()
 	SendDlgItemMessage(reg_dialog, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)regs_text);
 
 	//memory window
+	int x;
 	mem = 0;
 	out = mem_text;
 	for (y = 0; y < 512; y++)
@@ -1735,6 +1682,8 @@ void update_display()
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&last_range);
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
 
+	//scroll text
+	int line = get_pc_text_line();
 	charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
 	charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line+1, 0);
 	if (charidx >= 0)
@@ -2153,481 +2102,4 @@ void show_startup()
 	MessageBox(dis_window, regs, "Startup Registers", MB_OK);
 
 return;
-}
-
-static ASM_ENTRY entries[65536];
-
-static char *text=NULL;
-static unsigned int text_size = 1024000;
-static unsigned int text_pos = 0;
-
-void addline(char *line)
-{
-	unsigned int l = (unsigned int)strlen(line);
-
-	while (l + text_pos >= text_size)
-	{
-		text_size *= 2;
-		char *tmp = realloc(text, text_size);
-		assert(tmp);
-		text = tmp;
-	}
-	strcpy(text+text_pos, line);
-	text_pos += l;
-	text[text_pos]='\0';
-return;
-}
-
-static char line[65536*8];
-static int local = 0;
-void reset_locals()
-{
-	local = 0;
-}
-
-//void GetC(char *c, char *d)
-//{
-//	c;d;
-//}
-
-void newline(int offset, ASM_ENTRY *entry)
-{
-	char instr[256];
-	int dx, dy;
-	int x, y;
-//	unsigned char *sb;
-	unsigned short sb;
-	unsigned short *sw;
-	int code, loc;
-
-	switch (entry->type)
-	{
-		case TYP_DATAB:
-			sprintf_s(line, sizeof line, "%s\t%04X\tdb 0x%02X\n", entry->label, offset, peek_fast(entry->address));
-			break;
-		case TYP_DATAW:	
-			sprintf_s(line, sizeof line, "%s\t%04X\tdw 0x%04X\n", entry->label, offset, peek_fast(entry->address)+256*peek_fast(entry->address+1));
-			break;
-		case TYP_ARRAYW:
-			sprintf_s(line, sizeof line, "%s\t%04X\t", entry->label, offset);
-			dx = entry->dim_x;
-			dy = entry->dim_y;
-			sw = (unsigned short *)peeka_fast(entry->address);
-			for (y = 0; y < dy; y++)
-			{
-				if (y == 0)
-				{
-					strcat(line, "dw ");
-				}
-				else
-				{
-					sprintf_s(instr, sizeof instr, "\t%04X\tdw ", offset);
-					strcat(line, instr);
-				}
-				for (x = 0; x < dx; x++)
-				{
-					sprintf_s(instr, sizeof instr, "0x%04X,", *sw++);
-					strcat(line, instr);
-				}
-				strcat(line, "\n");
-				offset += dx*2;
-			}
-			break;
-		case TYP_ARRAYB:
-			sprintf_s(line, sizeof line, "%s\t%04X\t", entry->label, offset);
-			dx = entry->dim_x;
-			dy = entry->dim_y;
-			sb = entry->address;
-			for (y = 0; y < dy; y++)
-			{
-				if (y == 0)
-				{
-					strcat(line, "db ");
-				}
-				else
-				{
-					sprintf_s(instr, sizeof instr, "\t%04X\tdb ", offset);
-					strcat(line, instr);
-				}
-				for (x = 0; x < dx; x++)
-				{
-					sprintf_s(instr, sizeof instr, "0x%02X,", peek_fast(sb++)); 
-					strcat(line, instr);
-				}
-				strcat(line, "\n");
-				offset += dx;
-			}
-			break;
-		case TYP_CODE:
-			DAsm(instr, entry->address, &code, &loc,0);
-			GetC(instr, entry->C);
-			if (entry->flags & TF_SUB)
-			{
-				sprintf_s(line, sizeof line, "\n%s\t%s\t\t\t%s\n", entry->label, instr, entry->C);
-				local = 0;
-			}
-			else if (entry->flags & TF_LOCAL)
-				sprintf_s(line, sizeof line, "@@%d\t%04X\t%s\t\t\t%s\n", local++, offset, instr, entry->C);
-			else
-				sprintf_s(line, sizeof line, "%s\t%04X\t%s\t\t\t%s\n", entry->label, offset, instr, entry->C);
-			break;
-		case TYP_SCREEN:
-			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
-			break;
-		case TYP_SPRITE:
-			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
-			break;
-		case TYP_CHAR:
-			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
-			break;
-		case TYP_ASCIIZ:
-			sprintf_s(line, sizeof line, "%s\n", (char *)peeka_fast(entry->address));
-			break;
-		default:
-			assert(0);
-	}
-	addline(line);
-}
-
-void default_label(ASM_ENTRY *entry)
-{
-	int x;
-	for (x = 0; x < MAX_LABEL_LEN-1; x++)
-		entry->label[x] = ' ';
-	entry->label[MAX_LABEL_LEN-1]='\0';
-}
-
-int get_size(int start)
-{
-	int c = 0;
-	while (entries[start].type == TYP_NULL)
-	{
-		c++; start++;
-	}
-return c;
-}
-
-void set_array(int start, int w, int h, int type)
-{
-	int size;
-	int tsize;
-
-	size = get_size(start);
-
-	tsize = w*h;
-	if (type == TYP_ARRAYW)
-		tsize *= 2;
-	if (tsize <= size)
-	{
-		entries[start].type = type;
-		entries[start].dim_x = w;
-		entries[start].dim_y = h;
-	}
-return;
-}
-
-int dehex(char *h)
-{
-	int c=0;
-	int t;
-	int negit=0;
-
-	t = 0;
-
-	if (*h == '-')
-	{
-		negit = 1;
-		h++;
-	}
-	else if (*h == '+')
-	{
-		h++;
-	}
-
-	while (*h != 'h')
-	{
-		t <<= 4;
-		c = toupper((unsigned char)*h++);
-		if (c >= '0' && c <= '9')
-			c -= '0';
-		else if (c >= 'A' && c <= 'F')
-			c -= 'A'-10;
-		else
-			return 0x7fffffff;
-		t += c;
-	}
-	if (negit)
-		t = -t;
-return t;
-}
-
-//----------------------------------------------------------------------------------------------------------
-//
-//----------------------------------------------------------------------------------------------------------
-void examine_instr(char *unused, int offset, int type, int target)
-{
-	unused;
-
-	switch (type)
-	{
-		//code dest (absolute) jump (jp)
-		case M_CDST:
-			entries[target].flags |= TF_LOCAL;
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "sub_%04X", target);
-			entries[offset].target = target;
-			break;
-		//data src
-		case M_DSRCW:
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "word_%04X", target);
-			entries[target].type = TYP_DATAW;
-			break;
-		//data src
-		case M_DSRCB:
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "byte_%04X", target);
-			entries[target].type = TYP_DATAB;
-			break;
-		//data dest
-		case M_DDSTW:
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "word_%04X", target);
-			entries[target].type = TYP_DATAW;
-			break;
-		//data dest
-		case M_DDSTB:
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "byte_%04X", target);
-			entries[target].type = TYP_DATAB;
-			break;
-		//code dest relative
-		case M_CDSTR:
-			target += offset;
-			entries[target].flags |= TF_LOCAL;
-			entries[offset].target = target;
-			break;
-		//code dest (absolute) subroutine (call)
-		case M_CDSTS:
-			entries[target].flags |= TF_SUB;
-			sprintf_s(entries[target].label, MAX_LABEL_LEN, "sub_%04X", target);
-			entries[offset].target = target;
-			break;
-	}
-
-return;
-}
-
-//----------------------------------------------------------------------------------------------------------
-//
-//----------------------------------------------------------------------------------------------------------
-/*
-static const char *rom_names[4]=
-{
-	"roms\\48.rom",
-	"roms\\128.rom",
-	"roms\\plus2.rom",
-	"roms\\plus3.rom",
-};
-*/
-//----------------------------------------------------------------------------------------------------------
-//
-//----------------------------------------------------------------------------------------------------------
-/*
-void disassemble()
-{
-	unsigned char *cptr;
-	int size;
-	int x;
-	FILE *r;
-	int start;
-	int type, target;
-
-	//tag entire thing as unknown
-	for (x = 0; x < 65536; x++)
-	{
-		entries[x].address = x;//code+x;
-		entries[x].type = TYP_NULL;
-		entries[x].target = -1;
-	}
-
-	//fill in some pre-requisites
-	strcpy(entries[0].label, "romstart");
-	set_array(0, 32, 4*128, TYP_ARRAYB);
-
-	strcpy(entries[0x4000].label, "screen");
-	set_array(0x4000, 32, 192, TYP_ARRAYB);
-	strcpy(entries[0x4000+0x1800].label, "attributes");
-	set_array(0x5800, 32, 24, TYP_ARRAYB);
-
-	gfx_auto(0x4000, 256, 192, GFX_SCREEN|GFX_ATTR, "screen.bmp");
-	entries[0x4000].type = TYP_SCREEN;
-	strcpy(entries[0x4000].screen_data.fname, "screen.bmp");
-	entries[0x4000].screen_data.flags = GFX_SCREEN|GFX_ATTR;
-	entries[0x4000].screen_data.w = 256;
-	entries[0x4000].screen_data.h = 192;
-
-	strcpy(entries[0x4000+0x1B00].label, "printerbuffer");
-	set_array(0x5B00, 32, 4, TYP_ARRAYB);
-	strcpy(entries[0x4000+0x1C00].label, "sysvars");
-	strcpy(entries[0x4000+0x1DDF].label, "basicprogram");
-
-	//load the correct rom, and disassemble it
-	if (rom_no < 4)
-	{
-		r = fopen(rom_names[rom_no], "rb");
-		if (r)
-		{
-			fread(code, 0x4000, 1, r);
-			fclose(r);
-			x = 0;
-			cptr = code;
-			do
-			{
-				if (entries[x].type == TYP_NULL)
-				{
-					entries[x].type = TYP_CODE;
-					//size = DAsm(line, cptr, &type, &target);
-					size = DAsm(line, x, &type, &target);
-					examine_instr(line, x, type, target);
-					x += size;
-					cptr += size;
-				}
-				else
-				{
-					switch (entries[x].type)
-					{
-						case TYP_DATAB:
-							x+=1;
-							cptr+=1;
-							break;
-						case TYP_DATAW:
-							x+=2;
-							cptr+=2;
-							break;
-						case	TYP_ARRAYB:
-						case	TYP_ARRAYW:
-						case	TYP_SCREEN:
-						case	TYP_SPRITE:
-						case	TYP_CHAR:
-						case	TYP_ATTRIBUTES:
-						case	TYP_ASCIIZ:
-							x+=1;
-							cptr+=1;
-							break;
-						default:
-							assert(0);
-					}
-				}
-			} while (cptr < code+0x4000);
-		}
-	}
-
-	//here, or here abouts, the code starts
-	cptr = code+0x04000+0x1ddf;
-	x = 0x4000+0x1ddf;
-	do
-	{
-		if (entries[x].type == TYP_NULL)
-		{
-			entries[x].type = TYP_CODE;
-			//size = DAsm(line, cptr, &type, &target);
-			size = DAsm(line, x, &type, &target);
-			examine_instr(line, x, type, target);
-			x += size;
-			cptr += size;
-		}
-		else
-		{
-			switch (entries[x].type)
-			{
-				case TYP_DATAB:
-					x+=1;
-					cptr+=1;
-					break;
-				case TYP_DATAW:
-					x+=2;
-					cptr+=2;
-					break;
-				case	TYP_ARRAYB:
-				case	TYP_ARRAYW:
-				case	TYP_SCREEN:
-				case	TYP_SPRITE:
-				case	TYP_CHAR:
-				case	TYP_ATTRIBUTES:
-				case	TYP_ASCIIZ:
-					x+=1;
-					cptr+=1;
-					break;
-				default:
-					assert(0);
-			}
-		}
-	} while (cptr < code+65536);
-
-	//generate the text
-	text = malloc(text_size);
-	assert(text);
-	text_pos = 0;
-
-	reset_locals();
-	if (rom_no == 4)
-		start = 0x4000;
-	else
-		start = 0;
-	for (x = start; x < 65536; x++)
-	{
-		if (entries[x].type != TYP_NULL)
-			newline(x, entries+x);
-	}
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)text);
-
-	free(text);
-return;
-}
-*/
-//----------------------------------------------------------------------------------------------------------
-//
-//----------------------------------------------------------------------------------------------------------
-void disassemble_plain(void)
-{
-	int type;
-	int target;
-	char line3[256];
-	char line2[256];
-	int size;
-	int z;
-	int line_no=0;
-	unsigned short cptr_no;
-	unsigned int cptr_large_no;
-
-	text = malloc(text_size);
-	assert(text);
-	text_pos = 0;
-
-	cptr_no = 0;
-	cptr_large_no = 0;
-	do
-	{
-		assert(line_no >= 0 && line_no < 65536);
-		pc_entry[line_no++].pc = cptr_no;
-		size = DAsm(line3, cptr_no, &type, &target, cptr_no);
-		line3[0]='\0';
-		sprintf_s(line2, sizeof line2, "%04X ", cptr_no);
-		strcat(line3, line2);
-		for (z = 0; z < size; z++)
-		{
-			sprintf_s(line2, sizeof line2, "%02X ", peek_fast((unsigned short)z+cptr_no));
-			strcat(line3, line2);
-		}
-		for (;z < 4; z++)
-		{
-			strcat(line3, "   ");
-		}
-		size = DAsm(line2, cptr_no, &type, &target, cptr_no);
-		strcat(line3, line2);
-		strcat(line3, "\n");
-		addline(line3);
-		cptr_no += (unsigned short)size;
-		cptr_large_no += (unsigned int)size;
-	} while (cptr_large_no < 65536);
-	pc_line_count = line_no;
-
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)text);
-	free(text);
 }
