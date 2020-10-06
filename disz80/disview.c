@@ -28,6 +28,8 @@ typedef struct
 	unsigned short pc;
 } PC_ENTRY;
 
+//pc_entry contains the address of the start of each instruction
+//which is equivalent to which line number it is.
 static PC_ENTRY pc_entry[65536];
 static int pc_line_count;
 
@@ -75,41 +77,55 @@ static char *text = NULL;
 static unsigned int text_size = 1024000;
 static unsigned int text_pos = 0;
 
+void allocbuffer(void)
+{
+	text_pos = 0;
+	text_size = 1024000;
+	text = malloc(text_size);
+	assert(text);
+}
+
+void freebuffer(void)
+{
+	free(text);
+	text = NULL;
+	text_pos = 0;
+}
+
 void addline(char *line)
 {
-	unsigned int l = (unsigned int)strlen(line);
+	unsigned int len = (unsigned int)strlen(line);
 
-	while (l + text_pos >= text_size)
+	while (text_pos + len >= text_size)
 	{
 		text_size *= 2;
 		char *tmp = realloc(text, text_size);
 		assert(tmp);
+		if (!tmp);
 		text = tmp;
 	}
-	strcpy(text + text_pos, line);
-	text_pos += l;
-	text[text_pos] = '\0';
+
+	strcpy_s(text + text_pos, text_size+1, line);
+	text_pos += len;
+
 	return;
 }
 
-static char line[65536 * 8];
+//static char line[65536 * 8];
 static int local = 0;
 void reset_locals()
 {
 	local = 0;
 }
 
-//void GetC(char *c, char *d)
-//{
-//	c;d;
-//}
 
 void newline(int offset, ASM_ENTRY *entry)
 {
+	static char line[65536 * 8];//why so big?
 	char instr[256];
 	int dx, dy;
 	int x, y;
-//	unsigned char *sb;
+
 	unsigned short sb;
 	unsigned short *sw;
 	int code, loc;
@@ -330,19 +346,18 @@ void examine_instr(char *unused, int offset, int type, int target)
 //----------------------------------------------------------------------------------------------------------
 //
 //----------------------------------------------------------------------------------------------------------
-/*
+
 static const char *rom_names[4]=
 {
-	"roms\\48.rom",
-	"roms\\128.rom",
-	"roms\\plus2.rom",
-	"roms\\plus3.rom",
+	"..\\resources\\roms\\48.rom",
+	"..\\resources\\roms\\128.rom",
+	"..\\resources\\roms\\plus2.rom",
+	"..\\resources\\roms\\plus3.rom",
 };
-*/
+
 //----------------------------------------------------------------------------------------------------------
-//
+// try to do as much automatic code analysis as possible
 //----------------------------------------------------------------------------------------------------------
-/*
 void disassemble()
 {
 	unsigned char *cptr;
@@ -351,37 +366,43 @@ void disassemble()
 	FILE *r;
 	int start;
 	int type, target;
+	char line[256];
 
 	//tag entire thing as unknown
 	for (x = 0; x < 65536; x++)
 	{
-		entries[x].address = x;//code+x;
+		entries[x].address = (unsigned short)x;
 		entries[x].type = TYP_NULL;
 		entries[x].target = -1;
 	}
 
 	//fill in some pre-requisites
-	strcpy(entries[0].label, "romstart");
+	strcpy(entries[0].label, "start");
 	set_array(0, 32, 4*128, TYP_ARRAYB);
 
 	strcpy(entries[0x4000].label, "screen");
 	set_array(0x4000, 32, 192, TYP_ARRAYB);
+
 	strcpy(entries[0x4000+0x1800].label, "attributes");
 	set_array(0x5800, 32, 24, TYP_ARRAYB);
 
-	gfx_auto(0x4000, 256, 192, GFX_SCREEN|GFX_ATTR, "screen.bmp");
-	entries[0x4000].type = TYP_SCREEN;
-	strcpy(entries[0x4000].screen_data.fname, "screen.bmp");
-	entries[0x4000].screen_data.flags = GFX_SCREEN|GFX_ATTR;
-	entries[0x4000].screen_data.w = 256;
-	entries[0x4000].screen_data.h = 192;
+	//gfx_auto(0x4000, 256, 192, GFX_SCREEN|GFX_ATTR, "screen.bmp");
+	//entries[0x4000].type = TYP_SCREEN;
+	//strcpy(entries[0x4000].screen_data.fname, "screen.bmp");
+	//entries[0x4000].screen_data.flags = GFX_SCREEN|GFX_ATTR;
+	//entries[0x4000].screen_data.w = 256;
+	//entries[0x4000].screen_data.h = 192;
 
 	strcpy(entries[0x4000+0x1B00].label, "printerbuffer");
 	set_array(0x5B00, 32, 4, TYP_ARRAYB);
 	strcpy(entries[0x4000+0x1C00].label, "sysvars");
 	strcpy(entries[0x4000+0x1DDF].label, "basicprogram");
 
+	unsigned char *code = malloc(65536);
+	assert(code != NULL);
+
 	//load the correct rom, and disassemble it
+	int rom_no = 0;
 	if (rom_no < 4)
 	{
 		r = fopen(rom_names[rom_no], "rb");
@@ -397,7 +418,7 @@ void disassemble()
 				{
 					entries[x].type = TYP_CODE;
 					//size = DAsm(line, cptr, &type, &target);
-					size = DAsm(line, x, &type, &target);
+					size = DAsm(line, (unsigned short)x, &type, &target, (unsigned short)x);
 					examine_instr(line, x, type, target);
 					x += size;
 					cptr += size;
@@ -441,7 +462,7 @@ void disassemble()
 		{
 			entries[x].type = TYP_CODE;
 			//size = DAsm(line, cptr, &type, &target);
-			size = DAsm(line, x, &type, &target);
+			size = DAsm(line, (unsigned short)x, &type, &target, (unsigned short)x);
 			examine_instr(line, x, type, target);
 			x += size;
 			cptr += size;
@@ -475,9 +496,7 @@ void disassemble()
 	} while (cptr < code+65536);
 
 	//generate the text
-	text = malloc(text_size);
-	assert(text);
-	text_pos = 0;
+	allocbuffer();
 
 	reset_locals();
 	if (rom_no == 4)
@@ -491,60 +510,65 @@ void disassemble()
 	}
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)text);
 
-	free(text);
+	freebuffer();
+
+	free(code);
+
 return;
 }
-*/
+
 //----------------------------------------------------------------------------------------------------------
 //
 //----------------------------------------------------------------------------------------------------------
 void disassemble_plain(void)
 {
-	int type;
-	int target;
-	char line3[256];
-	char line2[256];
+	char line[256];
 	int size;
 	int z;
+
 	int line_no = 0;
-	unsigned short cptr_no;
-	unsigned int cptr_large_no;
+	unsigned int pc;
 
-	text = malloc(text_size);
-	assert(text);
-	text_pos = 0;
+	allocbuffer();
 
-	cptr_no = 0;
-	cptr_large_no = 0;
+	pc = 0;
 	do
 	{
+		//log the start of the instruction
 		assert(line_no >= 0 && line_no < 65536);
-		pc_entry[line_no++].pc = cptr_no;
-		size = DAsm(line3, cptr_no, &type, &target, cptr_no);
-		line3[0] = '\0';
-		sprintf_s(line2, sizeof line2, "%04X ", cptr_no);
-		strcat(line3, line2);
+		pc_entry[line_no++].pc = (unsigned short)pc;
+
+		//get the number of bytes in the instruction, and the disassembly
+		char disasm[256];
+		int type;//extended code
+		int target;//target of jump/call
+		size = DAsm(disasm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+		
+		char *t = line;
+		//the address of the instruction
+		t += sprintf_s(t, line-t+256, "%04X ", pc);
+
+		//the hex bytes of the instruction, with padding if < 4
 		for (z = 0; z < size; z++)
-		{
-			sprintf_s(line2, sizeof line2, "%02X ", peek_fast((unsigned short)z + cptr_no));
-			strcat(line3, line2);
-		}
+			t += sprintf_s(t, line-t+256, "%02X ", peek_fast((unsigned short)(pc+z)));
 		for (; z < 4; z++)
-		{
-			strcat(line3, "   ");
-		}
-		size = DAsm(line2, cptr_no, &type, &target, cptr_no);
-		strcat(line3, line2);
-		strcat(line3, "\n");
-		addline(line3);
-		cptr_no += (unsigned short)size;
-		cptr_large_no += (unsigned int)size;
-	} while (cptr_large_no < 65536);
+			t += sprintf_s(t, line - t + 256, "   ");
+
+		//finally, the disassembled instruction
+		t += sprintf_s(t, line - t + 256, "%s\n", disasm);
+
+		//add the line to the text block
+		addline(line);
+
+		pc += size;
+
+	} while (pc < 65536);
+
 	pc_line_count = line_no;
 
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)text);
 	
-	free(text);
+	freebuffer();
 }
 
 void get_name(void)
