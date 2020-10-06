@@ -29,11 +29,13 @@ typedef struct
 	unsigned char port;
 
 	unsigned char border_colour;
-	unsigned char flash;
+	unsigned char flashmask;
 
 	unsigned char *screen_src;
 	unsigned char *attr_src;
 	unsigned int *screen_dst;
+
+	unsigned int frame_count;
 } ULA_STATE;
 
 static ULA_STATE ula = { 0 };
@@ -125,7 +127,7 @@ void dirty_screen(unsigned short address, unsigned char value)
 	if (peek_fast(address) != value)
 	{
 		unsigned int first_line = ula.first_scanline;
-		unsigned char flash = (ula.flash >> 4) << 7;
+		unsigned char flash = ula.flashmask;
 
 		address -= 16384;
 
@@ -258,7 +260,7 @@ void convert_scanline(unsigned int line, unsigned char border)
 	
 	unsigned int first_line = ula.first_scanline;
 	unsigned char *screen = peeka_fast(16384);
-	unsigned char flash = (ula.flash >> 4) <<7;
+	unsigned char flash = ula.flashmask;
 
 	if (clean[line])
 	{
@@ -395,6 +397,9 @@ void ula_init(int Xnum_scanlines, int Xfirst_scanline, int Xscanline_cycle_count
 	ula.screen_src = peeka_fast(16384);
 	ula.attr_src = peeka_fast(22528);
 
+	ula.frame_count = 0;
+	ula.flashmask = 0;
+
 	ula_reset_tick();
 }
 
@@ -471,8 +476,7 @@ static void ula_draw()
 		unsigned int ink = zx_colours[(attr & 7) + bright];
 		unsigned int paper = zx_colours[((attr >> 3) & 7) + bright];
 
-		unsigned char flash = (ula.flash >> 4) << 7;
-		if (flash & attr)
+		if (ula.flashmask & attr)
 		{
 			unsigned int t;
 			t = ink;
@@ -495,7 +499,7 @@ static void ula_draw()
 		mask >>= 1;
 		*ula.screen_dst++ = (bits & mask) ? ink : paper;
 #else
-		attr &= ((ula.flash >> 4) << 7)|0x7f;
+		attr &= ula.flash|0x7f;
 		int screen_offset = scanline_to_ZX[src_pixel_y] + (src_pixel_x >> 3);
 		int pair = 3-((cycle - ula.narrow_border_time) & 3);
 		unsigned char bits = (ula.screen_src[screen_offset] >> (2*pair))&3;
@@ -517,7 +521,13 @@ void ula_tick(int tick, int drawing)
 		if (ula.cycle >= ula.frame_cycle_count)
 		{
 			ula_reset_tick();
-			ula.flash++;
+			ula.frame_count++;
+
+			char old_flash = ula.flashmask;
+			ula.flashmask = (ula.frame_count << 3) & 0x80;
+		
+			if (ula.flashmask != old_flash)
+				dirty_whole_screen();
 
 			HDC hdc = GetDC(emu_window);
 			repaint_screen();

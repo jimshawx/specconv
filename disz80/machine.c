@@ -972,15 +972,6 @@ static void screen_update(void)
 		return;
 
 	static unsigned char borders[SCREEN_HEIGHT];
-
-	static unsigned char last_flash=0xff;
-	//todo: sync flash with display somehow
-	unsigned char flash = (machine.cycle / (16 * machine.frame_length)) & 1;
-	if (flash != last_flash)
-	{
-		dirty_whole_screen();
-		last_flash = flash;
-	}
 	
 	machine.frame_cycle %= machine.frame_length;
 
