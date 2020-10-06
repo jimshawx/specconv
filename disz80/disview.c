@@ -105,7 +105,7 @@ void addline(char *line)
 		text = tmp;
 	}
 
-	strcpy_s(text + text_pos, text_size+1, line);
+	strcpy_s(text + text_pos, len+1, line);
 	text_pos += len;
 
 	return;
