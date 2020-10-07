@@ -28,7 +28,7 @@
 #include "ay8912.h"
 #include "basic.h"
 #include "stats.h"
-#include "daos.h"
+#include "database.h"
 #include "dbgmem.h"
 #include "disview.h"
 #include "logger.h"

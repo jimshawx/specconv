@@ -10,7 +10,7 @@
 
 #include "sqlite/sqlite3.h"
 
-#include "daos.h"
+#include "database.h"
 #include "logger.h"
 
 static int init_and_upgrade_schema(sqlite3 *db);
