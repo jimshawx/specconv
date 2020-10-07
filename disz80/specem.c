@@ -494,6 +494,17 @@ LRESULT CALLBACK DatabaseDialogProc(
 			//button message
 			switch (LOWORD(wParam))
 			{
+				case IDC_DBLIST:
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						char dbname[1024];
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
+						SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
+						open_db(dbname);
+						EndDialog(hwndDlg, 0);
+					}
+					break;
+
 				case IDC_OPENDB:
 				{
 					char dbname[1024];
@@ -510,6 +521,24 @@ LRESULT CALLBACK DatabaseDialogProc(
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 					merge_db(dbname);
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+				case IDC_DELETEDB:
+				{
+					char dbname[1024];
+					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
+					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
+					int err = MessageBox(dis_dialog, "The operation cannot be undone. All data will be lost. Please confirm.", "Confirm Database Removal", MB_OKCANCEL | MB_ICONEXCLAMATION);
+					if (err == IDOK)
+					{
+						err = delete_db(dbname);
+						if (err == 0)
+							MessageBox(dis_dialog, "The database was deleted successfully.", "Success", MB_OK | MB_ICONINFORMATION);
+						else
+							MessageBox(dis_dialog, "There was an error removing the database.", "Failure", MB_OK | MB_ICONERROR);
+					}
 					EndDialog(hwndDlg, 0);
 					return 1;
 				}

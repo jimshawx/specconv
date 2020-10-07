@@ -56,6 +56,7 @@ void free_result(DB_RES *res);
 int open_db(char *name);
 void merge_db(char *name);
 int create_db(char *name);
+int delete_db(char *name);
 void close_db(void);
 void export_db(void);
 void import_db(void);

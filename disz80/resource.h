@@ -6,6 +6,8 @@
 
 #define IDC_MERGEDB                     3
 #define IDC_OPENDB                      4
+
+#define IDC_DELETEDB                    6
 #define IDI_ZXICON                      7
 #define IDR_MENU1                       101
 #define IDD_DISDIALOG                   102

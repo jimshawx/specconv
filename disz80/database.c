@@ -95,6 +95,13 @@ static int exec(sqlite3 *db, char *sql)
 	return sqlite3_exec(db, sql, NULL, NULL, NULL);
 }
 
+static int execstatement(sqlite3_stmt *res)
+{
+	int err = sqlite3_step(res);
+	sqlite3_finalize(res);
+	return (err == SQLITE_ROW || err == SQLITE_DONE) ? 0 : -1;
+}
+
 static int immediate(sqlite3 *db, const char *const sql)
 {
 	int err;
@@ -284,6 +291,40 @@ DB_RES *get_ZXDB_id_by_dbid(sqlite3 *db, int dbid)
 	SEARCH_EXECUTE(DB_map_in);
 }
 
+int delete_ZXDB(sqlite3 *db, int dbid)
+{
+	sqlite3_stmt *stmt;
+
+	begin(db);
+
+	sqlite3_prepare_v2(db, "delete from zxlabel where dbid = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	if (execstatement(stmt) == -1)
+	{
+		rollback(db);
+		return -1;
+	}
+	sqlite3_prepare_v2(db, "delete from zxtype where dbid = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	if (execstatement(stmt) == -1)
+	{
+		rollback(db);
+		return -1;
+	}
+
+	sqlite3_prepare_v2(db, "delete from zxdb where id = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	if (execstatement(stmt) == -1)
+	{
+		rollback(db);
+		return -1;
+	}
+
+	commit(db);
+
+	return 0;
+}
+
 //---------------------------------------------------------------------------------------
 
 const char LABEL_create[] = "create table zxlabel (id integer primary key autoincrement, time real not null, address integer not null, name text not null, dbid integer not null, foreign key (dbid) references zxdb(id));";
@@ -422,8 +463,8 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 						"create index zxlabel_time on zxlabel (time asc);"\
 						"create index zxtype_id on zxtype (id); "\
 						"create index zxtype_dbid on zxtype (dbid);"\
-						"create index zxtype_time on zxtype (time asc);"
-	}
+						"create index zxtype_time on zxtype (time asc);"},
+	{ 2,"db name unique", "create unique index zxdb_name_unique on zxdb (name);" },
 };
 
 //---------------------------------------------------------------------------------------

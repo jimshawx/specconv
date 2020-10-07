@@ -60,6 +60,14 @@ int create_db(char *name)
 	return -1;
 }
 
+int delete_db(char *name)
+{
+	int deletedbid = get_ZXDB_id_by_name(database, name);
+	if (deletedbid == -1)
+		return -1;
+	return delete_ZXDB(database, deletedbid);
+}
+
 void merge_db(char *name)
 {
 	int mergedbid = get_ZXDB_id_by_name(database, name);
