@@ -28,7 +28,7 @@
 #include "ay8912.h"
 #include "basic.h"
 #include "stats.h"
-#include "database.h"
+#include "daos.h"
 #include "dbgmem.h"
 #include "disview.h"
 #include "logger.h"
@@ -324,6 +324,21 @@ void process_kbd_message(unsigned int vkey, int keydown)
 return;
 }
 
+void set_emu_size_scale(HWND hwnd, int i)
+{
+	PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * i) | (((PRETTY_BORDER_WIDTH * 2 + 192) * i) << 16));
+
+	MENUITEMINFO mii = { 0 };
+	mii.cbSize = sizeof mii;
+	mii.fMask = MIIM_STATE;
+	int items[] = { ID_DISPLAY_X1 , ID_DISPLAY_X2 , ID_DISPLAY_X3 , ID_DISPLAY_X4 };
+	for (int j = 0; j < 4; j++)
+	{
+		mii.fState = (j == (i-1)) ? MFS_CHECKED : MFS_UNCHECKED;
+		SetMenuItemInfo(main_menu, items[j], FALSE, &mii);
+	}
+}
+
 LRESULT CALLBACK EmuWindowProc(
   HWND hwnd,      // handle to window
   UINT uMsg,      // message identifier
@@ -351,13 +366,13 @@ LRESULT CALLBACK EmuWindowProc(
 
 		case WM_KEYDOWN:
 			if ((wParam & 0xff) == VK_F1)
-				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH *2 + 256) * 1) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 1) << 16));
+				set_emu_size_scale(hwnd, 1);
 			if ((wParam & 0xff) == VK_F2)
-				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 2) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 2) << 16));
+				set_emu_size_scale(hwnd, 2);
 			if ((wParam & 0xff) == VK_F3)
-				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 3) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 3) << 16));
+				set_emu_size_scale(hwnd, 3);
 			if ((wParam & 0xff) == VK_F4)
-				PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * 4) | (((PRETTY_BORDER_WIDTH * 2 + 192) * 4) << 16));
+				set_emu_size_scale(hwnd, 4);
 
 			if ((wParam & 0xff) == VK_F7)
 				setr(0xb8);
@@ -449,6 +464,120 @@ LRESULT CALLBACK CoverageWindowProc(
 return 0;
 }
 
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK DatabaseDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_RESETCONTENT, 0, 0);
+
+			DB_RES *dbs = search_databases();
+			ZX_DB *db = (ZX_DB *)dbs->rows;
+			for (int i = 0; i < dbs->count; i++, db++)
+				SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_ADDSTRING, 0, (LPARAM)db->name);
+			free_result(dbs);
+		}
+		return 0;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_OPENDB:
+				{
+					char dbname[1024];
+					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
+					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
+					open_db(dbname);
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+				case IDC_MERGEDB:
+				{
+					char dbname[1024];
+					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
+					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
+					merge_db(dbname);
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+				case IDC_CANCELDB:
+				{
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+			}
+			break;
+
+		case WM_CLOSE:
+			EndDialog(hwndDlg, 0);
+			return 0;
+	}
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK DatabaseCreateDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+		}
+		return 0;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_CREATEDB:
+				{
+					char dbname[1024];
+					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, 1024, (LPARAM)dbname);
+					create_db(dbname);
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+
+				case IDC_CANCELCREATEDB:
+				{
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+			}
+			break;
+
+		case WM_CLOSE:
+			EndDialog(hwndDlg, 0);
+			return 0;
+	}
+	return 0;
+}
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -577,6 +706,37 @@ LRESULT CALLBACK WindowProc(
 											L"\xA9 Copyright James Shaw 2002.\n"
 											L"All Rights Reserved.\n",
 											L"About", MB_OK);
+						break;
+
+					//database menu
+					case ID_DATABASE_OPEN:
+						DialogBox(dis_instance, (LPCTSTR)IDD_DATABASE, hwnd, (DLGPROC)DatabaseDialogProc);
+						break;
+					case ID_DATABASE_CLOSE:
+						close_db();
+						break;
+					case ID_DATABASE_NEW:
+						DialogBox(dis_instance, (LPCTSTR)IDD_DATABASE_CREATE, hwnd, (DLGPROC)DatabaseCreateDialogProc);
+						break;
+					case ID_DATABASE_EXPORTASJSON:
+						export_db();
+						break;
+					case ID_DATABASE_IMPORTASJSON:
+						import_db();
+						break;
+
+					//display menu
+					case ID_DISPLAY_X1:
+						set_emu_size_scale(emu_window, 1);
+						break;
+					case ID_DISPLAY_X2:
+						set_emu_size_scale(emu_window, 2);
+						break;
+					case ID_DISPLAY_X3:
+						set_emu_size_scale(emu_window, 3);
+						break;
+					case ID_DISPLAY_X4:
+						set_emu_size_scale(emu_window, 4);
 						break;
 
 					//popup menu
@@ -1079,6 +1239,7 @@ LRESULT CALLBACK SYSVARDialogProc(
 	}
 	return 0;
 }
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -1953,6 +2114,8 @@ int WINAPI WinMain(
 	ShowWindow(mem_dialog, SW_SHOWNORMAL);
 	ShowWindow(pctrace_dialog, SW_SHOWNORMAL);
 
+	set_emu_size_scale(emu_window, 2);
+
 	GetWindowRect(dis_window, &rect);
 	SetWindowPos(mem_dialog, NULL, rect.right, rect.top, 0,0, SWP_NOSIZE);
 	GetWindowRect(mem_dialog, &rect2);
@@ -1979,7 +2142,7 @@ int WINAPI WinMain(
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
 
-	db_init();
+	daos_init();
 	emulate_init();
 	init_sound();
 	AY_init();
@@ -2039,7 +2202,7 @@ int WINAPI WinMain(
 	kill_sound();
 	free_tape();
 	kill_machine();
-	db_shutdown();
+	daos_shutdown();
 
 	DeleteObject(background);
 	timeEndPeriod(1);

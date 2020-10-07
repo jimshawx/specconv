@@ -31,13 +31,13 @@ static unsigned char *click_buffer = clicks;
 static signed short clicks2[BUFFER_SIZE*2];
 static signed short *click_buffer2 = clicks2;
 
-void x_OnVoiceProcessingPassStart(IXAudio2VoiceCallback *pVoiceCallback, UINT32 BytesRequired) { pVoiceCallback; BytesRequired; /*OutputDebugString("OnVoiceProcessingPassStart\n");*/ }
-void x_OnVoiceProcessingPassEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; /*OutputDebugString("OnVoiceProcessingPassEnd\n");*/ }
-void x_OnStreamEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; OutputDebugString("OnStreamEnd\n"); }
-void x_OnBufferStart(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferStart\n");*/ }
-void x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferEnd\n");*/ }
-void x_OnLoopEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; OutputDebugString("OnLoopEnd\n"); }
-void x_OnVoiceError(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext, HRESULT Error) { pVoiceCallback; pBufferContext; Error; OutputDebugString("OnVoiceError\n"); }
+void __stdcall x_OnVoiceProcessingPassStart(IXAudio2VoiceCallback *pVoiceCallback, UINT32 BytesRequired) { pVoiceCallback; BytesRequired; /*OutputDebugString("OnVoiceProcessingPassStart\n");*/ }
+void __stdcall x_OnVoiceProcessingPassEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; /*OutputDebugString("OnVoiceProcessingPassEnd\n");*/ }
+void __stdcall x_OnStreamEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; OutputDebugString("OnStreamEnd\n"); }
+void __stdcall x_OnBufferStart(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferStart\n");*/ }
+void __stdcall x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferEnd\n");*/ }
+void __stdcall x_OnLoopEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; OutputDebugString("OnLoopEnd\n"); }
+void __stdcall x_OnVoiceError(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext, HRESULT Error) { pVoiceCallback; pBufferContext; Error; OutputDebugString("OnVoiceError\n"); }
 
 static IXAudio2VoiceCallbackVtbl vtbl =
 {

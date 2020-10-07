@@ -97,7 +97,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
       <Profile>true</Profile>
@@ -129,7 +129,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>sqlite/sqlite3_x64.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
       <Profile>false</Profile>
@@ -170,7 +170,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <SubSystem>Windows</SubSystem>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
@@ -214,7 +214,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>sqlite/sqlite3_x64.lib;winmm.lib;ws2_32.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;ws2_32.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <SubSystem>Windows</SubSystem>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
@@ -226,6 +226,7 @@
   <ItemGroup>
     <ClCompile Include="ay8912.c" />
     <ClCompile Include="basic.c" />
+    <ClCompile Include="daos.c" />
     <ClCompile Include="database.c" />
     <ClCompile Include="dasm.c" />
     <ClCompile Include="disview.c" />
@@ -243,6 +244,7 @@
   <ItemGroup>
     <ClInclude Include="ay8912.h" />
     <ClInclude Include="basic.h" />
+    <ClInclude Include="daos.h" />
     <ClInclude Include="database.h" />
     <ClInclude Include="dasm.h" />
     <ClInclude Include="dbgmem.h" />

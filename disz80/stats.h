@@ -2,6 +2,9 @@
 // (C) Copyright James Shaw 2004. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
+#ifndef __STATS_H__
+#define __STATS_H__
+
 typedef enum
 {
 	MK_UNKN = 0,
@@ -9,6 +12,8 @@ typedef enum
 	MK_DATA_RD = 2,
 	MK_DATA_WR = 4,
 } MK_TYPE;
+
+#endif
 
 //---------------------------------------------------------------------------------------
 //

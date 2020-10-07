@@ -2,6 +2,28 @@
 // (C) Copyright James Shaw 2020. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
-int db_init(void);
+sqlite3 *db_init(void);
 void db_shutdown(void);
 char *local_time(double julianday);
+
+void db_free(DB_RES *res);
+
+//---------------------------------------------------------------------------------------
+
+DB_RES *search_ZXDB(sqlite3 *db);
+int get_ZXDB_id_by_name(sqlite3 *db, char *name);
+DB_RES *get_ZXDB_id_by_dbid(sqlite3 *db, int dbid);
+int save_ZXDB(sqlite3 *db, ZX_DB *zx);
+
+//---------------------------------------------------------------------------------------
+
+DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name);
+DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid);
+void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count);
+int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
+
+//---------------------------------------------------------------------------------------
+
+DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid);
+void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count);
+int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);

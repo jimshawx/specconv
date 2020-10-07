@@ -4,6 +4,8 @@
 //
 #define WS_EX_COMPOSITED 0x02000000L
 
+#define IDC_MERGEDB                     3
+#define IDC_OPENDB                      4
 #define IDI_ZXICON                      7
 #define IDR_MENU1                       101
 #define IDD_DISDIALOG                   102
@@ -19,6 +21,9 @@
 #define IDD_PCTRACE                     114
 #define IDD_BASIC                       116
 #define IDD_SYSVARS                     126
+#define IDD_DATABASE                    128
+#define IDD_CREATEDABASE                130
+#define IDD_DATABASE_CREATE             130
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -90,6 +95,12 @@
 #define IDC_RUN_BASIC                   1069
 #define IDC_BASIC_ERR                   1070
 #define IDC_BASIC_ERROR                 1070
+#define IDC_CANCELDB                    1071
+#define IDC_LIST1                       1072
+#define IDC_DBLIST                      1072
+#define IDC_CANCELCREATEDB              1073
+#define IDC_CREATEDB                    1074
+#define IDC_DATABASENAME                1075
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -107,15 +118,25 @@
 #define ID_OPTIONS_16K                  40016
 #define ID_OPTIONS_PLUS2A               40017
 #define ID_VIEW_TAPEINFO                40018
+#define ID_DATABASE_OPEN                40019
+#define ID_DATABASE_CLOSE               40020
+#define ID_DATABASE_NEW                 40021
+#define ID_DATABASE_EXPORTASJSON        40022
+#define ID_DATABASE_IMPORTASJSON        40023
+#define ID_DISPLAY_X1                   40024
+#define ID_DISPLAY_X2                   40025
+#define ID_DISPLAY_X4                   40026
+#define ID_DISPLAY_X8                   40027
+#define ID_DISPLAY_X3                   40028
 #define IDC_PICCY                       -1
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        128
-#define _APS_NEXT_COMMAND_VALUE         40019
-#define _APS_NEXT_CONTROL_VALUE         1071
+#define _APS_NEXT_RESOURCE_VALUE        132
+#define _APS_NEXT_COMMAND_VALUE         40029
+#define _APS_NEXT_CONTROL_VALUE         1076
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

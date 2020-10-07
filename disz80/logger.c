@@ -29,3 +29,8 @@ void eloglevel(LOG_LEVEL level, const char *fmt, ...)
 	else if (level == LOG_ERROR) OutputDebugString("*** ERROR! *** ");
 	OutputDebugString(tmp);
 }
+
+void elograw(const char *txt)
+{
+	OutputDebugString(txt);
+}

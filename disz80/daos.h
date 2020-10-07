@@ -1,0 +1,62 @@
+//---------------------------------------------------------------------------------------
+// (C) Copyright James Shaw 2020. All Rights Reserved.
+//---------------------------------------------------------------------------------------
+#include <stdlib.h>
+
+#include "stats.h"
+
+typedef double ZXTIME;
+
+typedef struct
+{
+	int id;
+	ZXTIME time;
+	char *name;
+} ZX_DB;
+
+typedef struct
+{
+	void *rows;
+	int count;
+
+	int n_strings;
+	char **strings;
+	size_t rowsize;
+
+} DB_RES;
+
+typedef struct
+{
+	int id;
+	ZXTIME time;
+	unsigned short address;
+	char *name;
+	int dbid;
+} ZX_LABEL;
+
+typedef struct
+{
+	int id;
+	ZXTIME time;
+	MK_TYPE type;
+	unsigned short address;
+	unsigned short size;
+	int dbid;
+} ZX_TYPE;
+
+
+void daos_init(void);
+void daos_shutdown(void);
+
+DB_RES *search_databases(void);
+DB_RES *search_labels(void);
+DB_RES *search_types(void);
+void free_result(DB_RES *res);
+
+int open_db(char *name);
+void merge_db(char *name);
+int create_db(char *name);
+void close_db(void);
+void export_db(void);
+void import_db(void);
+
