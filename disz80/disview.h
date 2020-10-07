@@ -77,3 +77,4 @@ typedef struct
 	char *const label;
 } ROM_LABEL;
 
+void disview_database_changed(void);

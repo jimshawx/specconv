@@ -58,6 +58,6 @@ void merge_db(char *name);
 int create_db(char *name);
 int delete_db(char *name);
 void close_db(void);
-void export_db(void);
-void import_db(void);
+int export_db(char *filename);
+int import_db(char *filename);
 

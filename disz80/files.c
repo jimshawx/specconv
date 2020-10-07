@@ -2067,3 +2067,85 @@ static void dmp(int elapsed)
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pulse_count %d\n", tape.pulse_count);
 	OutputDebugString(tmp);
 }
+
+
+//--------------------------------------------------------------------------------------
+//
+//--------------------------------------------------------------------------------------
+static char selectedfile[_MAX_PATH];
+
+//filter, eg. "Tape Files\0*.TZX;*.TAP\0";
+char *generic_load(char *filter, char *caption, char *defext)
+{
+	OPENFILENAME ofn;
+	char filename[_MAX_PATH];
+	BOOL res;
+
+	filename[0] = '\0';
+	ofn.lStructSize = sizeof(OPENFILENAME);
+	ofn.hwndOwner = dis_window;
+	ofn.hInstance = NULL;
+	ofn.lpstrFilter = filter;
+	ofn.lpstrCustomFilter = NULL;
+	ofn.nMaxCustFilter = 0;
+	ofn.nFilterIndex = 0;
+	ofn.lpstrFile = selectedfile;
+	ofn.nMaxFile = _MAX_PATH;
+	ofn.lpstrFileTitle = NULL;
+	ofn.nMaxFileTitle = 0;
+	ofn.lpstrInitialDir = NULL;
+	ofn.lpstrTitle = caption;
+	ofn.Flags = OFN_FILEMUSTEXIST | OFN_EXPLORER;
+	ofn.nFileOffset = 0;
+	ofn.nFileExtension = 0;
+	ofn.lpstrDefExt = defext;
+	ofn.lCustData = 0;
+	ofn.lpfnHook = NULL;
+	ofn.lpTemplateName = "";
+
+	res = GetOpenFileName(&ofn);
+	if (res)
+		return selectedfile;
+
+	selectedfile[0] = '\0';
+	return NULL;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+char *generic_save(char *filter, char *caption, char *defext)
+{
+	OPENFILENAME ofn;
+	char filename[_MAX_PATH];
+	BOOL res;
+
+	filename[0] = '\0';
+	ofn.lStructSize = sizeof(OPENFILENAME);
+	ofn.hwndOwner = dis_window;
+	ofn.hInstance = NULL;
+	ofn.lpstrFilter = filter;
+	ofn.lpstrCustomFilter = NULL;
+	ofn.nMaxCustFilter = 0;
+	ofn.nFilterIndex = 0;
+	ofn.lpstrFile = selectedfile;
+	ofn.nMaxFile = _MAX_PATH;
+	ofn.lpstrFileTitle = NULL;
+	ofn.nMaxFileTitle = 0;
+	ofn.lpstrInitialDir = NULL;
+	ofn.lpstrTitle = caption;
+	ofn.Flags = OFN_EXPLORER;
+	ofn.nFileOffset = 0;
+	ofn.nFileExtension = 0;
+	ofn.lpstrDefExt = defext;
+	ofn.lCustData = 0;
+	ofn.lpfnHook = NULL;
+	ofn.lpTemplateName = "";
+
+	res = GetSaveFileName(&ofn);
+	if (res)
+		return selectedfile;
+
+	selectedfile[0] = '\0';
+	return NULL;
+}

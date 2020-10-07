@@ -19,6 +19,7 @@ extern HWND dis_dialog;
 #include "machine.h"
 #include "dasm.h"
 #include "z80toC.h"
+#include "logger.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -1692,3 +1693,7 @@ void loadcsrd()
 	fclose(f);
 }
 */
+void disview_database_changed(void)
+{
+	elog("[DIS] database change\n");
+}

@@ -100,7 +100,10 @@ void rew_tape(void);
 void reset_tape(void);
 void free_tape(void);
 void show_tape_info(void);
+char *generic_load(char *filter, char *caption, char *defext);
+char *generic_save(char *filter, char *caption, char *defext);
 
 unsigned char get_next_bit(int cycles);
 
 //#define TAPE_ON
+

@@ -464,6 +464,31 @@ LRESULT CALLBACK CoverageWindowProc(
 return 0;
 }
 
+void set_database_caption(char *fname)
+{
+	char caption[1024];
+	if (fname == NULL)
+		sprintf_s(caption, 1024, "Speccy Decompiler - (no database)");
+	else
+		sprintf_s(caption, 1024, "Speccy Decompiler - (database: %s)", fname);
+
+	SetWindowText(dis_window, caption);
+}
+
+void open_db_file(char *fname)
+{
+	if (open_db(fname) == -1)
+	{
+		MessageBox(dis_window, "There was a problem opening the database.", "Error", MB_OK | MB_ICONERROR);
+		set_database_caption(NULL);
+	}
+	else
+	{
+		set_database_caption(fname);
+	}
+	disview_database_changed();
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -500,7 +525,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 						char dbname[1024];
 						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 						SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
-						open_db(dbname);
+						open_db_file(dbname);
 						EndDialog(hwndDlg, 0);
 					}
 					break;
@@ -510,7 +535,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 					char dbname[1024];
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
-					open_db(dbname);
+					open_db_file(dbname);
 					EndDialog(hwndDlg, 0);
 					return 1;
 				}
@@ -521,6 +546,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 					merge_db(dbname);
+					disview_database_changed();
 					EndDialog(hwndDlg, 0);
 					return 1;
 				}
@@ -587,6 +613,8 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 					char dbname[1024];
 					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, 1024, (LPARAM)dbname);
 					create_db(dbname);
+					set_database_caption(dbname);
+					disview_database_changed();
 					EndDialog(hwndDlg, 0);
 					return 1;
 				}
@@ -743,15 +771,35 @@ LRESULT CALLBACK WindowProc(
 						break;
 					case ID_DATABASE_CLOSE:
 						close_db();
+						set_database_caption(NULL);
+						disview_database_changed();
 						break;
 					case ID_DATABASE_NEW:
 						DialogBox(dis_instance, (LPCTSTR)IDD_DATABASE_CREATE, hwnd, (DLGPROC)DatabaseCreateDialogProc);
 						break;
 					case ID_DATABASE_EXPORTASJSON:
-						export_db();
+						{
+						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json");
+						if (fname)
+						{ 
+							if (export_db(fname))
+								MessageBox(hwnd, "There was a problem writing the JSON.", "Error", MB_OK | MB_ICONERROR);
+							else
+								MessageBox(hwnd, "JSON export complete.", "Success", MB_OK | MB_ICONINFORMATION);
+						}
+						}
 						break;
 					case ID_DATABASE_IMPORTASJSON:
-						import_db();
+						{
+						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json");
+						if (fname)
+						{
+							if (import_db(fname))
+								MessageBox(hwnd, "There was a problem reading the JSON.", "Error", MB_OK | MB_ICONERROR);
+							else
+								MessageBox(hwnd, "JSON import complete.", "Success", MB_OK | MB_ICONINFORMATION);
+						}
+						}
 						break;
 
 					//display menu
@@ -2070,6 +2118,7 @@ int WINAPI WinMain(
 	GetWindowRect(dis_dialog, &rect);
 	AdjustWindowRectEx(&rect, style , TRUE, ex_style);
 	SetWindowPos(dis_window, NULL, 0,0, rect.right - rect.left, rect.bottom - rect.top, SWP_NOMOVE|SWP_NOZORDER);
+	set_database_caption(NULL);
 
 	clas.lpfnWndProc = EmuWindowProc;
 	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);//NULL;

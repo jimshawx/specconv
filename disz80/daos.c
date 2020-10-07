@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------------------
 // (C) Copyright James Shaw 2020. All Rights Reserved.
 //---------------------------------------------------------------------------------------
+#include <stdio.h>
 
 #include "sqlite/sqlite3.h"
 
@@ -55,7 +56,8 @@ int create_db(char *name)
 	{
 		ZX_DB db;
 		db.name = name;
-		return save_ZXDB(database, &db);
+		databaseid = save_ZXDB(database, &db);
+		return databaseid;
 	}
 	return -1;
 }
@@ -86,11 +88,11 @@ void close_db(void)
 
 #include "cjson/cjson.h"
 
-void export_db(void)
+int export_db(char *filename)
 {
 	DB_RES *db = get_ZXDB_id_by_dbid(database, databaseid);
 	if (db->count == 0)
-		return;
+		return -1;
 
 	DB_RES *labels = search_labels();
 	DB_RES *types = search_types();
@@ -121,18 +123,32 @@ void export_db(void)
 		cJSON_AddItemToArray(jsontypes, type);
 	}
 
-	char *string = cJSON_Print(json);
-	elograw(string);
-
-	cJSON_Delete(json);
-
 	free_result(types);
 	free_result(labels);
 	free_result(db);
+
+	char *string = cJSON_Print(json);
+	//elograw(string);
+
+	FILE *f;
+	fopen_s(&f, filename, "w");
+	if (f != NULL)
+	{
+		fputs(string, f);
+		fclose(f);
+	}
+
+	cJSON_Delete(json);
+
+	if (f == NULL)
+		return -1;
+
+	return 0;
 }
 
-void import_db(void)
+int import_db(char *filename)
 {
-
+	filename;
+	return -1;
 }
 
