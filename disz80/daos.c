@@ -86,6 +86,7 @@ void close_db(void)
 	databaseid = -1;
 }
 
+// https://github.com/DaveGamble/cJSON
 #include "cjson/cjson.h"
 
 int export_db(char *filename)
@@ -148,7 +149,51 @@ int export_db(char *filename)
 
 int import_db(char *filename)
 {
-	filename;
-	return -1;
+	FILE *f;
+	fopen_s(&f, filename, "rb");
+	if (f == NULL)
+		return -1;
+
+	char *source;
+	long len;
+
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	source = malloc(len);
+	if (!source)
+	{
+		fclose(f);
+		return -1;
+	}
+	fseek(f, 0, SEEK_SET);
+	fread(source, len, 1, f);
+	fclose(f);
+	
+	cJSON *json = cJSON_ParseWithLength(source, len);
+
+	char *name = cJSON_GetObjectItemCaseSensitive(json, "name")->valuestring;
+
+	cJSON *labels = cJSON_GetObjectItemCaseSensitive(json, "labels");
+	cJSON *label;
+	cJSON_ArrayForEach(label, labels)
+	{
+		unsigned short address = cJSON_GetObjectItemCaseSensitive(label, "address")->valueint;
+		char *name = cJSON_GetObjectItemCaseSensitive(label, "name")->valuestring;
+	}
+
+	cJSON *types = cJSON_GetObjectItemCaseSensitive(json, "types");
+	cJSON *type;
+	cJSON_ArrayForEach(type, types)
+	{
+		unsigned short address = cJSON_GetObjectItemCaseSensitive(type, "address")->valueint;
+		unsigned short size = cJSON_GetObjectItemCaseSensitive(type, "size")->valueint;
+		int typev = cJSON_GetObjectItemCaseSensitive(type, "type")->valueint;
+	}
+
+	cJSON_Delete(json);
+
+	free(source);
+	
+	return 0;
 }
 

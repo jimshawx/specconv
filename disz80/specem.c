@@ -779,7 +779,7 @@ LRESULT CALLBACK WindowProc(
 						break;
 					case ID_DATABASE_EXPORTASJSON:
 						{
-						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json");
+						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json", "");
 						if (fname)
 						{ 
 							if (export_db(fname))
@@ -791,7 +791,7 @@ LRESULT CALLBACK WindowProc(
 						break;
 					case ID_DATABASE_IMPORTASJSON:
 						{
-						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json");
+						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json", "");
 						if (fname)
 						{
 							if (import_db(fname))
