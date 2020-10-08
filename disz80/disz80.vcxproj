@@ -234,6 +234,7 @@
     <ClCompile Include="files.c" />
     <ClCompile Include="logger.c" />
     <ClCompile Include="machine.c" />
+    <ClCompile Include="settings.c" />
     <ClCompile Include="sound.c" />
     <ClCompile Include="sound2.c" />
     <ClCompile Include="specem.c" />
@@ -254,6 +255,7 @@
     <ClInclude Include="ins.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="machine.h" />
+    <ClInclude Include="settings.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="specem.h" />
     <ClInclude Include="stats.h" />

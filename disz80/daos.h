@@ -46,6 +46,13 @@ typedef struct
 	int dbid;
 } ZX_TYPE;
 
+typedef struct
+{
+	int id;
+	char *name;
+	int valueint;
+	char *valuestring;
+} ZX_SETTING;
 
 void daos_init(void);
 void daos_shutdown(void);
@@ -53,6 +60,9 @@ void daos_shutdown(void);
 DB_RES *search_databases(void);
 DB_RES *search_labels(void);
 DB_RES *search_types(void);
+DB_RES *search_settings(char *name);
+int save_or_update_setting(ZX_SETTING *setting);
+
 void free_result(DB_RES *res);
 
 int open_db(char *name);

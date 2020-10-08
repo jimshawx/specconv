@@ -32,6 +32,7 @@
 #include "dbgmem.h"
 #include "disview.h"
 #include "logger.h"
+#include "settings.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -324,9 +325,9 @@ void process_kbd_message(unsigned int vkey, int keydown)
 return;
 }
 
-void set_emu_size_scale(HWND hwnd, int i)
+void set_emu_size_scale(HWND hwnd, int scale)
 {
-	PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * i) | (((PRETTY_BORDER_WIDTH * 2 + 192) * i) << 16));
+	PostMessage(hwnd, WM_SIZE, 0, ((PRETTY_BORDER_WIDTH * 2 + 256) * scale) | (((PRETTY_BORDER_WIDTH * 2 + 192) * scale) << 16));
 
 	MENUITEMINFO mii = { 0 };
 	mii.cbSize = sizeof mii;
@@ -334,9 +335,10 @@ void set_emu_size_scale(HWND hwnd, int i)
 	int items[] = { ID_DISPLAY_X1 , ID_DISPLAY_X2 , ID_DISPLAY_X3 , ID_DISPLAY_X4 };
 	for (int j = 0; j < 4; j++)
 	{
-		mii.fState = (j == (i-1)) ? MFS_CHECKED : MFS_UNCHECKED;
+		mii.fState = (j == (scale-1)) ? MFS_CHECKED : MFS_UNCHECKED;
 		SetMenuItemInfo(main_menu, items[j], FALSE, &mii);
 	}
+	update_setting("screenscale", scale, NULL);
 }
 
 LRESULT CALLBACK EmuWindowProc(
@@ -556,12 +558,12 @@ LRESULT CALLBACK DatabaseDialogProc(
 					char dbname[MAX_DB_NAME_LEN];
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
-					int err = MessageBox(dis_dialog, "The operation cannot be undone. All data will be lost. Please confirm.", "Confirm Database Removal", MB_OKCANCEL | MB_ICONEXCLAMATION);
+					int err = MessageBox(dis_dialog, "WARNING - This operation cannot be undone.\r\nAll data will be removed.", "Confirm Database Removal", MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2);
 					if (err == IDOK)
 					{
 						err = delete_db(dbname);
 						if (err == 0)
-							MessageBox(dis_dialog, "The database was deleted successfully.", "Success", MB_OK | MB_ICONINFORMATION);
+							MessageBox(dis_dialog, "The database was removed successfully.", "Success", MB_OK | MB_ICONINFORMATION);
 						else
 							MessageBox(dis_dialog, "There was an error removing the database.", "Failure", MB_OK | MB_ICONERROR);
 					}
@@ -601,6 +603,7 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 	{
 		case WM_INITDIALOG:
 		{
+			SetFocus(GetDlgItem(hwndDlg, IDC_DATABASENAME));
 		}
 		return 0;
 
@@ -612,9 +615,15 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 				{
 					char dbname[MAX_DB_NAME_LEN];
 					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, MAX_DB_NAME_LEN, (LPARAM)dbname);
-					create_db(dbname);
-					set_database_caption(dbname);
-					disview_database_changed();
+					if (create_db(dbname) != -1)
+					{
+						set_database_caption(dbname);
+						disview_database_changed();
+					}
+					else
+					{
+						MessageBox(dis_dialog, "A database with that name already exists", "Error", MB_OK|MB_ICONERROR);
+					}
 					EndDialog(hwndDlg, 0);
 					return 1;
 				}
@@ -2096,6 +2105,7 @@ int WINAPI WinMain(
 
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 	CreateDirectory("databases", NULL);
+	daos_init();
 
 	dis_instance = hInstance;
 
@@ -2196,7 +2206,7 @@ int WINAPI WinMain(
 	ShowWindow(mem_dialog, SW_SHOWNORMAL);
 	ShowWindow(pctrace_dialog, SW_SHOWNORMAL);
 
-	set_emu_size_scale(emu_window, 2);
+	set_emu_size_scale(emu_window, get_setting_int("screenscale", 2));
 
 	GetWindowRect(dis_window, &rect);
 	SetWindowPos(mem_dialog, NULL, rect.right, rect.top, 0,0, SWP_NOSIZE);
@@ -2224,7 +2234,6 @@ int WINAPI WinMain(
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
 
-	daos_init();
 	emulate_init();
 	init_sound();
 	AY_init();

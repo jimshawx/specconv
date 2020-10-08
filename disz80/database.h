@@ -32,3 +32,8 @@ int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
 DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid);
 void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count);
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
+
+//---------------------------------------------------------------------------------------
+DB_RES *search_ZXSETTING(sqlite3 *db);
+DB_RES *search_ZXSETTING_by_name(sqlite3 *db, char *name);
+int save_or_update_ZXSETTING(sqlite3 *db, ZX_SETTING *zx);

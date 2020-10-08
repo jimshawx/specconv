@@ -1,7 +1,6 @@
 //---------------------------------------------------------------------------------------
 // (C) Copyright James Shaw 2020. All Rights Reserved.
 //---------------------------------------------------------------------------------------
-#include <windows.h>
 
 #include <assert.h>
 #include <stdio.h>
@@ -15,13 +14,29 @@
 #include "logger.h"
 
 static int init_and_upgrade_schema(sqlite3 *db);
-static void test(void);
 
 static sqlite3 *database;
+
+static void db_logger(void *data, int err, const char *msg)
+{
+	data;
+	eloglevel(LOG_ERROR, "[DB] (%d) %s\n", err, msg);
+}
+
+static void sql_logger(void *data, sqlite3 *db, const char *sql, int logtype)
+{
+	data; db;
+	if (logtype == 0) elog("[DB] opened %s @%p", sql, db);
+	if (logtype == 1) elog("[DB] %s\n", sql);
+	if (logtype == 2) elog("[DB] closed @%p", db);
+}
 
 sqlite3 *db_init(void)
 {
 	int err;
+
+	sqlite3_config(SQLITE_CONFIG_LOG, db_logger, NULL);
+	sqlite3_config(SQLITE_CONFIG_SQLLOG, sql_logger, NULL);
 
 	err = sqlite3_open("databases/disassembly.db", &database);
 	if (err != SQLITE_OK)
@@ -44,8 +59,6 @@ sqlite3 *db_init(void)
 		database = NULL;
 		return NULL;
 	}
-
-	//test();
 
 	return database;
 }
@@ -95,11 +108,16 @@ static int exec(sqlite3 *db, char *sql)
 	return sqlite3_exec(db, sql, NULL, NULL, NULL);
 }
 
-static int execstatement(sqlite3_stmt *res)
+static int execstatement(sqlite3 *db, sqlite3_stmt *res)
 {
 	int err = sqlite3_step(res);
 	sqlite3_finalize(res);
-	return (err == SQLITE_ROW || err == SQLITE_DONE) ? 0 : -1;
+	if (err != SQLITE_ROW && err != SQLITE_DONE)
+	{
+		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
+		return -1;
+	}
+	return 0;
 }
 
 static int immediate(sqlite3 *db, const char *const sql)
@@ -137,6 +155,16 @@ static int immediatestatement(sqlite3_stmt *res)
 	return value;
 }
 
+static int exists(sqlite3 *db, char *sql, int value)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, value);
+	int count = immediatestatement(stmt);
+	return count > 0;
+}
+
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -171,12 +199,15 @@ void *db_rowptr(DB_RES *res)
 	return rv;
 }
 
-char *db_strdup(DB_RES *res, char *str)
+char *db_strdup(DB_RES *res, const unsigned char *str)
 {
-	size_t len = strlen(str)+1;
+	if (str == NULL)
+		return NULL;
+
+	size_t len = strlen((const char *)str)+1;
 	char *b = malloc(len);
 	assert(b);
-	strcpy_s(b, len, str);
+	strcpy_s(b, len, (const char *)str);
 	res->strings[res->n_strings++] = b;
 	assert(res->n_strings < MAX_STRING_COUNT);
 	return b;
@@ -219,7 +250,7 @@ void SCHEMA_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	ZX_SCHEMA *zx = (ZX_SCHEMA *)db_rowptr(res);
 	zx->version = sqlite3_column_int(stmt, 0);
 	zx->time = sqlite3_column_double(stmt, 1);
-	zx->description = db_strdup(res, (char *)sqlite3_column_text(stmt, 2));
+	zx->description = db_strdup(res, sqlite3_column_text(stmt, 2));
 }
 
 void SCHEMA_map_out(ZX_SCHEMA *zx, sqlite3_stmt *stmt)
@@ -249,7 +280,7 @@ void DB_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	ZX_DB *zx = (ZX_DB *)db_rowptr(res);
 	zx->id = sqlite3_column_int(stmt, 0);
 	zx->time = sqlite3_column_double(stmt, 1);
-	zx->name = db_strdup(res, (char *)sqlite3_column_text(stmt, 2));
+	zx->name = db_strdup(res, sqlite3_column_text(stmt, 2));
 }
 
 void DB_map_out(ZX_DB *zx, sqlite3_stmt *stmt)
@@ -299,14 +330,14 @@ int delete_ZXDB(sqlite3 *db, int dbid)
 
 	sqlite3_prepare_v2(db, "delete from zxlabel where dbid = ?;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
-	if (execstatement(stmt) == -1)
+	if (execstatement(db, stmt) == -1)
 	{
 		rollback(db);
 		return -1;
 	}
 	sqlite3_prepare_v2(db, "delete from zxtype where dbid = ?;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
-	if (execstatement(stmt) == -1)
+	if (execstatement(db, stmt) == -1)
 	{
 		rollback(db);
 		return -1;
@@ -314,7 +345,7 @@ int delete_ZXDB(sqlite3 *db, int dbid)
 
 	sqlite3_prepare_v2(db, "delete from zxdb where id = ?;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
-	if (execstatement(stmt) == -1)
+	if (execstatement(db, stmt) == -1)
 	{
 		rollback(db);
 		return -1;
@@ -335,7 +366,7 @@ void LABEL_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	zx->id = sqlite3_column_int(stmt, 0);
 	zx->time = sqlite3_column_double(stmt, 1);
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 2);
-	zx->name = db_strdup(res, (char *)sqlite3_column_text(stmt, 3));
+	zx->name = db_strdup(res, sqlite3_column_text(stmt, 3));
 	zx->dbid = sqlite3_column_int(stmt, 4);
 }
 
@@ -448,6 +479,63 @@ DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+void SETTING_map_in(DB_RES *res, sqlite3_stmt *stmt)
+{
+	ZX_SETTING *zx = (ZX_SETTING *)db_rowptr(res);
+	zx->id = sqlite3_column_int(stmt, 0);
+	zx->name = db_strdup(res, sqlite3_column_text(stmt, 1));
+	zx->valueint = sqlite3_column_int(stmt, 2);
+	zx->valuestring = db_strdup(res, sqlite3_column_text(stmt, 3));
+}
+
+void SETTING_map_out(ZX_SETTING *zx, sqlite3_stmt *stmt)
+{
+	sqlite3_bind_text(stmt, 1, zx->name, -1, NULL);
+	sqlite3_bind_int(stmt, 2, zx->valueint);
+	sqlite3_bind_text(stmt, 3, zx->valuestring, -1, NULL);
+}
+
+DB_RES *search_ZXSETTING(sqlite3 *db)
+{
+	SEARCH_PREAMBLE(ZX_SETTING);
+	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring from zxsetting order by name;", -1, &stmt, NULL);
+	SEARCH_EXECUTE(SETTING_map_in);
+}
+
+DB_RES *search_ZXSETTING_by_name(sqlite3 *db, char *name)
+{
+	SEARCH_PREAMBLE(ZX_SETTING);
+	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring from zxsetting where name = ? order by name;", -1, &stmt, NULL);
+	sqlite3_bind_text(stmt, 1, name, -1, NULL);
+	SEARCH_EXECUTE(SETTING_map_in);
+}
+
+int save_or_update_ZXSETTING(sqlite3 *db, ZX_SETTING *zx)
+{
+	sqlite3_stmt *stmt;
+
+	if (exists(db, "select count(*) from zxsetting where id = ?;", zx->id))
+	{
+		sqlite3_prepare_v2(db, "update zxsetting set (name,valueint,valuestring) = (?,?,?) where id = ?;", -1, &stmt, NULL);
+		sqlite3_bind_int(stmt, 4, zx->id);
+		sqlite3_set_last_insert_rowid(db, zx->id);
+	}
+	else
+	{
+		sqlite3_prepare_v2(db, "insert into zxsetting (name,valueint,valuestring) values (?,?,?);", -1, &stmt, NULL);
+	}
+
+	SETTING_map_out(zx, stmt);
+
+	if (execstatement(db, stmt) != 0)
+		return -1;
+
+	return (int)sqlite3_last_insert_rowid(db);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 typedef struct
 {
 	int version;
@@ -464,7 +552,12 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 						"create index zxtype_id on zxtype (id); "\
 						"create index zxtype_dbid on zxtype (dbid);"\
 						"create index zxtype_time on zxtype (time asc);"},
-	{ 2,"db name unique", "create unique index zxdb_name_unique on zxdb (name);" },
+	{ 2,"db name unique",	"create unique index zxdb_name_unique on zxdb (name);" },
+	{ 3, "settings",	"create table zxsetting (id integer primary key autoincrement, name text not null, valueint int, valuestring text);"\
+						"create index zxsetting_id on zxsetting (id);"\
+						"create index zxsetting_name on zxsetting (name);" },
+	{ 4, "settings2",	"drop index zxsetting_name;"\
+						"create unique index zxsetting_name on zxsetting (name);" },
 };
 
 //---------------------------------------------------------------------------------------
@@ -516,6 +609,9 @@ static int init_schema(sqlite3 *db)
 	}
 
 	err = commit(db);
+
+	elog("[DB] bootstrap successful!\n");
+	
 	return err != SQLITE_OK;
 }
 
@@ -559,6 +655,8 @@ static int upgrade_schema(sqlite3 *db)
 		err = commit(db);
 		if (err != SQLITE_OK)
 			return -1;
+
+		elog("[DB] upgrade %d (\"%s\") applied successfully!\n", schema_upgrades[i].version, schema_upgrades[i].description);
 	}
 	return 0;
 }
@@ -572,33 +670,6 @@ static int init_and_upgrade_schema(sqlite3 *db)
 		return -1;
 
 	return 0;
-}
-
-char *local_time(double julianday)
-{
-	static char tmp[24];
-	union
-	{
-		unsigned long long u;
-		FILETIME t;
-	} ft;
-	SYSTEMTIME st;
-
-	//2440587.5 is the julian day at 1/1/1970 0:00 UTC. 86400 is seconds in a day.
-	//Julian day number 0 assigned to the day starting at noon on Monday, January 1, 4713 BC.
-	//FileTime epoch is 1/1/1601, that's 134774.0 days apart from 1/1/1970 (ask Wolfram Alpha).
-
-	double utc = julianday - 2440587.5 + 134774.0;//days since 1/1/1601
-	ft.u = (unsigned long long)(utc * 86400.0 * 1000.0 * 1000.0 * 10.0);//100ns since 1/1/1601
-
-	FILETIME ws;
-	FileTimeToLocalFileTime(&ft.t, &ws);
-	FileTimeToSystemTime(&ws, &st);
-	char *t = tmp;
-	t += GetDateFormat(LOCALE_USER_DEFAULT, 0, &st, "yyyy-MM-dd", t, (int)(tmp-t+24)); t--;
-	t += GetTimeFormat(LOCALE_USER_DEFAULT, TIME_FORCE24HOURFORMAT, &st, "THH:mm:ss", t, (int)(tmp-t+24)); t--;
-	sprintf_s(t, tmp-t+24,".%03d", st.wMilliseconds);
-	return tmp;
 }
 
 #include "disview.h"
@@ -628,80 +699,4 @@ void insert_ROM_labels(sqlite3 *db, int dbid)
 
 	commit(db);
 }
-
-/*
-void test(void)
-{
-	sqlite3 *db;
-	int err;
-
-	err = sqlite3_open("databases/disassembly.db", &db);
-	assert(err == SQLITE_OK);
-
-	DB_RES *res = search_ZXDB(db);
-	int dbid;
-	if (res->count == 0)
-	{
-		ZX_DB d;
-		d.name = "quazatron";
-		dbid = save_ZXDB(db, &d);
-	}
-	else
-	{
-		dbid = ((ZX_DB *)res->rows)->id;
-	}
-	db_free(res);
-
-	ZX_TYPE p;
-	p.dbid = dbid;
-	p.size = 6144;
-	p.address = 16384;
-	p.type = MK_DATA_WR | MK_DATA_RD;
-	save_ZXTYPE(db, &p);
-
-	p.dbid = dbid;
-	p.size = 768;
-	p.address = 22528;
-	p.type = MK_DATA_WR | MK_DATA_RD;
-	save_ZXTYPE(db, &p);
-
-	p.dbid = dbid;
-	p.size = 16384;
-	p.address = 0;
-	p.type = MK_CODE;
-	save_ZXTYPE(db, &p);
-
-	ZX_LABEL l;
-	l.address = 16384;
-	l.dbid = dbid;
-	l.name = "SCREEN";
-	save_ZXLABEL(db, &l);
-
-	l.address = 22528;
-	l.dbid = dbid;
-	l.name = "ATTRIBUTES";
-	save_ZXLABEL(db, &l);
-  
-	insert_ROM_labels(db, dbid);
-
-	DB_RES *zxres;
-	int count;
-
-	zxres = search_ZXTYPE(db);
-	ZX_TYPE *zxt = (ZX_TYPE *)zxres->rows;
-	count = zxres->count;
-	while (count--)
-		elog("%s\n", local_time(zxt++->time));
-	db_free(zxres);
-
-	zxres = search_ZXLABEL(db);
-	//ZX_LABEL *zxl = (ZX_LABEL *)zxres->rows;
-	//count = zxres->count;
-	//while (count--)
-	//	elog("%s\n", local_time(zxl++->time));
-	db_free(zxres);
-
-	sqlite3_close(db);
-}
-*/
 
