@@ -9,10 +9,14 @@ char *local_time(double julianday);
 void db_free(DB_RES *res);
 
 //---------------------------------------------------------------------------------------
+int begin(sqlite3 *db);
+int commit(sqlite3 *db);
+int rollback(sqlite3 *db);
+//---------------------------------------------------------------------------------------
 
 DB_RES *search_ZXDB(sqlite3 *db);
 int get_ZXDB_id_by_name(sqlite3 *db, char *name);
-DB_RES *get_ZXDB_id_by_dbid(sqlite3 *db, int dbid);
+DB_RES *get_ZXDB_by_dbid(sqlite3 *db, int dbid);
 int save_ZXDB(sqlite3 *db, ZX_DB *zx);
 int delete_ZXDB(sqlite3 *db, int dbid);
 

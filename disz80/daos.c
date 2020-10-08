@@ -2,6 +2,7 @@
 // (C) Copyright James Shaw 2020. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 #include <stdio.h>
+#include <string.h>
 
 #include "sqlite/sqlite3.h"
 
@@ -51,6 +52,9 @@ int open_db(char *name)
 
 int create_db(char *name)
 {
+	if (strlen(name) + 1 >= MAX_DB_NAME_LEN)
+		return -1;
+
 	int existingid = get_ZXDB_id_by_name(database, name);
 	if (existingid == -1)
 	{
@@ -86,12 +90,25 @@ void close_db(void)
 	databaseid = -1;
 }
 
+char *get_db_name()
+{
+	static char dbname[MAX_DB_NAME_LEN];
+
+	DB_RES *res = get_ZXDB_by_dbid(database, databaseid);
+	if (res->count == 1)
+	{
+		strcpy_s(dbname, MAX_DB_NAME_LEN, ((ZX_DB *)res->rows)[0].name);
+		return dbname;
+	}
+	return NULL;
+}
+
 // https://github.com/DaveGamble/cJSON
 #include "cjson/cjson.h"
 
 int export_db(char *filename)
 {
-	DB_RES *db = get_ZXDB_id_by_dbid(database, databaseid);
+	DB_RES *db = get_ZXDB_by_dbid(database, databaseid);
 	if (db->count == 0)
 		return -1;
 
@@ -150,6 +167,8 @@ int export_db(char *filename)
 int import_db(char *filename)
 {
 	FILE *f;
+	int rv;
+
 	fopen_s(&f, filename, "rb");
 	if (f == NULL)
 		return -1;
@@ -165,35 +184,87 @@ int import_db(char *filename)
 		fclose(f);
 		return -1;
 	}
+
 	fseek(f, 0, SEEK_SET);
 	fread(source, len, 1, f);
 	fclose(f);
 	
 	cJSON *json = cJSON_ParseWithLength(source, len);
 
-	char *name = cJSON_GetObjectItemCaseSensitive(json, "name")->valuestring;
+
+	cJSON *jdbname = cJSON_GetObjectItemCaseSensitive(json, "name");
+	if (!cJSON_IsString(jdbname) || jdbname->valuestring == NULL)
+		return -1;
+
+	begin(database);
+
+	if (create_db(jdbname->valuestring) == -1)
+	{
+		rollback(database);
+		return -1;
+	}
 
 	cJSON *labels = cJSON_GetObjectItemCaseSensitive(json, "labels");
-	cJSON *label;
-	cJSON_ArrayForEach(label, labels)
+	if (cJSON_IsArray(labels))
 	{
-		unsigned short address = cJSON_GetObjectItemCaseSensitive(label, "address")->valueint;
-		char *name = cJSON_GetObjectItemCaseSensitive(label, "name")->valuestring;
-	}
+		cJSON *label;
+		cJSON_ArrayForEach(label, labels)
+		{
+			cJSON *jaddress = cJSON_GetObjectItemCaseSensitive(label, "address");
+			cJSON *jname = cJSON_GetObjectItemCaseSensitive(label, "name");
+			if (!cJSON_IsNumber(jaddress) ||
+				!cJSON_IsString(jname) ||
+				jname->valuestring == NULL)
+				goto fail;
 
-	cJSON *types = cJSON_GetObjectItemCaseSensitive(json, "types");
-	cJSON *type;
-	cJSON_ArrayForEach(type, types)
-	{
-		unsigned short address = cJSON_GetObjectItemCaseSensitive(type, "address")->valueint;
-		unsigned short size = cJSON_GetObjectItemCaseSensitive(type, "size")->valueint;
-		int typev = cJSON_GetObjectItemCaseSensitive(type, "type")->valueint;
+			ZX_LABEL zx;
+			zx.address = (unsigned short)jaddress->valueint;
+			zx.name = jname->valuestring;
+			zx.dbid = databaseid;
+
+			if (save_ZXLABEL(database, &zx) == -1)
+				goto fail;
+		}
 	}
+	cJSON *types = cJSON_GetObjectItemCaseSensitive(json, "types");
+	if (cJSON_IsArray(types))
+	{
+		cJSON *type;
+		cJSON_ArrayForEach(type, types)
+		{
+			cJSON *jaddress = cJSON_GetObjectItemCaseSensitive(type, "address");
+			cJSON *jsize = cJSON_GetObjectItemCaseSensitive(type, "size");
+			cJSON *jtype = cJSON_GetObjectItemCaseSensitive(type, "type");
+
+			if (!cJSON_IsNumber(jaddress) ||
+				!cJSON_IsNumber(jsize) ||
+				!cJSON_IsNumber(jtype))
+				goto fail;
+
+			ZX_TYPE zx;
+			zx.address = (unsigned short)jaddress->valueint;
+			zx.size = (unsigned short)jsize->valueint;
+			zx.type = (MK_TYPE)jtype->valueint;
+			zx.dbid = databaseid;
+
+			if (save_ZXTYPE(database, &zx) == 01)
+				goto fail;
+		}
+	}
+	commit(database);
+	rv = 0;
+	goto success;
+
+fail:
+	rollback(database);
+	databaseid = -1;
+	rv = -1;
+
+success:
 
 	cJSON_Delete(json);
-
 	free(source);
 	
-	return 0;
+	return rv;
 }
 

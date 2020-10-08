@@ -2075,12 +2075,16 @@ static void dmp(int elapsed)
 static char selectedfile[_MAX_PATH];
 
 //filter, eg. "Tape Files\0*.TZX;*.TAP\0";
-char *generic_load(char *filter, char *caption, char *defext, char *suggestedfile)
+char *generic_load(char *filter, char *caption, char *defext, char *suggested_file)
 {
 	OPENFILENAME ofn;
 	BOOL res;
 
-	selectedfile[0] = '\0';
+	if (suggested_file)
+		strcpy_s(selectedfile, _MAX_PATH, suggested_file);
+	else
+		selectedfile[0] = '\0';
+
 	ofn.lStructSize = sizeof(OPENFILENAME);
 	ofn.hwndOwner = dis_window;
 	ofn.hInstance = NULL;
@@ -2118,7 +2122,11 @@ char *generic_save(char *filter, char *caption, char *defext, char *suggested_fi
 	OPENFILENAME ofn;
 	BOOL res;
 
-	selectedfile[0] = '\0';
+	if (suggested_file)
+		strcpy_s(selectedfile, _MAX_PATH, suggested_file);
+	else
+		selectedfile[0] = '\0';
+
 	ofn.lStructSize = sizeof(OPENFILENAME);
 	ofn.hwndOwner = dis_window;
 	ofn.hInstance = NULL;

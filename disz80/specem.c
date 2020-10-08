@@ -466,11 +466,11 @@ return 0;
 
 void set_database_caption(char *fname)
 {
-	char caption[1024];
+	char caption[MAX_DB_NAME_LEN+50];
 	if (fname == NULL)
-		sprintf_s(caption, 1024, "Speccy Decompiler - (no database)");
+		sprintf_s(caption, MAX_DB_NAME_LEN+50, "Speccy Decompiler - (no database)");
 	else
-		sprintf_s(caption, 1024, "Speccy Decompiler - (database: %s)", fname);
+		sprintf_s(caption, MAX_DB_NAME_LEN+50, "Speccy Decompiler - (database: %s)", fname);
 
 	SetWindowText(dis_window, caption);
 }
@@ -522,7 +522,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 				case IDC_DBLIST:
 					if (HIWORD(wParam) == LBN_DBLCLK)
 					{
-						char dbname[1024];
+						char dbname[MAX_DB_NAME_LEN];
 						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 						SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 						open_db_file(dbname);
@@ -532,7 +532,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 
 				case IDC_OPENDB:
 				{
-					char dbname[1024];
+					char dbname[MAX_DB_NAME_LEN];
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 					open_db_file(dbname);
@@ -542,7 +542,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 				break;
 				case IDC_MERGEDB:
 				{
-					char dbname[1024];
+					char dbname[MAX_DB_NAME_LEN];
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 					merge_db(dbname);
@@ -553,7 +553,7 @@ LRESULT CALLBACK DatabaseDialogProc(
 				break;
 				case IDC_DELETEDB:
 				{
-					char dbname[1024];
+					char dbname[MAX_DB_NAME_LEN];
 					int sel = (int)SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETCURSEL, 0, 0);
 					SendDlgItemMessage(hwndDlg, IDC_DBLIST, LB_GETTEXT, sel, (LPARAM)dbname);
 					int err = MessageBox(dis_dialog, "The operation cannot be undone. All data will be lost. Please confirm.", "Confirm Database Removal", MB_OKCANCEL | MB_ICONEXCLAMATION);
@@ -610,8 +610,8 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 			{
 				case IDC_CREATEDB:
 				{
-					char dbname[1024];
-					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, 1024, (LPARAM)dbname);
+					char dbname[MAX_DB_NAME_LEN];
+					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, MAX_DB_NAME_LEN, (LPARAM)dbname);
 					create_db(dbname);
 					set_database_caption(dbname);
 					disview_database_changed();
@@ -779,7 +779,7 @@ LRESULT CALLBACK WindowProc(
 						break;
 					case ID_DATABASE_EXPORTASJSON:
 						{
-						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json", "");
+						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json", get_db_name());
 						if (fname)
 						{ 
 							if (export_db(fname))
@@ -791,13 +791,19 @@ LRESULT CALLBACK WindowProc(
 						break;
 					case ID_DATABASE_IMPORTASJSON:
 						{
-						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json", "");
+						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json", NULL);
 						if (fname)
 						{
 							if (import_db(fname))
+							{
 								MessageBox(hwnd, "There was a problem reading the JSON.", "Error", MB_OK | MB_ICONERROR);
+							}
 							else
+							{
 								MessageBox(hwnd, "JSON import complete.", "Success", MB_OK | MB_ICONINFORMATION);
+								set_database_caption(get_db_name());
+								disview_database_changed();
+							}
 						}
 						}
 						break;
@@ -821,7 +827,6 @@ LRESULT CALLBACK WindowProc(
 						{
 						int start=0, end=0;
 						int line;
-						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
 
@@ -834,7 +839,6 @@ LRESULT CALLBACK WindowProc(
 						{
 						int start=0, end=0;
 						int line;
-						//char text[1024];
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
 						{

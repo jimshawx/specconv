@@ -75,17 +75,17 @@ int db_callback(void *args, int num_columns, char **column_text_ptr, char **colu
 //
 //---------------------------------------------------------------------------------------
 
-static int begin(sqlite3 *db)
+int begin(sqlite3 *db)
 {
 	return sqlite3_exec(db, "begin transaction;", NULL, NULL, NULL);
 }
 
-static int rollback(sqlite3 *db)
+int rollback(sqlite3 *db)
 {
 	return sqlite3_exec(db, "rollback;", NULL, NULL, NULL);
 }
 
-static int commit(sqlite3 *db)
+int commit(sqlite3 *db)
 {
 	return sqlite3_exec(db, "commit;", NULL, NULL, NULL);
 }
@@ -283,7 +283,7 @@ int get_ZXDB_id_by_name(sqlite3 *db, char *name)
 	return immediatestatement(stmt);
 }
 
-DB_RES *get_ZXDB_id_by_dbid(sqlite3 *db, int dbid)
+DB_RES *get_ZXDB_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_DB);
 	sqlite3_prepare_v2(db, "select id,time,name from zxdb where id = ?;", -1, &stmt, NULL);

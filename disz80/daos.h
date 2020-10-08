@@ -5,6 +5,8 @@
 
 #include "stats.h"
 
+#define MAX_DB_NAME_LEN 100
+
 typedef double ZXTIME;
 
 typedef struct
@@ -61,3 +63,4 @@ void close_db(void);
 int export_db(char *filename);
 int import_db(char *filename);
 
+char *get_db_name(void);
