@@ -451,7 +451,7 @@ void insert_sysvars(void)
 	{
 		ZX_LABEL label;
 		label.address = sv->address;
-		label.name = sv->name;
+		label.name = (char *)sv->name;
 		save_label(&label);
 
 		ZX_TYPE type;

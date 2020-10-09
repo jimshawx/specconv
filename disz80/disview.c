@@ -640,9 +640,11 @@ char *pc_to_label(unsigned short pc)
 	{
 		if (pc < label->address)
 		{
-			label = lastlabel;
-			if (label == NULL) break;
-
+			if (pc != label->address)
+			{
+				label = lastlabel;
+				if (label == NULL) break;
+			}
 			unsigned short offset = pc - label->address;
 			if (offset == 0)
 				sprintf_s(labeltext, 1000, "%s", label->name);
@@ -759,11 +761,8 @@ void disassemble_advanced(void)
 		M_TYPE type;
 		int target;
 		
-		if (peek_fast((unsigned short)pc) == 0x207)//rst 8
-		{
-			types[pc + 1] &= ~MK_CODE;
+		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8, 207
 			types[pc + 1] = MK_DATA_RD;
-		}
 
 		int size = DAsm(line, (unsigned short)pc, &type, &target, (unsigned short)pc);
 		switch (type)
