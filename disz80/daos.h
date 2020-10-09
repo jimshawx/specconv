@@ -63,6 +63,9 @@ DB_RES *search_types(void);
 DB_RES *search_settings(char *name);
 int save_or_update_setting(ZX_SETTING *setting);
 
+int save_label(ZX_LABEL *zx);
+int save_type(ZX_TYPE *zx);
+
 void free_result(DB_RES *res);
 
 int open_db(char *name);

@@ -6,7 +6,6 @@
 
 #define IDC_MERGEDB                     3
 #define IDC_OPENDB                      4
-
 #define IDC_DELETEDB                    6
 #define IDI_ZXICON                      7
 #define IDR_MENU1                       101
@@ -100,9 +99,11 @@
 #define IDC_CANCELDB                    1071
 #define IDC_LIST1                       1072
 #define IDC_DBLIST                      1072
+#define IDC_LABELS                      1072
 #define IDC_CANCELCREATEDB              1073
 #define IDC_CREATEDB                    1074
 #define IDC_DATABASENAME                1075
+#define IDC_CUSTOM1                     1082
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -138,7 +139,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        132
 #define _APS_NEXT_COMMAND_VALUE         40029
-#define _APS_NEXT_CONTROL_VALUE         1076
+#define _APS_NEXT_CONTROL_VALUE         1083
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

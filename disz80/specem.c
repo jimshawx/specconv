@@ -692,7 +692,8 @@ LRESULT CALLBACK WindowProc(
 							emulate_start_game(start_regs);
 
 							//disassemble();
-							disassemble_plain();
+							//disassemble_plain();
+							disassemble_advanced();
 						}
 						unset_wait_cursor();
 						}
@@ -1571,7 +1572,7 @@ LRESULT CALLBACK DialogProc(
 			charfmt.cbSize = sizeof(CHARFORMAT);
 			charfmt.dwMask = CFM_CHARSET|CFM_FACE|CFM_SIZE;
 			charfmt.dwEffects = 0;
-			charfmt.yHeight = 8*20;
+			charfmt.yHeight = 10*20;
 			charfmt.yOffset = 0;
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
@@ -1582,6 +1583,11 @@ LRESULT CALLBACK DialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_EXLIMITTEXT, 0, 512*1024);
+
+			charfmt.yHeight = 8 * 20;
+			SendDlgItemMessage(hwndDlg, IDC_LABELS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+
+			disview_get_labels();
 			}
 			return 0;
 
@@ -1773,7 +1779,8 @@ LRESULT CALLBACK DialogProc(
 					break;
 
 				case IDC_DISASSEMBLE:
-					disassemble_plain();
+					//disassemble_plain();
+					disassemble_advanced();
 					break;
 
 				case IDC_SOUND:
@@ -1793,6 +1800,18 @@ LRESULT CALLBACK DialogProc(
 					auto_update ^= 1;
 					update_status_bar();
 					break;
+
+				case IDC_LABELS:
+				{
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						char label[100];
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETCURSEL, 0, 0);
+						SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETTEXT, sel, (LPARAM)label);
+						disview_skip_to_label(label);
+					}
+				}
+				break;
 			}
 			break;
 			/*
@@ -2227,7 +2246,8 @@ int WINAPI WinMain(
 //	EMU_STEPINTO,
 
 	ShowWindow(coverage_window, SW_HIDE);
-	ShowWindow(reg_dialog, SW_SHOWNORMAL); show_reg = 1;
+	//ShowWindow(reg_dialog, SW_SHOWNORMAL); show_reg = 1;
+	ShowWindow(reg_dialog, SW_HIDE);
 	ShowWindow(mem_dialog, SW_HIDE);
 	ShowWindow(pctrace_dialog, SW_HIDE);
 	ShowWindow(stats_dialog, SW_HIDE);
@@ -2240,7 +2260,8 @@ int WINAPI WinMain(
 	init_tape();
 	init_machine(SPEC_48K);
 	set_machine_rate(1);
-	disassemble_plain();
+	//disassemble_plain();
+	disassemble_advanced();
 	update_display();
 
 	emulating = EMU_RUN;

@@ -47,6 +47,18 @@ DB_RES *search_settings(char *name)
 	return search_ZXSETTING_by_name(database, name);
 }
 
+int save_label(ZX_LABEL *zx)
+{
+	zx->dbid = databaseid;
+	return save_ZXLABEL(database, zx);
+}
+
+int save_type(ZX_TYPE *zx)
+{
+	zx->dbid = databaseid;
+	return save_ZXTYPE(database, zx);
+}
+
 int save_or_update_setting(ZX_SETTING *setting)
 {
 	return save_or_update_ZXSETTING(database, setting);

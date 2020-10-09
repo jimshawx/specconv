@@ -54,19 +54,23 @@ typedef struct
 //data dest relative
 //data src relative
 //code dest (absolute) subroutine (call)
-#define M_CDST 1
-#define M_DDSTB 2
-#define M_DSRCB 4
-#define M_DDSTW 16
-#define M_DSRCW 32
-#define M_CDSTR 8
-#define M_CDSTS 64
+typedef enum
+{
+	M_CDST=1,
+	M_DDSTB=2,
+	M_DSRCB=4,
+	M_DDSTW=16,
+	M_DSRCW=32,
+	M_CDSTR=8,
+	M_CDSTS=64,
+} M_TYPE;
 
 void get_name(void);
 void tag(int type);
 
 void disassemble_plain(void);
 //void disassemble(void);
+void disassemble_advanced(void);
 unsigned short find_next_pc(void);
 int get_pc_text_line(void);
 unsigned short get_pc_at_line(int line);
@@ -78,3 +82,6 @@ typedef struct
 } ROM_LABEL;
 
 void disview_database_changed(void);
+void disview_get_labels(void);
+void disview_skip_to_label(char *name);
+char *pc_to_label(unsigned short pc);

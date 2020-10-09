@@ -414,7 +414,7 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel where dbid = ? order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
@@ -465,14 +465,14 @@ void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count)
 DB_RES *search_ZXTYPE(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,address,size,dbid from zxtype order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid from zxtype order by time;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
 DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,address,size,dbid from zxtype where dbid = ? order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid from zxtype where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
@@ -672,6 +672,7 @@ static int init_and_upgrade_schema(sqlite3 *db)
 	return 0;
 }
 
+/*
 #include "disview.h"
 extern ROM_LABEL rom_labels[];
 void insert_ROM_labels(sqlite3 *db, int dbid)
@@ -699,4 +700,4 @@ void insert_ROM_labels(sqlite3 *db, int dbid)
 
 	commit(db);
 }
-
+*/

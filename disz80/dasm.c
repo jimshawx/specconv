@@ -378,9 +378,9 @@ static const int mnemtypeXCB[256]=
 //---------------------------------------------------------------------------------------
 // This function will disassemble a single command and return the number of bytes disassembled.
 //---------------------------------------------------------------------------------------
-int DAsm(char *instr, unsigned short address, int *code, int *loc, unsigned short pc)
+int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned short pc)
 {
-	char R[128], H[30], C, *P;
+	char R[128], H[100], C, *P;
 	const char *T;
 //	byte *insptr, J, offset;
 	byte J, offset=0;
@@ -480,7 +480,8 @@ int DAsm(char *instr, unsigned short address, int *code, int *loc, unsigned shor
 
 		strcat(instr, offset&0x80? "-":"+");
 		J = (byte)(offset&0x80?256-offset:offset);
-		sprintf(H, "%02X", J);
+		//sprintf(H, "%02X", J);
+		sprintf(H, "%s", pc_to_label(J));
 		//sprintf(H, "%04X", J+pc);
 		//sprintf(H, "%02X (%04X)", J, J+pc);
 		strcat(instr, H);
@@ -491,7 +492,8 @@ int DAsm(char *instr, unsigned short address, int *code, int *loc, unsigned shor
 	{
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		sprintf(H, "%04X", peek_fast(address)+256*(int)peek_fast(address+1));
+		//sprintf(H, "%04X", peek_fast(address)+256*(int)peek_fast(address+1));
+		sprintf(H, "%s", pc_to_label(peek_fast(address) + 256 * (int)peek_fast(address + 1)));
 		*loc = peek_fast(address)+256*(int)peek_fast(address+1);
 		strcat(instr, H);
 		strcat(instr, P+1);

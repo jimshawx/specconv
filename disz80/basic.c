@@ -9,6 +9,7 @@
 #include <ctype.h>
 
 #include "basic.h"
+#include "daos.h"
 #include "machine.h"
 
 static char basic[200000];
@@ -442,6 +443,24 @@ static const SYSVAR if1_sysvars[] = {
 	{1, 23791, "COPIES", "Number of copies made by SAVE"},
 	{0, 23792,"", "Start of Microdrive MAPS or CHANS"},
 };
+
+void insert_sysvars(void)
+{
+	const SYSVAR *sv = sysvars;
+	for (int i = 0; i < sizeof sysvars / sizeof * sysvars; i++, sv++)
+	{
+		ZX_LABEL label;
+		label.address = sv->address;
+		label.name = sv->name;
+		save_label(&label);
+
+		ZX_TYPE type;
+		type.address = sv->address;
+		type.type = MK_DATA_RD | MK_DATA_WR;
+		type.size = sv->size;
+		save_type(&type);
+	}
+}
 
 static char sysvartxt[100000];
 
