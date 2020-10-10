@@ -1846,13 +1846,11 @@ static CHARRANGE last_range;
 #pragma warning(disable: 4706)
 void update_display()
 {
-	int y;
 	REG_PACK *regs;
 	int charidx;
 	int charidx2;
 	CHARFORMAT charf;
 	unsigned short mem;
-	char *out;
 
 	charf.cbSize = sizeof(CHARFORMAT);
 	charf.dwMask = CFM_COLOR;
@@ -1900,51 +1898,53 @@ void update_display()
 	SendDlgItemMessage(reg_dialog, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)regs_text);
 
 	//memory window
-	int x;
-	mem = 0;
-	out = mem_text;
-	for (y = 0; y < 512; y++)
 	{
-		out += sprintf_s(out,100, "%04X ", mem);
-		for (x = 0; x < 128; x++)
+		char *out = mem_text;
+		for (int y = 0; y < 65536; y += 16)
 		{
-			out += sprintf_s(out, 100,"%02X ", peek_fast(mem++));
+			out += sprintf_s(out, 100, "%04X  ", y);
+			for (int i = 0; i < 8; i++)
+				out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + i)));
+			*out++ = ' ';
+			for (int i = 0; i < 8; i++)
+				out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + 8 + i)));
+			*out++ = ' ';
+			for (int i = 0; i < 16; i++)
+			{
+				unsigned char c = peek_fast((unsigned short)(y + i));
+				*out++ = (c < 32 || c > 127) ? '.' : c;
+			}
+			*out++ = '\r';
+			*out++ = '\n';
 		}
-		if ((y%16)==0)
-		{
-			out += sprintf_s(out, 100, "\x0d\x0a");
-			out += sprintf_s(out, 100, "     ");
-			for (x = 0; x < 128; x++)
-				out += sprintf_s(out, 100, "%02X ", (mem+x)&0x7f);
-			out += sprintf_s(out, 100, "\x0d\x0a");
-			out += sprintf_s(out, 100, "     ");
-			for (x = 0; x < 128; x++)
-				out += sprintf_s(out, 100, "%02X ", (mem+x)&0xff);
-		}
-		out += sprintf_s(out, 100, "\x0d\x0a");
+		*out++ = '\0';
+		SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
 	}
-	SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//stack window (last 16 stack entries)
-	out = mem_text;
-	mem = regs->sp;
-	for (y = 0; y < 16; y++)
 	{
-		out += sprintf(out, "%04X : %04X\x0d\x0a", mem, peek_fast(mem)+256*peek_fast(mem+1));
-		mem += 2;
+		char *out = mem_text;
+		mem = regs->sp;
+		for (int y = 0; y < 16; y++)
+		{
+			out += sprintf(out, "%04X : %04X\x0d\x0a", mem, peek_fast(mem) + 256 * peek_fast(mem + 1));
+			mem += 2;
+		}
+		SendDlgItemMessage(stack_dialog, IDC_STACK, WM_SETTEXT, 0, (LPARAM)mem_text);
 	}
-	SendDlgItemMessage(stack_dialog, IDC_STACK, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//fp-stack window
-	out = mem_text;
-	mem = peek_fastw(23656);
-	for (y = 0; y < 6; y++)
 	{
-		unsigned char *fp = peeka_fast(mem);
-		out += sprintf_s(out, 1000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
-		mem += 5;
+		char *out = mem_text;
+		mem = peek_fastw(23656);
+		for (int y = 0; y < 6; y++)
+		{
+			unsigned char *fp = peeka_fast(mem);
+			out += sprintf_s(out, 1000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
+			mem += 5;
+		}
+		SendDlgItemMessage(fpu_dialog, IDC_FPSTACK, WM_SETTEXT, 0, (LPARAM)mem_text);
 	}
-	SendDlgItemMessage(fpu_dialog, IDC_FPSTACK, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//scroll text window
 	charf.crTextColor = 0;
@@ -2004,7 +2004,7 @@ void update_display()
 	static int screen_out[65536];
 	HDC hdc;
 
-	for (x = 0; x < 65536; x++)
+	for (int x = 0; x < 65536; x++)
 	{
 		screen_out[x] = cols[coverage[x]&7];
 	}
@@ -2014,37 +2014,41 @@ void update_display()
 	}
 
 	//instruction stats
-	out = mem_text;
-	for (y = 0; y < 256; y++)
 	{
-		for (x = 0; x < 7; x++)
+		char *out = mem_text;
+		for (int y = 0; y < 256; y++)
 		{
-			char *p;
-			char *last;
+			for (int x = 0; x < 7; x++)
+			{
+				char *p;
+				char *last;
 
-			last = out;
-			//out += sprintf(out, "%-8.8s %4d ", mnemtab[x][y], code_stats[x][y]);
-			out += sprintf(out, "%-*.*s %7d | ", 12,12, mnemtab[x][y], code_stats[x][y]);
+				last = out;
+				//out += sprintf(out, "%-8.8s %4d ", mnemtab[x][y], code_stats[x][y]);
+				out += sprintf(out, "%-*.*s %7d | ", 12, 12, mnemtab[x][y], code_stats[x][y]);
 
-			if (p=strstr(last, "*h")) *p = 'N', *(p+1)=' ';
-			if (p=strstr(last, "#h")) *p = 'N', *(p+1)='N';
-			if (p=strstr(last, "i%")) *(p+1)=((x-3)&1)?'y':'x';
-			if (p=strstr(last, "i%")) *(p+1)=((x-3)&1)?'y':'x';//can be in twice
-			if (p=strstr(last, "@h")) *p = '+', *(p+1)='d';
-			if (p=strstr(last, "^h")) *p = '+', *p='d', *(p+1)=')', *(p+2)=' ';
+				if (p = strstr(last, "*h")) *p = 'N', *(p + 1) = ' ';
+				if (p = strstr(last, "#h")) *p = 'N', *(p + 1) = 'N';
+				if (p = strstr(last, "i%")) *(p + 1) = ((x - 3) & 1) ? 'y' : 'x';
+				if (p = strstr(last, "i%")) *(p + 1) = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
+				if (p = strstr(last, "@h")) *p = '+', *(p + 1) = 'd';
+				if (p = strstr(last, "^h")) *p = '+', *p = 'd', *(p + 1) = ')', *(p + 2) = ' ';
+			}
+			out -= 3;
+			out += sprintf(out, "\x0d\x0a");
 		}
-		out -= 3;
-		out += sprintf(out, "\x0d\x0a");
+		SendDlgItemMessage(stats_dialog, IDC_STATS, WM_SETTEXT, 0, (LPARAM)mem_text);
 	}
-	SendDlgItemMessage(stats_dialog, IDC_STATS, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	//pc trace
-	out = mem_text;
-	for (x = pc_track_pos-1; x >= 0; x--)
-		out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
-	for (x = 511; x >= pc_track_pos; x--)
-		out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
-	SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, WM_SETTEXT, 0, (LPARAM)mem_text);
+	{
+		char *out = mem_text;
+		for (int x = pc_track_pos - 1; x >= 0; x--)
+			out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
+		for (int x = 511; x >= pc_track_pos; x--)
+			out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
+		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, WM_SETTEXT, 0, (LPARAM)mem_text);
+	}
 
 	update_screen();
 

@@ -7,3 +7,4 @@ double decodeFP(unsigned char *q);
 char *get_sysvars(void);
 char *tokenise(char *txt);
 char *basic_sample(void);
+const char *get_keyword_txt(int k);

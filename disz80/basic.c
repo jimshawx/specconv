@@ -242,6 +242,16 @@ char *update_basic(void)
 	return basic;
 }
 
+const char *get_keyword_txt(int k)
+{
+	if (k >= 165 && k <= 255)
+	{
+		k -= 165;
+		return keywords[k].name;
+	}
+	return "";
+}
+
 double decodeFP(unsigned char *q)
 {
 	/*

@@ -408,7 +408,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 
 		case 0xDD:
 			address++;
-			C = 'X';
+			C = 'x';
 			if (peek_fast(address)!= 0xCB)
 			{
 				*code = mnemtypeXX[peek_fast(address)];
@@ -426,7 +426,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 
 		case 0xFD:
 			address++;
-			C = 'Y';
+			C = 'y';
 			if (peek_fast(address) != 0xCB)
 			{
 				*code = mnemtypeXX[peek_fast(address)];
@@ -481,7 +481,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 		//strcat(instr, offset&0x80? "-":"+");
 		//J = (byte)(offset&0x80?256-offset:offset);
 		//sprintf(H, "%02X", J);
-		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2));
+		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, pc));
 		
 		//sprintf(H, "%04X", J+pc);
 		//sprintf(H, "%02X (%04X)", J, J+pc);
@@ -494,7 +494,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		//sprintf(H, "%04X", peek_fast(address)+256*(int)peek_fast(address+1));
-		sprintf(H, "%s", pc_to_label(peek_fast(address) + 256 * (int)peek_fast(address + 1)));
+		sprintf(H, "%s", pc_to_label(peek_fast(address) + 256 * (int)peek_fast(address + 1), 0, pc));
 		*loc = peek_fast(address)+256*(int)peek_fast(address+1);
 		strcat(instr, H);
 		strcat(instr, P+1);

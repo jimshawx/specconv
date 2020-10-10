@@ -14,6 +14,7 @@ extern HWND dis_dialog;
 #include <string.h>
 #include <stdio.h>
 #include <assert.h>
+#include <ctype.h>
 
 #include "disview.h"
 #include "emu.h"
@@ -22,6 +23,7 @@ extern HWND dis_dialog;
 #include "z80toC.h"
 #include "logger.h"
 #include "daos.h"
+#include "basic.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -619,13 +621,14 @@ void disview_get_labels(void)
 	}
 }
 
-char *pc_to_label(unsigned short pc)
+char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 {
 	static char labeltext[1000];
+	o; pc;
 
 	if (!db_loaded)
 	{
-		sprintf_s(labeltext, 1000, "%04X", pc);
+		sprintf_s(labeltext, 1000, "%04X", target);
 		return labeltext;
 	}
 
@@ -633,32 +636,47 @@ char *pc_to_label(unsigned short pc)
 	ZX_LABEL *lastlabel = NULL;
 	int count = labelres->count;
 
+	/*
+	unsigned char t[10] = { 0 };
+	wchar_t wc = 0x2191;
+	WideCharToMultiByte(CP_UTF8, 0, &wc, 1, (LPSTR)t, 10, NULL, FALSE);
+	//e2 86 91
+	wc = 0x2193;
+	WideCharToMultiByte(CP_UTF8, 0, &wc, 1, (LPSTR)t, 10, NULL, FALSE);
+	//e2 86 93
 
 	//+U2191 up arrow
 	//+U2193 down arrow
+	*/
+
 	while (count--)
 	{
-		if (pc < label->address)
+		if (target < label->address)
 		{
-			if (pc != label->address)
+			if (target != label->address)
 			{
 				label = lastlabel;
 				if (label == NULL) break;
 			}
-			unsigned short offset = pc - label->address;
+
+			char *dir = "";
+			//if (target < pc) dir = "\xe2\x86\x91";
+			//else if (target > pc) dir = "\xe2\x86\x93";
+
+			unsigned short offset = target - label->address;
 			if (offset == 0)
-				sprintf_s(labeltext, 1000, "%s", label->name);
+				sprintf_s(labeltext, 1000, "%s%s", label->name, dir);
 			else if (offset < 256)
-				sprintf_s(labeltext, 1000, "%s+%02X", label->name, (unsigned int)offset);
+				sprintf_s(labeltext, 1000, "%s+%02Xh%s", label->name, (unsigned int)offset, dir);
 			else
-				sprintf_s(labeltext, 1000, "%s+%04X", label->name, (unsigned int)offset);
+				sprintf_s(labeltext, 1000, "%s+%04Xh%s", label->name, (unsigned int)offset, dir);
 
 			return labeltext;
 		}
 		lastlabel = label;
 		label++;
 	}
-	sprintf_s(labeltext, 1000, "%04X", pc);
+	sprintf_s(labeltext, 1000, "%04Xh", target);
 	return labeltext;
 }
 
@@ -711,12 +729,58 @@ void disassemble_advanced(void)
 
 
 	//insert_sysvars();
+	
+	//some ROM data areas
+	{
+		struct
+		{
+			unsigned short start;
+			unsigned short end;
+		} data[] = {
+			{0x13, 0x17},//unused
+			{0x25, 0x27},//unused
+			{0x2b, 0x2f},//unused
+			{0x5f, 0x65},//unused
+			{0x95, 0x204},//token table
+			{0x205, 0x28d},//key tables
+			{0x46e, 0x4a9},//semi tones
+			{0x4aa, 0x4c1},//zx81 code
+			{0x9a1, 0x9f3},//cassett messages (uses DEFM - a string ending with last character + 0x80)
+			{0xa11, 0xa22},//control character table
+			{0xfa0, 0xfa8},//editing keys table
+			{0x1391, 0x1554},//report messages (DEFM)
+			{0x15af,0x15c3},//initial channel information
+			{0x15c6,0x15d2},//initial stream data
+			{0x162d, 0x1633}, //channel code look-up table
+			{0x1716,0x171b},//close stream look-up table
+			{0x177a,0x1780},//open stream lookup table
+			{0x1a48, 0x1a79},//syntax tables
+			{0x1a7a,0x1b16},//parameter table (CLASS-xx)
+			{0x1c01,0x1c0c},//command class table
+			{0x2596,0x25ae},//scanning function table
+			{0x2795,0x27af},//table of operators
+			{0x2780,0x27bc},//table of priorities
+			{0x32c5,0x32d6},//fp constants
+			{0x32d7,0x335a},//fp routines (words)
+			{0x386e,0x3cff},//spare
+			{0x3d00,0x3fff},//character set
+		};
 
+		for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
+		{
+			ZX_TYPE zx;
+			zx.address = data[i].start;
+			zx.size = data[i].end - data[i].start + 1;
+			zx.type = MK_DATA_RD;
+			//save_type(&zx);
+		}
+	}
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *lastlabel = label + labelres->count;
 
 	char *output = malloc(10000000);
 	char *t = output;
+	t += sprintf_s(t, 10000000, "\xef\xbb\xbf");//UTF-8 BOM
 
 	int pc = 0;
 
@@ -741,7 +805,7 @@ void disassemble_advanced(void)
 		int count = typeres->count;
 		while (count--)
 		{
-			for (int i = type->address; i < type->size; i++)
+			for (int i = type->address; i < type->address + type->size; i++)
 				types[i] = type->type;
 			type++;
 		}
@@ -761,8 +825,20 @@ void disassemble_advanced(void)
 		M_TYPE type;
 		int target;
 		
-		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8, 207
+		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
 			types[pc + 1] = MK_DATA_RD;
+		if (peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
+		{
+			unsigned int i = pc+1;
+			//while (i < (unsigned short)pc + 100)
+			while (i < 65536)
+			{
+				types[i] = MK_DATA_RD;//todo: should add some autocomments to these locations
+				if (peek_fast((unsigned short)i) == 0x38)
+					break;
+				i++;
+			}
+		}
 
 		int size = DAsm(line, (unsigned short)pc, &type, &target, (unsigned short)pc);
 		switch (type)
@@ -841,7 +917,7 @@ void disassemble_advanced(void)
 			//asm
 			static char defb[100];
 			unsigned char b = peek_fast((unsigned short)pc);
-			sprintf_s(defb, 100, "DEFB %02Xh", b);
+			sprintf_s(defb, 100, "defb %02Xh", b);
 			row.asm = defb;
 
 			//autocomment
@@ -850,6 +926,10 @@ void disassemble_advanced(void)
 			{
 				sprintf_s(autoc, 100, "%c", b);
 				row.autocomment = autoc;
+			}
+			else if (b >= 165)
+			{
+				row.autocomment = (char *)get_keyword_txt(b);
 			}
 			else
 			{
@@ -879,14 +959,14 @@ void disassemble_advanced(void)
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "CODE XREF: %04X,%s", cxrefs[pc], pc_to_label((unsigned short)cxrefs[pc]));
+			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[pc], pc_to_label((unsigned short)cxrefs[pc], 0, (unsigned short)pc));
 			row.xrefs = tmp;
 		}
 		else if (dxrefs[pc])
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "DATA XREF: %04X,%s", dxrefs[pc], pc_to_label((unsigned short)dxrefs[pc]));
+			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[pc], pc_to_label((unsigned short)dxrefs[pc], 0, (unsigned short)pc));
 			row.xrefs = tmp;
 		}
 		else
@@ -896,7 +976,7 @@ void disassemble_advanced(void)
 		//comment
 		row.comment = NULL;
 
-		t += sprintf_s(t, 1000, "%04X %-15s %-20s ;%-5s %s %s", row.address, row.label ? row.label : "", row.asm, row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
+		t += sprintf_s(t, 1000, "%04X %-15s %-20s ; %-5s %s %s", row.address, row.label ? row.label : "", row.asm, row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
 		t += sprintf_s(t, 1000, "\r\n");
 
 		pc += size;
