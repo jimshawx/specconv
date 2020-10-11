@@ -12,6 +12,7 @@
 #include "daos.h"
 #include "database.h"
 #include "logger.h"
+#include "dbgmem.h"
 
 static int init_and_upgrade_schema(sqlite3 *db);
 
@@ -368,6 +369,7 @@ void LABEL_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 2);
 	zx->name = db_strdup(res, sqlite3_column_text(stmt, 3));
 	zx->dbid = sqlite3_column_int(stmt, 4);
+	zx->source = (ZX_SOURCE)sqlite3_column_int(stmt, 5);
 }
 
 void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
@@ -375,12 +377,13 @@ void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
 	sqlite3_bind_int(stmt, 1, zx->address);
 	sqlite3_bind_text(stmt, 2, zx->name, -1, NULL);
 	sqlite3_bind_int(stmt, 3, zx->dbid);
+	sqlite3_bind_int(stmt, 4, zx->source);
 }
 
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
 {
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxlabel (time, address, name, dbid) values (julianday('now'), ?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxlabel (time, address, name, dbid, source) values (julianday('now'), ?,?,?,?);", -1, &stmt, NULL);
 	LABEL_map_out(zx, stmt);
 	int err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXLABEL %s\n", sqlite3_errmsg(db));
@@ -398,14 +401,14 @@ void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count)
 DB_RES *search_ZXLABEL(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel order by time;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
 
 DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel where dbid = ? and name = ? order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? and name = ? order by time;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	sqlite3_bind_text(stmt, 2, name, -1, NULL);
 	SEARCH_EXECUTE(LABEL_map_in);
@@ -414,7 +417,7 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid from zxlabel where dbid = ? order by address;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
@@ -427,10 +430,12 @@ void TYPE_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	ZX_TYPE *zx = (ZX_TYPE *)db_rowptr(res);
 	zx->id = sqlite3_column_int(stmt, 0);
 	zx->time = sqlite3_column_double(stmt, 1);
-	zx->type = sqlite3_column_int(stmt, 2);
+	zx->type = (ZX_DATA_TYPE)sqlite3_column_int(stmt, 2);
 	zx->address = (unsigned short)sqlite3_column_int(stmt, 3);
-	zx->size = (unsigned short)sqlite3_column_int(stmt, 4);
+	zx->size = (unsigned int)sqlite3_column_int(stmt, 4);
 	zx->dbid = sqlite3_column_int(stmt, 5);
+	zx->source = (ZX_SOURCE)sqlite3_column_int(stmt, 6);
+	zx->structid = sqlite3_column_int(stmt, 7);
 }
 
 void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
@@ -439,13 +444,15 @@ void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
 	sqlite3_bind_int(stmt, 2, zx->address);
 	sqlite3_bind_int(stmt, 3, zx->size);
 	sqlite3_bind_int(stmt, 4, zx->dbid);
+	sqlite3_bind_int(stmt, 5, zx->source);
+	sqlite3_bind_int(stmt, 6, zx->structid);
 }
 
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size, dbid) values (julianday('now'),?,?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size, dbid, source, structid) values (julianday('now'),?,?,?,?,?,?);", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
 	err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE)
@@ -465,14 +472,14 @@ void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count)
 DB_RES *search_ZXTYPE(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid from zxtype order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid from zxtype order by time;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
 DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid from zxtype where dbid = ? order by address;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid from zxtype where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
@@ -553,11 +560,16 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 						"create index zxtype_dbid on zxtype (dbid);"\
 						"create index zxtype_time on zxtype (time asc);"},
 	{ 2,"db name unique",	"create unique index zxdb_name_unique on zxdb (name);" },
-	{ 3, "settings",	"create table zxsetting (id integer primary key autoincrement, name text not null, valueint int, valuestring text);"\
+	{ 3,"settings",		"create table zxsetting (id integer primary key autoincrement, name text not null, valueint int, valuestring text);"\
 						"create index zxsetting_id on zxsetting (id);"\
 						"create index zxsetting_name on zxsetting (name);" },
-	{ 4, "settings2",	"drop index zxsetting_name;"\
+	{ 4,"settings2",	"drop index zxsetting_name;"\
 						"create unique index zxsetting_name on zxsetting (name);" },
+	{ 5,"source",		"alter table zxtype add column source int;"\
+						"update zxtype set source = 0;"\
+						"alter table zxtype add column structid int;"\
+						"alter table zxlabel add column source int;"\
+						"update zxlabel set source = 0;"}
 };
 
 //---------------------------------------------------------------------------------------
@@ -671,33 +683,3 @@ static int init_and_upgrade_schema(sqlite3 *db)
 
 	return 0;
 }
-
-/*
-#include "disview.h"
-extern ROM_LABEL rom_labels[];
-void insert_ROM_labels(sqlite3 *db, int dbid)
-{
-	int count;
-	ROM_LABEL *lab = &rom_labels[0];
-	ZX_LABEL l;
-	l.dbid = dbid;
-
-	DB_RES *start = search_ZXLABEL_by_name(db, dbid, lab->label);
-	count = start->count;
-	db_free(start);
-	if (count != 0)
-		return;
-
-	begin(db);
-
-	while (lab->label != NULL)
-	{
-		l.address = lab->address;
-		l.name = (char *)lab->label;
-		save_ZXLABEL(db, &l);
-		lab++;
-	}
-
-	commit(db);
-}
-*/

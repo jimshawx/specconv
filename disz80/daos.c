@@ -9,6 +9,8 @@
 #include "daos.h"
 #include "database.h"
 #include "logger.h"
+#include "dbgmem.h"
+#include "labels.h"
 
 static sqlite3 *database = NULL;
 static int databaseid = -1;
@@ -24,6 +26,16 @@ void daos_shutdown()
 	database = NULL;
 }
 
+void bulk_insert_begin(void)
+{
+	begin(database);
+}
+
+void bulk_insert_end(void)
+{
+	commit(database);
+}
+
 DB_RES *search_databases(void)
 {
 	return search_ZXDB(database);
@@ -32,6 +44,16 @@ DB_RES *search_databases(void)
 DB_RES *search_labels(void)
 {
 	return search_ZXLABEL_by_dbid(database, databaseid);
+}
+
+int get_label_by_name(char *name, ZX_LABEL *zx)
+{
+	DB_RES *res = search_ZXLABEL_by_name(database, databaseid, name);
+	int count = res->count;
+	if (count == 1)
+		*zx = *(ZX_LABEL *)res->rows;
+	free_result(res);
+	return count == 1;
 }
 
 DB_RES *search_types(void)
@@ -86,6 +108,7 @@ int create_db(char *name)
 		ZX_DB db;
 		db.name = name;
 		databaseid = save_ZXDB(database, &db);
+		gen_rom_labels();
 		return databaseid;
 	}
 	return -1;
@@ -242,7 +265,7 @@ int import_db(char *filename)
 				jname->valuestring == NULL)
 				goto fail;
 
-			ZX_LABEL zx;
+			ZX_LABEL zx = { 0 };
 			zx.address = (unsigned short)jaddress->valueint;
 			zx.name = jname->valuestring;
 			zx.dbid = databaseid;
@@ -266,10 +289,10 @@ int import_db(char *filename)
 				!cJSON_IsNumber(jtype))
 				goto fail;
 
-			ZX_TYPE zx;
+			ZX_TYPE zx = { 0 };
 			zx.address = (unsigned short)jaddress->valueint;
 			zx.size = (unsigned short)jsize->valueint;
-			zx.type = (MK_TYPE)jtype->valueint;
+			zx.type = (ZX_DATA_TYPE)jtype->valueint;
 			zx.dbid = databaseid;
 
 			if (save_ZXTYPE(database, &zx) == 01)

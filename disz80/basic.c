@@ -454,20 +454,48 @@ static const SYSVAR if1_sysvars[] = {
 	{0, 23792,"", "Start of Microdrive MAPS or CHANS"},
 };
 
-void insert_sysvars(void)
+void gen_sysvar_labels_48k(void)
 {
 	const SYSVAR *sv = sysvars;
-	for (int i = 0; i < sizeof sysvars / sizeof * sysvars; i++, sv++)
+	for (int i = 0; i < sizeof sysvars / sizeof *sysvars; i++, sv++)
 	{
-		ZX_LABEL label;
+		ZX_LABEL label = { 0 };
 		label.address = sv->address;
 		label.name = (char *)sv->name;
+		label.source = LIBRARY;
 		save_label(&label);
 
-		ZX_TYPE type;
+		ZX_TYPE type = { 0 };
 		type.address = sv->address;
-		type.type = MK_DATA_RD | MK_DATA_WR;
+		if (sv->size == 2)
+			type.type = DEFW;
+		else
+			type.type = DEFB;
 		type.size = sv->size;
+		type.source = LIBRARY;
+		save_type(&type);
+	}
+}
+
+void gen_sysvar_if1_labels(void)
+{
+	const SYSVAR *sv = if1_sysvars;
+	for (int i = 0; i < sizeof if1_sysvars / sizeof *if1_sysvars; i++, sv++)
+	{
+		ZX_LABEL label = { 0 };
+		label.address = sv->address;
+		label.name = (char *)sv->name;
+		label.source = LIBRARY;
+		save_label(&label);
+
+		ZX_TYPE type = { 0 };
+		type.address = sv->address;
+		if (sv->size == 2)
+			type.type = DEFW;
+		else
+			type.type = DEFB;
+		type.size = sv->size;
+		type.source = LIBRARY;
 		save_type(&type);
 	}
 }

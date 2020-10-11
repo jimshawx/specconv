@@ -1,3 +1,20 @@
+//---------------------------------------------------------------------------------------
+// (C) Copyright James Shaw 2020. All Rights Reserved.
+//---------------------------------------------------------------------------------------
+#include <stdlib.h>
+#include <stdio.h>
+
+#include "labels.h"
+#include "daos.h"
+#include "logger.h"
+#include "dbgmem.h"
+#include "basic.h"
+
+typedef struct
+{
+	unsigned short address;
+	char *const label;
+} ROM_LABEL;
 
 const ROM_LABEL rom_labels[]=
 {
@@ -1072,14 +1089,8 @@ void loadcsrd()
 			if (line[4] == '\t')
 			{
 				unsigned short address = (unsigned short)strtoul((char *)line, NULL, 16);
-				if (address == 0xDEFB)
+				if (address == 0xDEFB)//defb isn't a label
 					continue;
-
-				if (address == 0x30A5)
-					address = 0x30A5;
-
-				if (address == 0x385d)
-					address = 0x385d;
 
 				unsigned char *l = line + 5;
 				if (line[5] == '\n')
@@ -1103,3 +1114,214 @@ void loadcsrd()
 	fclose(f);
 }
 */
+
+static void gen_rom_labels_48k()
+{
+	int count;
+	ROM_LABEL *lab = &rom_labels[0];
+	ZX_LABEL l = { 0 };
+
+	while (lab->label != NULL)
+	{
+		l.address = lab->address;
+		l.name = (char *)lab->label;
+		l.source = LIBRARY;
+		save_label(&l);
+		lab++;
+	}
+}
+
+static void gen_rom_data_48k(void)
+{
+	//some ROM data areas
+	static const struct
+	{
+		unsigned short start;
+		unsigned short end;
+		ZX_DATA_TYPE type;
+	} data[] = {
+		{0x13, 0x17, DEFB},//unused
+		{0x25, 0x27, DEFB},//unused
+		{0x2b, 0x2f, DEFB},//unused
+		{0x5f, 0x65, DEFB},//unused
+		{0x95, 0x204, DEFB},//token table
+		{0x205, 0x28d, DEFB},//key tables
+		{0x46e, 0x4a9, DEFB},//semi tones
+		{0x4aa, 0x4c1, DEFB},//zx81 code
+		{0x9a1, 0x9f3, DEFB},//cassett messages (uses DEFM - a string ending with last character + 0x80)
+		{0xa11, 0xa22, DEFB},//control character table
+		{0xfa0, 0xfa8, DEFB},//editing keys table
+		{0x1391, 0x1554, DEFM},//report messages (DEFM)
+		{0x15af,0x15c3, DEFB},//initial channel information
+		{0x15c6,0x15d2, DEFB},//initial stream data
+		{0x162d, 0x1633, DEFB}, //channel code look-up table
+		{0x1716,0x171b, DEFB},//close stream look-up table
+		{0x177a,0x1780, DEFB},//open stream lookup table
+		{0x1a48, 0x1a79, DEFB},//syntax tables
+		{0x1a7a,0x1b16, DEFB},//parameter table (CLASS-xx)
+		{0x1c01,0x1c0c, DEFB},//command class table
+		{0x2596,0x25ae, DEFB},//scanning function table
+		{0x2795,0x27af, DEFB},//table of operators
+		{0x2780,0x27bc, DEFB},//table of priorities
+		{0x32c5,0x32d6, DEFB},//fp constants
+		{0x32d7,0x335a, DEFA},//fp routines (words)
+		{0x386e,0x3cff, DEFB},//spare
+		{0x3d00,0x3fff, DEFB},//character set
+	};
+
+	for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
+	{
+		ZX_TYPE zx = { 0 };
+		zx.address = data[i].start;
+		zx.size = data[i].end - data[i].start + 1;
+		zx.type = data[i].type;
+		zx.source = LIBRARY;
+		save_type(&zx);
+	}
+}
+
+static void gen_screen_labels(void)
+{
+	ZX_LABEL label = { 0 };
+	label.address = 16384;
+	label.name = "SCREEN";
+	label.source = LIBRARY;
+	save_label(&label);
+
+	label.address = 22528;
+	label.name = "ATTRIBUTES";
+	save_label(&label);
+
+	ZX_TYPE type = { 0 };
+	type.address = 16384;
+	type.type = DEFS;
+	type.size = 6144;
+	type.source = LIBRARY;
+	save_type(&type);
+
+	type.address = 22528;
+	type.size = 768;
+	save_type(&type);
+}
+
+void gen_rom_labels(void)
+{
+	ZX_LABEL start;
+	if (!get_label_by_name("START", &start))
+	{
+		bulk_insert_begin();
+
+		gen_sysvar_if1_labels();
+		gen_sysvar_labels_48k();
+		gen_rom_data_48k();
+		gen_rom_labels_48k();
+		gen_screen_labels();
+		bulk_insert_end();
+	}
+}
+
+//at 32d7h
+const char *const calculator_labels[66]={
+"jump-true",
+"exchange",
+"delete",
+"subtract",
+"multiply",
+"division",
+"to-power",
+"or",
+"no-&-no",
+"no-l-eql",
+"no-gr-eq",
+"nos-neql",
+"no-grtr",
+"no-less",
+"nos-eql",
+"addition",
+"str-&-no",
+"str-l-eql",
+"str-gr-eq",
+"strs-neql",
+"str-grtr",
+"str-less",
+"strs-eql",
+"strs-add",
+"val$",
+"usr-$",
+"read-in",
+"negate",
+"code",
+"val",
+"len",
+"sin",
+"cos",
+"tan",
+"asn",
+"acs",
+"atn",
+"ln",
+"exp",
+"int",
+"sqr",
+"sgn",
+"abs",
+"peek",
+"in",
+"usr-no",
+"str$",
+"chr$",
+"not",
+"duplicate",
+"n-mod-m",
+"jump",
+"stk-data",
+"dec-jr-nz",
+"less-0",
+"greater-0",
+"end-calc",
+"get-argt",
+"truncate",
+"fp-calc-2",
+"e-to-fp",
+"re-stack",
+
+"series-06",
+"stk-zero",
+"st-mem-0",
+"get-mem-0",
+};
+
+const char *get_calculator_label(unsigned char b)
+{
+	switch (b)
+	{
+		case 0x86: return "series-06";
+		case 0x88: return "series-08";
+		case 0x8C: return "series-0C";
+
+		case 0xA0: return "stk-zero";
+		case 0xA1: return "stk-one";
+		case 0xA2: return "stk-half";
+		case 0xA3: return "stk-pi/2";
+		case 0xA4: return "stk-ten";
+
+		case 0xC0: return "stk-mem-0";
+		case 0xC1: return "stk-mem-1";
+		case 0xC2: return "stk-mem-2";
+		case 0xC3: return "stk-mem-3";
+		case 0xC4: return "stk-mem-4";
+		case 0xC5: return "stk-mem-5";
+
+		case 0xE0: return "get-mem-0";
+		case 0xE1: return "get-mem-1";
+		case 0xE2: return "get-mem-2";
+		case 0xE3: return "get-mem-3";
+		case 0xE4: return "get-mem-4";
+		case 0xE5: return "get-mem-5";
+
+		default:
+			if (b <= 65)
+				return calculator_labels[b];
+			return "(unknown)";
+	}
+}

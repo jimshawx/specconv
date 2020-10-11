@@ -232,6 +232,7 @@
     <ClCompile Include="disview.c" />
     <ClCompile Include="emu.c" />
     <ClCompile Include="files.c" />
+    <ClCompile Include="labels.c" />
     <ClCompile Include="logger.c" />
     <ClCompile Include="machine.c" />
     <ClCompile Include="settings.c" />
@@ -253,6 +254,7 @@
     <ClInclude Include="emu.h" />
     <ClInclude Include="files.h" />
     <ClInclude Include="ins.h" />
+    <ClInclude Include="labels.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="machine.h" />
     <ClInclude Include="settings.h" />

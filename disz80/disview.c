@@ -24,6 +24,7 @@ extern HWND dis_dialog;
 #include "logger.h"
 #include "daos.h"
 #include "basic.h"
+#include "labels.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -727,54 +728,8 @@ void disassemble_advanced(void)
 		return;
 	}
 
+	gen_rom_labels();
 
-	//insert_sysvars();
-	
-	//some ROM data areas
-	{
-		struct
-		{
-			unsigned short start;
-			unsigned short end;
-		} data[] = {
-			{0x13, 0x17},//unused
-			{0x25, 0x27},//unused
-			{0x2b, 0x2f},//unused
-			{0x5f, 0x65},//unused
-			{0x95, 0x204},//token table
-			{0x205, 0x28d},//key tables
-			{0x46e, 0x4a9},//semi tones
-			{0x4aa, 0x4c1},//zx81 code
-			{0x9a1, 0x9f3},//cassett messages (uses DEFM - a string ending with last character + 0x80)
-			{0xa11, 0xa22},//control character table
-			{0xfa0, 0xfa8},//editing keys table
-			{0x1391, 0x1554},//report messages (DEFM)
-			{0x15af,0x15c3},//initial channel information
-			{0x15c6,0x15d2},//initial stream data
-			{0x162d, 0x1633}, //channel code look-up table
-			{0x1716,0x171b},//close stream look-up table
-			{0x177a,0x1780},//open stream lookup table
-			{0x1a48, 0x1a79},//syntax tables
-			{0x1a7a,0x1b16},//parameter table (CLASS-xx)
-			{0x1c01,0x1c0c},//command class table
-			{0x2596,0x25ae},//scanning function table
-			{0x2795,0x27af},//table of operators
-			{0x2780,0x27bc},//table of priorities
-			{0x32c5,0x32d6},//fp constants
-			{0x32d7,0x335a},//fp routines (words)
-			{0x386e,0x3cff},//spare
-			{0x3d00,0x3fff},//character set
-		};
-
-		for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
-		{
-			ZX_TYPE zx;
-			zx.address = data[i].start;
-			zx.size = data[i].end - data[i].start + 1;
-			zx.type = MK_DATA_RD;
-			//save_type(&zx);
-		}
-	}
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *lastlabel = label + labelres->count;
 
@@ -792,21 +747,27 @@ void disassemble_advanced(void)
 		char *xrefs;
 		char *comment;
 		char *autocomment;
-	} row;
+	} row = { 0 };
 
-	static MK_TYPE types[65536];
+	static ZX_TYPE *types[65536];
 	{
 		//todo: optimise this
 		ZX_TYPE *type = (ZX_TYPE *)typeres->rows;
 
+		static ZX_TYPE builtin_code_type = { 0 };
+		builtin_code_type.address = 0;
+		builtin_code_type.size = 65536;
+		builtin_code_type.type = CODE;
+		builtin_code_type.source = BUILTIN;
+		
 		for (int i = 0; i < 65536; i++)
-			types[i] = MK_CODE;
+			types[i] = &builtin_code_type;
 
 		int count = typeres->count;
 		while (count--)
 		{
-			for (int i = type->address; i < type->address + type->size; i++)
-				types[i] = type->type;
+			for (unsigned int i = type->address; i < type->address + type->size; i++)
+				types[i] = type;
 			type++;
 		}
 	}
@@ -818,6 +779,18 @@ void disassemble_advanced(void)
 	memset(cxrefs, 0, sizeof cxrefs);
 	memset(dxrefs, 0, sizeof dxrefs);
 
+	static ZX_TYPE builtin_defb_type = { 0 };
+	builtin_defb_type.address = 0;
+	builtin_defb_type.size = 65536;
+	builtin_defb_type.type = DEFB;
+	builtin_defb_type.source = BUILTIN;
+
+	static ZX_TYPE builtin_defw_type = { 0 };
+	builtin_defw_type.address = 0;
+	builtin_defw_type.size = 65536;
+	builtin_defw_type.type = DEFW;
+	builtin_defw_type.source = BUILTIN;
+
 	pc = 0;
 	while (pc < 65536)
 	{
@@ -825,15 +798,24 @@ void disassemble_advanced(void)
 		M_TYPE type;
 		int target;
 		
+
+
+		static ZX_TYPE builtin_defc_type = { 0 };
+		builtin_defc_type.address = 0;
+		builtin_defc_type.size = 65536;
+		builtin_defc_type.type = DEFC;
+		builtin_defc_type.source = BUILTIN;
+
 		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
-			types[pc + 1] = MK_DATA_RD;
+			types[pc + 1] = &builtin_defb_type;
+
 		if (peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
 		{
 			unsigned int i = pc+1;
 			//while (i < (unsigned short)pc + 100)
 			while (i < 65536)
 			{
-				types[i] = MK_DATA_RD;//todo: should add some autocomments to these locations
+				types[i] = &builtin_defc_type;
 				if (peek_fast((unsigned short)i) == 0x38)
 					break;
 				i++;
@@ -850,30 +832,24 @@ void disassemble_advanced(void)
 			//data src
 			case M_DSRCW:
 				dxrefs[target] = pc;
-				types[target] &= ~MK_CODE;
-				types[target+1] &= ~MK_CODE;
-				types[target] |= MK_DATA_RD;
-				types[target+1] |= MK_DATA_RD;
+				types[target] = &builtin_defw_type;
+				types[target+1] = &builtin_defw_type;
 				break;
 			//data src
 			case M_DSRCB:
 				dxrefs[target] = pc;
-				types[target] &= ~MK_CODE;
-				types[target] |= MK_DATA_RD;
+				types[target] = &builtin_defb_type;
 				break;
 			//data dest
 			case M_DDSTW:
 				dxrefs[target] = pc;
-				types[target] &= ~MK_CODE;
-				types[target + 1] &= ~MK_CODE;
-				types[target] |= MK_DATA_WR;
-				types[target + 1] |= MK_DATA_WR;
+				types[target] = &builtin_defw_type;
+				types[target + 1] = &builtin_defw_type;
 				break;
 			//data dest
 			case M_DDSTB:
 				dxrefs[target] = pc;
-				types[target] &= ~MK_CODE;
-				types[target] |= MK_DATA_WR;
+				types[target] = &builtin_defb_type;
 				break;
 			//code dest relative
 			case M_CDSTR:
@@ -900,7 +876,7 @@ void disassemble_advanced(void)
 
 		int size = 0;
 
-		if (types[pc] & MK_CODE)
+		if (types[pc]->type == CODE)
 		{
 			//asm
 			static char disasm[256];
@@ -912,7 +888,7 @@ void disassemble_advanced(void)
 			//autocomment
 			row.autocomment = NULL;
 		}
-		else
+		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{
 			//asm
 			static char defb[100];
@@ -937,6 +913,63 @@ void disassemble_advanced(void)
 			}
 
 			size = 1;
+		}
+		else if (types[pc]->type == DEFC)
+		{
+			//asm
+			static char defb[100];
+			unsigned char b = peek_fast((unsigned short)pc);
+			sprintf_s(defb, 100, "defb %02Xh,%s", b, get_calculator_label(b));
+			row.asm = defb;
+
+			//autocomment
+			row.autocomment = NULL;
+
+			size = 1;
+		}
+		else if (types[pc]->type == DEFW)
+		{
+			//asm
+			static char defw[100];
+			unsigned short b = peek_fastw((unsigned short)pc);
+			sprintf_s(defw, 100, "defw %04Xh", b);
+			row.asm = defw;
+
+			//autocomment
+			row.autocomment = NULL;
+
+			size = 2;
+		}
+		else if (types[pc]->type == DEFA)
+		{
+			//asm
+			static char defw[100];
+			unsigned short b = peek_fastw((unsigned short)pc);
+			sprintf_s(defw, 100, "defw %s", pc_to_label(b, 0, (unsigned short)pc));
+			row.asm = defw;
+
+			//autocomment
+			row.autocomment = NULL;
+
+			size = 2;
+		}
+		else if (types[pc]->type == DEFS)
+		{
+			ZX_TYPE *curr_type = types[pc];
+			int defb = pc;
+			while (defb < 65536 && types[defb++] == curr_type)
+				size++;
+
+			static char defs[100];
+			sprintf_s(defs, 100, "defs %d", size);
+			row.asm = defs;
+
+			//autocomment
+			row.autocomment = NULL;
+		}
+		else
+		{
+			assert(0);
 		}
 
 		if (label && pc >= label->address)

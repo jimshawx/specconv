@@ -75,11 +75,6 @@ unsigned short find_next_pc(void);
 int get_pc_text_line(void);
 unsigned short get_pc_at_line(int line);
 
-typedef struct
-{
-	unsigned short address;
-	char *const label;
-} ROM_LABEL;
 
 void disview_database_changed(void);
 void disview_get_labels(void);
