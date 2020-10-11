@@ -27,7 +27,7 @@
 #include "sound.h"
 #include "ay8912.h"
 #include "basic.h"
-#include "stats.h"
+#include "coverage.h"
 #include "daos.h"
 #include "dbgmem.h"
 #include "disview.h"
@@ -1750,6 +1750,7 @@ LRESULT CALLBACK DialogProc(
 					show_cov ^= 1;
 					ShowWindow(coverage_window, show_cov?SW_SHOW:SW_HIDE);
 					ShowWindow(stats_dialog, show_cov?SW_SHOW:SW_HIDE);
+					disview_apply_coverage();
 					update_display();
 					break;
 

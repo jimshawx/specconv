@@ -13,7 +13,7 @@
 #include "specem.h"
 #include "sound.h"
 #include "ay8912.h"
-#include "stats.h"
+#include "coverage.h"
 #include "dbgmem.h"
 
 //---------------------------------------------------------------------------------------

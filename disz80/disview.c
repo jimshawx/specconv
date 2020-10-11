@@ -25,6 +25,7 @@ extern HWND dis_dialog;
 #include "daos.h"
 #include "basic.h"
 #include "labels.h"
+#include "coverage.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -609,6 +610,21 @@ void disview_database_changed(void)
 	typeres = search_types();
 	db_loaded = 1;
 
+	reset_coverage();
+	disview_get_labels();
+	disassemble_advanced();
+}
+
+void disview_apply_coverage(void)
+{
+	disview_close();
+
+	apply_coverage();
+
+	labelres = search_labels();
+	typeres = search_types();
+	db_loaded = 1;
+
 	disview_get_labels();
 	disassemble_advanced();
 }
@@ -815,7 +831,7 @@ void disassemble_advanced(void)
 		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
 			types[pc + 1] = &builtin_defb_type;
 
-		if (peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
+		if (pc < 16384 && peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
 		{
 			unsigned int i = pc+1;
 			//while (i < (unsigned short)pc + 100)

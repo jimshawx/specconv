@@ -1117,8 +1117,7 @@ void loadcsrd()
 
 static void gen_rom_labels_48k()
 {
-	int count;
-	ROM_LABEL *lab = &rom_labels[0];
+	const ROM_LABEL *lab = &rom_labels[0];
 	ZX_LABEL l = { 0 };
 
 	while (lab->label != NULL)

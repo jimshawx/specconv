@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright Jim Shaw 2004
+// (C) Copyright James Shaw 2004. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,7 @@
 #include "sound.h"
 #include "specem.h"
 #include "ay8912.h"
-#include "stats.h"
+#include "coverage.h"
 #include "dbgmem.h"
 
 //---------------------------------------------------------------------------------------
@@ -290,6 +290,18 @@ unsigned short pop(void)
 	t = peekw(regs.sp);
 	regs.sp += 2;
 return t;
+}
+
+unsigned short inline jumptargetJ(unsigned short target)
+{
+	mark_jump(target, JUMP);
+	return target;
+}
+
+unsigned short inline jumptargetC(unsigned short target)
+{
+	mark_jump(target, CALL);
+	return target;
 }
 
 //---------------------------------------------------------------------------------------
@@ -2230,13 +2242,13 @@ static void jp_nzi16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_ZF))
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void jp_i16(void)
 {
 	cycles_used += 10;
-	regs.pc = regs.memptr = get_imm16();
+	regs.pc = regs.memptr = jumptargetJ(get_imm16());
 }
 
 static void call_nzi16(void)
@@ -2246,7 +2258,7 @@ static void call_nzi16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -2306,7 +2318,7 @@ static void jp_zi16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_ZF)
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 #pragma warning(push)
@@ -2493,7 +2505,7 @@ static void call_zi16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -2506,7 +2518,7 @@ static void call_i16(void)
 	cycles_used += 17;
 	regs.memptr = get_imm16();
 	push(regs.pc);
-	regs.pc = regs.memptr;
+	regs.pc = jumptargetC(regs.memptr);
 }
 
 static void adc_i8(void)
@@ -2551,7 +2563,7 @@ static void jp_nci16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_CF))
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void outai8(void)
@@ -2569,7 +2581,7 @@ static void call_nci16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -2635,7 +2647,7 @@ static void jp_ci16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_CF)
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void inai8(void)
@@ -2657,7 +2669,7 @@ static void call_ci16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -2706,7 +2718,7 @@ static void jp_poi16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_PF))
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void exhlsp(void)
@@ -2726,7 +2738,7 @@ static void call_poi16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -2771,7 +2783,7 @@ static void retpe(void)
 static void ld_pchl(void)//aka jp (hl) - It's not indirect though!
 {
 	cycles_used += 4;
-	regs.pc = regs.w.hl;
+	regs.pc = jumptargetJ(regs.w.hl);
 }
 
 static void jp_pei16(void)
@@ -2779,7 +2791,7 @@ static void jp_pei16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_PF)
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void exdehl(void)
@@ -2798,7 +2810,7 @@ static void call_pei16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -3138,7 +3150,7 @@ static void jp_pi16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (!(regs.b.f & FLAGS_SF))
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void di(void)
@@ -3154,7 +3166,7 @@ static void call_pi16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -3207,7 +3219,7 @@ static void jp_mi16(void)
 	regs.memptr = get_imm16();
 	cycles_used += 10;
 	if (regs.b.f & FLAGS_SF)
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetJ(regs.memptr);
 }
 
 static void ei(void)
@@ -3224,7 +3236,7 @@ static void call_mi16(void)
 	{
 		cycles_used += 17;
 		push(regs.pc);
-		regs.pc = regs.memptr;
+		regs.pc = jumptargetC(regs.memptr);
 	}
 	else
 	{
@@ -3744,7 +3756,7 @@ static void push_ix(void)
 static void ld_pcix(void)//aka jp (ix)
 {
 	cycles_used += 8;
-	regs.pc = regs.ix[ix_iy].i;
+	regs.pc = jumptargetJ(regs.ix[ix_iy].i);
 }
 
 static void ex_deix(void)
@@ -3842,7 +3854,7 @@ void interrupt(void)
 		case 2:
 			push(regs.pc);
 			regs.iff1 = regs.iff2 = 0;
-			regs.pc = peekw(((unsigned short)regs.i<<8)|0xff);
+			regs.pc = jumptargetC(peekw(((unsigned short)regs.i<<8)|0xff));
 			break;
 	}
 	regs.memptr = regs.pc;

@@ -13,6 +13,12 @@ typedef enum
 	MK_DATA_WR = 4,
 } MK_TYPE;
 
+typedef enum
+{
+	CALL,
+	JUMP,
+} JUMP_TYPE;
+
 #endif
 
 //---------------------------------------------------------------------------------------
@@ -22,3 +28,5 @@ void reset_coverage(void);
 void pc_trace(unsigned short address);
 void do_stats(int type, unsigned char i);
 void mark_type(unsigned short address, MK_TYPE type);
+void apply_coverage(void);
+void mark_jump(unsigned short address, JUMP_TYPE type);

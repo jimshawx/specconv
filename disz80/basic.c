@@ -454,7 +454,7 @@ static const SYSVAR if1_sysvars[] = {
 	{0, 23792, "", "Start of Microdrive MAPS or CHANS"},
 };
 
-static void save_sysvar(SYSVAR *sv)
+static void save_sysvar(const SYSVAR *sv)
 {
 	if (sv->name[0] == '\0') return;
 

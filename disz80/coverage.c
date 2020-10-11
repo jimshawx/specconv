@@ -1,0 +1,131 @@
+//---------------------------------------------------------------------------------------
+// (C) Copyright James Shaw 2004. All Rights Reserved.
+//---------------------------------------------------------------------------------------
+#include <string.h>
+#include <stdio.h>
+#include <assert.h>
+
+#include "coverage.h"
+#include "daos.h"
+#include "dbgmem.h"
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+typedef struct
+{
+	int count;
+	JUMP_TYPE type;
+} JUMP_TARGET;
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int code_stats[7][256];
+int coverage[65536];
+unsigned short pc_track[512];
+int pc_track_pos=0;
+JUMP_TARGET jumptargets[65536];
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void do_stats(int type, unsigned char i)
+{
+	code_stats[type][i]++;
+}
+
+void reset_coverage(void)
+{
+	memset(code_stats, 0, sizeof code_stats);
+	memset(coverage, 0, sizeof coverage);
+	memset(jumptargets, 0, sizeof jumptargets);
+	pc_track_pos = 0;
+}
+
+void mark_type(unsigned short address, MK_TYPE type)
+{
+	coverage[address] |= type;
+}
+
+void mark_jump(unsigned short address, JUMP_TYPE type)
+{
+	jumptargets[address].type = type;
+	jumptargets[address].count++;
+}
+
+void pc_trace(unsigned short address)
+{
+	pc_track[pc_track_pos++] = address;
+	pc_track_pos&=511;
+}
+
+void apply_coverage(void)
+{
+	bulk_insert_begin();
+
+	//no point doing the ROM or the screen
+	int pc = 16384 + 6912;
+	while (pc < 65536)
+	{
+		ZX_TYPE zx = { 0 };
+
+		if (coverage[pc] & MK_CODE)
+		{
+			//scan for the next non-code
+			int scan = pc;
+			while (scan < 65536 && coverage[scan] & MK_CODE)
+				scan++;
+
+			zx.address = (unsigned short)pc;
+			zx.size = scan-pc+1;
+			zx.source = ANALYSIS;
+			zx.type = CODE;
+			save_type(&zx);
+
+			pc += zx.size;
+		}
+		else if (coverage[pc] & (MK_DATA_RD | MK_DATA_WR))
+		{
+			//scan for the next non-data
+			int scan = pc;
+			while (scan < 65536 && coverage[scan] & (MK_DATA_RD | MK_DATA_WR))
+				scan++;
+
+			zx.address = (unsigned short)pc;
+			zx.size = scan - pc + 1;
+			zx.source = ANALYSIS;
+			zx.type = CODE;
+			save_type(&zx);
+
+			pc += zx.size;
+		}
+		else
+		{
+			pc++;
+		}
+	}
+
+	for (int i = 0; i < 65536; i++)
+	{
+		ZX_LABEL zx;
+
+		if (jumptargets[i].count)
+		{
+			char label[100];
+			if (jumptargets[i].type == JUMP)
+				sprintf_s(label, 100, "L%04X", i);
+			else if (jumptargets[i].type == CALL)
+				sprintf_s(label, 100, "SUB%04X", i);
+			else
+				assert(0);
+
+			zx.address = (unsigned short)i;
+			zx.name = label;
+			zx.source = ANALYSIS;
+			save_label(&zx);
+		}
+	}
+
+	bulk_insert_end();
+}

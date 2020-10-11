@@ -32,7 +32,8 @@ typedef enum
 	LIBRARY=0,
 	AUTO=1,
 	MANUAL=2,
-	BUILTIN=3
+	BUILTIN=3,
+	ANALYSIS=4,
 } ZX_SOURCE;
 
 typedef struct
