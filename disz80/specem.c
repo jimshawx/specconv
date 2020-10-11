@@ -2318,6 +2318,7 @@ int WINAPI WinMain(
 	kill_sound();
 	free_tape();
 	kill_machine();
+	disview_close();
 	daos_shutdown();
 
 	DeleteObject(background);

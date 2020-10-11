@@ -590,14 +590,20 @@ void tag(int type)
 static DB_RES *labelres = NULL;
 static DB_RES *typeres = NULL;
 static char db_loaded = 0;
-
-void disview_database_changed(void)
+void disview_close(void)
 {
-	elog("[DIS] database change\n");
 	if (labelres != NULL)
 		free_result(labelres);
 	if (typeres != NULL)
 		free_result(typeres);
+	labelres = NULL;
+	typeres = NULL;
+}
+
+void disview_database_changed(void)
+{
+	elog("[DIS] database change\n");
+	disview_close();
 
 	labelres = search_labels();
 	typeres = search_types();

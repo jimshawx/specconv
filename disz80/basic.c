@@ -391,16 +391,16 @@ static const SYSVAR sysvars[] = {
 	{2, 23670, "SEED", "The seed for RND. This is the variable that is set by RANDOMIZE."},
 	{3, 23672, "FRAMES", "3 byte (least significant first), frame counter. Incremented every 20ms. See Chapter 18."},
 	{2, 23675, "UDG", "Address of 1st user defined graphic. You can change this for instance to save space by having fewer user defined graphics."},
-	{1, 23677, "COORDS", "x - coordinate of last point plotted."},
-	{1, 23678, "COORDS", "y - coordinate of last point plotted."},
+	{1, 23677, "COORDSX", "x - coordinate of last point plotted."},
+	{1, 23678, "COORDSY", "y - coordinate of last point plotted."},
 	{1, 23679, "P_POSN", "33 column number of printer position."},
 	{2, 23680, "PR_CC", "Full address of next position for LPRINT to print at (in ZX printer buffer). Legal values 5B00 - 5B1F.[Not used in 128K mode or when certain peripherals are attached]."},
 	{2, 23682, "ECHO_E", "33 column number and 24 line number (in lower half) of end of input buffer."},
 	{2, 23684, "DF_CC", "Address in display file of PRINT position."},
 	{2, 23686, "DFCCL", "Like DF CC for lower part of screen."},
-	{1, 23688, "S_POSN", "33 column number for PRINT position."},
-	{1, 23689, "S_POSN", "24 line number for PRINT position."},
-	{2, 23690, "SPOSNL", "Like S POSN for lower part."},
+	{1, 23688, "S_POSNX", "33 column number for PRINT position."},
+	{1, 23689, "S_POSNY", "24 line number for PRINT position."},
+	{2, 23690, "SPOSNL", "Like S_POSN for lower part."},
 	{1, 23692, "SCR_CT", "Counts scrolls : it is always 1 more than the number of scrolls that will be done before stopping with scroll ? If you keep poking this with a number bigger than 1 (say 255), the screen will scroll on and on without asking you."},
 	{1, 23693, "ATTR_P", "Permanent current colours, etc (as set up by colour statements)."},
 	{1, 23694, "MASK_P", "Used for transparent colours, etc. Any bit that is 1 shows that the corresponding attribute bit is taken not from ATTR P, but from what is already on the screen."},
@@ -424,80 +424,69 @@ static const SYSVAR if1_sysvars[] = {
 	{2, 23747, "BAUD","Two byte number determining the, baud rate calculated as follows : BAUD = (3500000 / (26 * baud rate)) - 2. You can use this to set up non-standard baud rates."},
 	{1, 23749, "NTSTAT","Own network station number."},
 	{1, 23750, "IOBORD","Border colour used during I/O. You can POKE any colour you want."},
-	{2,23751, "SER_FL","2 byte workspace used by RS232"},
-	{2,23753, "SECTOR","2 byte workspace used by Microdrive"},
-	{2,23755, "CHADD_","Temporary store for CH_ADD"},
-	{1,23757,"NTRESP","Store for network response code"},
-	{1,23758, "NTDEST","Beginning of network buffer. Contains destination station number 0 - 64."},
-	{1,23759, "NTSRCE","Source station number."},
-	{2,3760, "NTNUMB","Network block number 0-65535."},
-	{1,23762, "NTTYPE","Header type code."},
-	{1,23763, "NTLEN","Data block length 0-255."},
-	{1,23764, "NTDCS","Data block checksum."},
-	{1,23765, "NTHCS","Header block checksum."},
-	{2,23766, "D_STRl","Start of 8 byte file specifier. 2 byte drive number 1-8."},
-	{1,23768, "S_STRl","Stream number 1-15."},
-	{1,23769, "L_STRl","Device type 'm', 'n', 't' or 'b'."},
-	{2,23770, "N_STRl","Length of filename."},
-	{2,23772, "", "Start of filename."},
-	{2,23774, "D_STR2","Second 8 byte file specifier. used by MOVE and LOAD commands."},
-	{1,23776, "S_STR2","Stream number 1-15."},
-	{1,23777, "L_STR2","Device type 'm', 'n', 't' or 'b'."},
-	{2,23778, "N_STR2","Length of filename."},
-	{2,23780, "", "Start of filename."},
-	{1,23782, "HD_00","Start of workspace for SAVE, LOAD, VERIFY and MERGE data type code."},
+	{2, 23751, "SER_FL","2 byte workspace used by RS232"},
+	{2, 23753, "SECTOR","2 byte workspace used by Microdrive"},
+	{2, 23755, "CHADD_","Temporary store for CH_ADD"},
+	{1, 23757, "NTRESP","Store for network response code"},
+	{1, 23758, "NTDEST","Beginning of network buffer. Contains destination station number 0 - 64."},
+	{1, 23759, "NTSRCE","Source station number."},
+	{2, 23760, "NTNUMB","Network block number 0-65535."},
+	{1, 23762, "NTTYPE","Header type code."},
+	{1, 23763, "NTLEN","Data block length 0-255."},
+	{1, 23764, "NTDCS","Data block checksum."},
+	{1, 23765, "NTHCS","Header block checksum."},
+	{2, 23766, "D_STR1","Start of 8 byte file specifier. 2 byte drive number 1-8."},
+	{1, 23768, "S_STR1","Stream number 1-15."},
+	{1, 23769, "L_STR1","Device type 'm', 'n', 't' or 'b'."},
+	{2, 23770, "N_STR1","Length of filename."},
+	{2, 23772, "", "Start of filename."},
+	{2, 23774, "D_STR2","Second 8 byte file specifier. used by MOVE and LOAD commands."},
+	{1, 23776, "S_STR2","Stream number 1-15."},
+	{1, 23777, "L_STR2","Device type 'm', 'n', 't' or 'b'."},
+	{2, 23778, "N_STR2","Length of filename."},
+	{2, 23780, "", "Start of filename."},
+	{1, 23782, "HD_00","Start of workspace for SAVE, LOAD, VERIFY and MERGE data type code."},
 	{2, 23783, "HD_08", "Length of data 0-65535"},
 	{2, 23785, "HD_0D", "Start of data 0-65535"},
 	{2, 23787, "HD_0F", "Program length 0-65535"},
 	{2, 23789, "HD_11", "Line number" },
 	{1, 23791, "COPIES", "Number of copies made by SAVE"},
-	{0, 23792,"", "Start of Microdrive MAPS or CHANS"},
+	{0, 23792, "", "Start of Microdrive MAPS or CHANS"},
 };
+
+static void save_sysvar(SYSVAR *sv)
+{
+	if (sv->name[0] == '\0') return;
+
+	ZX_LABEL label = { 0 };
+	label.address = sv->address;
+	label.name = (char *)sv->name;
+	label.source = LIBRARY;
+	save_label(&label);
+
+	ZX_TYPE type = { 0 };
+	type.address = sv->address;
+	if (sv->size == 2)
+		type.type = DEFW;
+	else
+		type.type = DEFB;
+	type.size = sv->size;
+	type.source = LIBRARY;
+	save_type(&type);
+}
 
 void gen_sysvar_labels_48k(void)
 {
 	const SYSVAR *sv = sysvars;
-	for (int i = 0; i < sizeof sysvars / sizeof *sysvars; i++, sv++)
-	{
-		ZX_LABEL label = { 0 };
-		label.address = sv->address;
-		label.name = (char *)sv->name;
-		label.source = LIBRARY;
-		save_label(&label);
-
-		ZX_TYPE type = { 0 };
-		type.address = sv->address;
-		if (sv->size == 2)
-			type.type = DEFW;
-		else
-			type.type = DEFB;
-		type.size = sv->size;
-		type.source = LIBRARY;
-		save_type(&type);
-	}
+	for (int i = 0; i < sizeof sysvars / sizeof * sysvars; i++, sv++)
+		save_sysvar(sv);
 }
 
 void gen_sysvar_if1_labels(void)
 {
 	const SYSVAR *sv = if1_sysvars;
-	for (int i = 0; i < sizeof if1_sysvars / sizeof *if1_sysvars; i++, sv++)
-	{
-		ZX_LABEL label = { 0 };
-		label.address = sv->address;
-		label.name = (char *)sv->name;
-		label.source = LIBRARY;
-		save_label(&label);
-
-		ZX_TYPE type = { 0 };
-		type.address = sv->address;
-		if (sv->size == 2)
-			type.type = DEFW;
-		else
-			type.type = DEFB;
-		type.size = sv->size;
-		type.source = LIBRARY;
-		save_type(&type);
-	}
+	for (int i = 0; i < sizeof if1_sysvars / sizeof * if1_sysvars; i++, sv++)
+		save_sysvar(sv);
 }
 
 static char sysvartxt[100000];

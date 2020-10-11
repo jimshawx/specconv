@@ -146,6 +146,7 @@ char *get_db_name()
 	if (res->count == 1)
 	{
 		strcpy_s(dbname, MAX_DB_NAME_LEN, ((ZX_DB *)res->rows)[0].name);
+		free_result(res);
 		return dbname;
 	}
 	return NULL;
@@ -158,7 +159,10 @@ int export_db(char *filename)
 {
 	DB_RES *db = get_ZXDB_by_dbid(database, databaseid);
 	if (db->count == 0)
+	{
+		free_result(db);
 		return -1;
+	}
 
 	DB_RES *labels = search_labels();
 	DB_RES *types = search_types();
@@ -238,7 +242,6 @@ int import_db(char *filename)
 	fclose(f);
 	
 	cJSON *json = cJSON_ParseWithLength(source, len);
-
 
 	cJSON *jdbname = cJSON_GetObjectItemCaseSensitive(json, "name");
 	if (!cJSON_IsString(jdbname) || jdbname->valuestring == NULL)

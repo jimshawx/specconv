@@ -80,3 +80,4 @@ void disview_database_changed(void);
 void disview_get_labels(void);
 void disview_skip_to_label(char *name);
 char *pc_to_label(unsigned short target, signed char o, unsigned short pc);
+void disview_close(void);

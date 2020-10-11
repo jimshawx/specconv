@@ -26,16 +26,19 @@ void get_settings(void)
 
 int get_setting_int(char *name, int dflt)
 {
+	int rv;
 	DB_RES *res = search_settings(name);
 	if (res->count == 1)
 	{
 		ZX_SETTING *setting = (ZX_SETTING *)res->rows;
-		return setting->valueint;
+		rv = setting->valueint;
 	}
 	else
 	{
 		update_setting(name, dflt, NULL);
+		rv = dflt;
 	}
+	free_result(res);
 	return dflt;
 }
 
@@ -55,6 +58,7 @@ char *get_setting_string(char *name, char *dflt)
 		update_setting(name, 0, dflt);
 		strcpy_s(value, 1000, dflt);
 	}
+	free_result(res);
 	return value;
 }
 
