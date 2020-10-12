@@ -211,7 +211,7 @@ static void contend(int bank)
 }
 
 //this one used by emulation code to access ram with contention etc. (peeked as DATA)
-unsigned char peek(unsigned short a)
+static unsigned char peek(unsigned short a)
 {
 	int bank;
 
@@ -224,7 +224,7 @@ unsigned char peek(unsigned short a)
 }
 
 //this one used by emulation code to access ram with contention etc. (peeked as CODE)
-unsigned char peekc(unsigned short a)
+static unsigned char peekc(unsigned short a)
 {
 	int bank;
 
@@ -237,7 +237,7 @@ unsigned char peekc(unsigned short a)
 
 //get the linear address of the memory
 static unsigned char rom;
-unsigned char *peeka(unsigned short a)
+static unsigned char *peeka(unsigned short a)
 {
 	int bank;
 
@@ -262,7 +262,7 @@ static void pokew(unsigned short a, unsigned short b)
 	poke(a+1, (unsigned char)(b>>8));
 }
 
-unsigned short peekw(unsigned short a)
+static unsigned short peekw(unsigned short a)
 {
 	unsigned short p;
 	p = peek(a);
@@ -270,7 +270,7 @@ unsigned short peekw(unsigned short a)
 return p;
 }
 
-unsigned short peekwc(unsigned short a)
+static unsigned short peekwc(unsigned short a)
 {
 	unsigned short p;
 	p = peekc(a);
@@ -284,7 +284,7 @@ static void push(unsigned short a)
 	pokew(regs.sp,a);
 }
 
-unsigned short pop(void)
+static unsigned short pop(void)
 {
 	unsigned short t;
 	t = peekw(regs.sp);
@@ -292,13 +292,13 @@ unsigned short pop(void)
 return t;
 }
 
-unsigned short inline jumptargetJ(unsigned short target)
+static unsigned short inline jumptargetJ(unsigned short target)
 {
 	mark_jump(target, JUMP);
 	return target;
 }
 
-unsigned short inline jumptargetC(unsigned short target)
+static unsigned short inline jumptargetC(unsigned short target)
 {
 	mark_jump(target, CALL);
 	return target;
@@ -966,7 +966,7 @@ static void sbc16(unsigned short *a, unsigned short *b)
 //---------------------------------------------------------------------------------------
 // instruction decoding
 //---------------------------------------------------------------------------------------
-unsigned short get_imm16(void)
+static unsigned short get_imm16(void)
 {
 	unsigned short v;
 	v = peekwc(regs.pc);
@@ -979,7 +979,7 @@ unsigned char get_imm8(void)
 return peekc(regs.pc++);
 }
 
-unsigned char getr(void)
+static unsigned char getr(void)
 {
 return (regs.r&0x7f)|regs.r7;
 }
@@ -3864,6 +3864,7 @@ void interrupt(void)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+#include <windows.h>
 void execute(unsigned char i)
 {
 	jump_tab[i]();
