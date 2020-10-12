@@ -26,6 +26,7 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name);
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid);
 void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count);
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
+void delete_ZXLABEL(sqlite3 *db, int id);
 
 //---------------------------------------------------------------------------------------
 

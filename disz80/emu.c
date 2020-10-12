@@ -166,7 +166,7 @@ unsigned char peek_fast(unsigned short a)
 //this one used by non-emulation code to access ram at speed, without contention or anything
 unsigned short peek_fastw(unsigned short a)
 {
-	return machine.membank[a>>14]->memory[a&0x3fff] + 256*machine.membank[(a+1)>>14]->memory[(a+1)&0x3fff];
+	return machine.membank[a>>14]->memory[a&0x3fff] + 256*machine.membank[((a+1)>>14)&3]->memory[(a+1)&0x3fff];
 }
 
 //this one used by non-emulation code to get the linear access of ram at speed, without contention or anything

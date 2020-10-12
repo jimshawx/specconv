@@ -421,6 +421,15 @@ DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
+
+void delete_ZXLABEL(sqlite3 *db, int id)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "delete from zxlabel where id = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, id);
+	execstatement(db, stmt);
+}
+
 //---------------------------------------------------------------------------------------
 
 const char TYPE_create[] = "create table zxtype (id integer primary key autoincrement, time real not null, type integer not null, address integer not null, size integer not null, dbid integer not null, foreign key (dbid) references zxdb(id));";

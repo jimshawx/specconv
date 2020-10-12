@@ -1215,6 +1215,7 @@ void gen_rom_labels(void)
 		gen_rom_data_48k();
 		gen_rom_labels_48k();
 		gen_screen_labels();
+
 		bulk_insert_end();
 	}
 }

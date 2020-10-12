@@ -79,7 +79,7 @@ void apply_coverage(void)
 
 			zx.address = (unsigned short)pc;
 			zx.size = scan-pc+1;
-			zx.source = ANALYSIS;
+			zx.source = COVERAGE;
 			zx.type = CODE;
 			save_type(&zx);
 
@@ -94,7 +94,7 @@ void apply_coverage(void)
 
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc + 1;
-			zx.source = ANALYSIS;
+			zx.source = COVERAGE;
 			zx.type = CODE;
 			save_type(&zx);
 
@@ -122,7 +122,7 @@ void apply_coverage(void)
 
 			zx.address = (unsigned short)i;
 			zx.name = label;
-			zx.source = ANALYSIS;
+			zx.source = COVERAGE;
 			save_label(&zx);
 		}
 	}
