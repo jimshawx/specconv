@@ -3756,6 +3756,7 @@ static void push_ix(void)
 static void ld_pcix(void)//aka jp (ix)
 {
 	cycles_used += 8;
+	//todo: memptr?
 	regs.pc = jumptargetJ(regs.ix[ix_iy].i);
 }
 

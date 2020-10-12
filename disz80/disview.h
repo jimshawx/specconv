@@ -82,3 +82,4 @@ void disview_skip_to_label(char *name);
 char *pc_to_label(unsigned short target, signed char o, unsigned short pc);
 void disview_close(void);
 void disview_apply_coverage(void);
+void start_pc_trace(void);
