@@ -786,14 +786,12 @@ void disview_skip_to_label(char *name)
 				CHARRANGE range;
 				range.cpMin = max(charidx, 1);
 				range.cpMax = charidx2 - 1;
-				//last_range = range;
 
-				//charf.crTextColor = 0xffff00;
 				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
-				//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
 				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
 				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
 			}
+			break;
 		}
 		label++;
 	}

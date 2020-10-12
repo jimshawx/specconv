@@ -1858,7 +1858,7 @@ void update_display()
 	charf.dwEffects = 0;
 	charf.yHeight = 0;
 	charf.yOffset = 0;
-	charf.crTextColor = 0xffff00;
+	charf.crTextColor = 0x0000ff;
 	charf.bCharSet = 0;
 	charf.bPitchAndFamily = 0;
 	charf.szFaceName[0] = '\0';
@@ -1965,7 +1965,7 @@ void update_display()
 		range.cpMax = charidx2-1;
 		last_range = range;
 
-		charf.crTextColor = 0xffff00;
+		charf.crTextColor = 0x0000ff;
 		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
 		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
 		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
