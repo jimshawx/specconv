@@ -247,6 +247,7 @@
     <ClCompile Include="sound2.c" />
     <ClCompile Include="specem.c" />
     <ClCompile Include="coverage.c" />
+    <ClCompile Include="trace.c" />
     <ClCompile Include="z80toC.c" />
     <ClCompile Include="zxgfx2c.c" />
   </ItemGroup>
@@ -268,6 +269,7 @@
     <ClInclude Include="sound.h" />
     <ClInclude Include="specem.h" />
     <ClInclude Include="coverage.h" />
+    <ClInclude Include="trace.h" />
     <ClInclude Include="z80toC.h" />
     <ClInclude Include="zxgfx.h" />
     <ClInclude Include="resource.h" />
