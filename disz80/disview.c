@@ -659,7 +659,7 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 	}
 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
-	ZX_LABEL *lastlabel = NULL;
+	ZX_LABEL *nextlabel;
 	int count = labelres->count;
 
 	/*
@@ -677,14 +677,10 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 
 	while (count--)
 	{
-		if (target < label->address)
-		{
-			if (target != label->address)
-			{
-				label = lastlabel;
-				if (label == NULL) break;
-			}
+		nextlabel = count == 0 ? NULL : label + 1;
 
+		if (target >= label->address && (nextlabel == NULL || target < nextlabel->address))
+		{
 			char *dir = "";
 			//if (target < pc) dir = "\xe2\x86\x91";
 			//else if (target > pc) dir = "\xe2\x86\x93";
@@ -699,7 +695,6 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 
 			return labeltext;
 		}
-		lastlabel = label;
 		label++;
 	}
 	sprintf_s(labeltext, 1000, "%04Xh", target);
@@ -807,7 +802,7 @@ void disassemble_advanced(void)
 	gen_rom_labels();
 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
-	ZX_LABEL *lastlabel = label + labelres->count;
+	ZX_LABEL *finallabel = label + labelres->count;
 
 	char *output = malloc(10000000);
 	char *t = output;
@@ -1047,15 +1042,24 @@ void disassemble_advanced(void)
 			assert(0);
 		}
 
-		if (label && pc >= label->address)
+		//label
+		//step through the labels as we step through the code, rather than looking from the start.
+		while (label != NULL && pc > label->address)
 		{
-			row.label = label->name;
-			do
+			label++;
+			if (label == finallabel)
 			{
-				label++;
-				if (label == lastlabel)
-					label = NULL;
-			} while (label && label->address == pc);
+				label = NULL;
+				break;
+			}
+		}
+
+		if (label != NULL)
+		{
+			if (pc == label->address)
+				row.label = label->name;
+			else
+				row.label = NULL;
 		}
 		else
 		{
@@ -1063,18 +1067,18 @@ void disassemble_advanced(void)
 		}
 
 		//xrefs
-		if (cxrefs[pc])
+		if (cxrefs[(unsigned short)pc])
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[pc], pc_to_label((unsigned short)cxrefs[pc], 0, (unsigned short)pc));
+			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[(unsigned short)pc], pc_to_label((unsigned short)cxrefs[(unsigned short)pc], 0, (unsigned short)pc));
 			row.xrefs = tmp;
 		}
-		else if (dxrefs[pc])
+		else if (dxrefs[(unsigned short)pc])
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[pc], pc_to_label((unsigned short)dxrefs[pc], 0, (unsigned short)pc));
+			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[(unsigned short)pc], pc_to_label((unsigned short)dxrefs[(unsigned short)pc], 0, (unsigned short)pc));
 			row.xrefs = tmp;
 		}
 		else
