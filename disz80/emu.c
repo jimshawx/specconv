@@ -20,7 +20,6 @@
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-extern unsigned char retrieve_tape_bits(int);
 static void pfx_dd(void);
 static void pfx_fd(void);
 static void dec8(unsigned char *r);

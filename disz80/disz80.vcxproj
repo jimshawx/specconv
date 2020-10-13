@@ -230,7 +230,14 @@
     <ClCompile Include="database.c" />
     <ClCompile Include="dasm.c" />
     <ClCompile Include="disview.c" />
-    <ClCompile Include="emu.c" />
+    <ClCompile Include="emu.c">
+      <ExceptionHandling Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</ExceptionHandling>
+      <BasicRuntimeChecks Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Default</BasicRuntimeChecks>
+      <BufferSecurityCheck Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</BufferSecurityCheck>
+      <SupportJustMyCode Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">false</SupportJustMyCode>
+      <OmitFramePointers Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</OmitFramePointers>
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Custom</Optimization>
+    </ClCompile>
     <ClCompile Include="files.c" />
     <ClCompile Include="labels.c" />
     <ClCompile Include="logger.c" />
