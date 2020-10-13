@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright James Shaw 2020. All Rights Reserverd
+// (C) Copyright 2020 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 #define _CRT_SECURE_NO_WARNINGS
 

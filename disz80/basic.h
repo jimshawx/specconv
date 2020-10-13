@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright James Shaw 2020. All Rights Reserved.
+// (C) Copyright 2020 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 #pragma once
 char *update_basic(void);

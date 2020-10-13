@@ -1,5 +1,5 @@
 //----------------------------------------------------------------------------------------------------------
-// (C) Copyright Jim Shaw 2004
+// (C) Copyright 2004 James Shaw. All Rights Reserved.
 //----------------------------------------------------------------------------------------------------------
 #define _CRT_SECURE_NO_DEPRECATE
 
@@ -770,7 +770,7 @@ LRESULT CALLBACK WindowProc(
 					//help menu
 					case ID_HELP_ABOUT:
 						MessageBoxW(NULL,	L"Speccy Emulator and Decompiler.\n"
-											L"\xA9 Copyright James Shaw 2002.\n"
+											L"\xA9 Copyright 2002 James Shaw.\n"
 											L"All Rights Reserved.\n",
 											L"About", MB_OK);
 						break;

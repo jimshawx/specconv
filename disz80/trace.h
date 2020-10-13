@@ -1,4 +1,4 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright James Shaw 2004. All Rights Reserved.
+// (C) Copyright 2004 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 void start_pc_trace(unsigned short pc);

@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------------------
-// (C) Copyright James Shaw 2020. All Rights Reserverd
+// (C) Copyright 2020 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
 typedef unsigned char byte;   /* This type is exactly 1 byte  */
