@@ -706,6 +706,69 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 	return labeltext;
 }
 
+static void scroll_to_line(int line)
+{
+	RECT rect = { 0 };
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETRECT, 0, (LPARAM)&rect);
+	
+	POINTL pointl;
+	pointl.x = 1;
+	pointl.y = 1;
+	int char_start = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_CHARFROMPOS, 0, (LPARAM)&pointl);
+	pointl.y = rect.bottom - rect.top - 1;
+	int char_end = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_CHARFROMPOS, 0, (LPARAM)&pointl);
+
+	int firstline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXLINEFROMCHAR, 0, char_start);
+	int lastline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXLINEFROMCHAR, 0, char_end);
+
+	//don't scroll if it's already in view
+	const int linesabovePC = 5;
+	const int linesbottommargin = 10;
+
+	int scroll_min = firstline + linesabovePC;
+	int scroll_max = lastline - linesbottommargin;
+	if (scroll_max < scroll_min)
+		scroll_max = scroll_min;
+
+	if (line >= scroll_min && line <= scroll_max)
+		return;
+
+	int linediff = line - firstline - linesabovePC + 1;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINESCROLL, 0, linediff);
+}
+
+static void highlight_line(int line)
+{
+	CHARFORMAT charf = { 0 };
+	static CHARRANGE last_range = { -1,0 };
+
+	charf.cbSize = sizeof(CHARFORMAT);
+	charf.dwMask = CFM_COLOR;
+
+	//start of this line, start of next line
+	int linestart = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
+	int lineend = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line + 1, 0);
+
+	CHARRANGE range;
+	range.cpMin = max(linestart, 1);
+	range.cpMax = lineend - 1;
+
+	//select the current selection, change it to black
+	charf.crTextColor = 0;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&last_range);
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
+
+	//select the new selection, change it to red, clear the selection
+	charf.crTextColor = 0x0000ff;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
+
+	//remember the area we've coloured
+	last_range = range;
+}
+
 void disview_skip_to_label(char *name)
 {
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
@@ -719,19 +782,7 @@ void disview_skip_to_label(char *name)
 
 			elog("skip to address %u %04X line %u\n", label->address, label->address, line);
 
-			//scroll text
-			int charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
-			int charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line + 1, 0);
-			if (charidx >= 0)
-			{
-				CHARRANGE range;
-				range.cpMin = max(charidx, 0);
-				range.cpMax = charidx2 - 1;
-
-				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
-				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
-				SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
-			}
+			scroll_to_line(line);
 			break;
 		}
 		label++;
@@ -740,44 +791,9 @@ void disview_skip_to_label(char *name)
 
 void disview_skip_to_pc(void)
 {
-	int charidx;
-	int charidx2;
-	CHARFORMAT charf;
-	static CHARRANGE last_range;
-
-	charf.cbSize = sizeof(CHARFORMAT);
-	charf.dwMask = CFM_COLOR;
-	charf.dwEffects = 0;
-	charf.yHeight = 0;
-	charf.yOffset = 0;
-	charf.crTextColor = 0x0000ff;
-	charf.bCharSet = 0;
-	charf.bPitchAndFamily = 0;
-	charf.szFaceName[0] = '\0';
-
-	charf.crTextColor = 0;
-	last_range.cpMin = 0;
-	last_range.cpMax = -1;
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&last_range);
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
-
-	//scroll text
 	int line = get_line_at_current_pc();
-	charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
-	charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line + 1, 0);
-	if (charidx >= 0)
-	{
-		CHARRANGE range;
-		range.cpMin = max(charidx, 0);
-		range.cpMax = charidx2 - 1;
-		last_range = range;
-
-		charf.crTextColor = 0x0000ff;
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
-	}
+	scroll_to_line(line);
+	highlight_line(line);
 }
 
 void disassemble_advanced(void)
@@ -1074,12 +1090,13 @@ void disassemble_advanced(void)
 		//ui
 		//pc_entry is the PC for each line number (if multiple lines generated, set them all to the pc)
 		pc_entry[pc_entry_count++].pc = (unsigned short)pc;
-		pc += size;
 
 		//line_entry is the line number for each PC
 		//(if multiple lines generated, set them all to the line containing the disassembly, which is usually the last one)
 		for (unsigned short i = 0; i < size; i++)
 			line_entry[(unsigned short)(pc+i)].line_no = line;
+
+		pc += size;
 		line++;
 	}
 

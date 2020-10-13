@@ -1582,7 +1582,7 @@ LRESULT CALLBACK DialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
-			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_EXLIMITTEXT, 0, 512*1024);
+			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_EXLIMITTEXT, 0, 65536*256);
 
 			charfmt.yHeight = 8 * 20;
 			SendDlgItemMessage(hwndDlg, IDC_LABELS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
@@ -2069,7 +2069,7 @@ int WINAPI WinMain(
 	MSG msg;
 	int style, ex_style;
 	RECT rect, rect2;
-	HINSTANCE rich_lib;
+	HINSTANCE rich_lib, msft_lib;
 	HBITMAP hbmp;
 	HRESULT err;
 
@@ -2085,6 +2085,9 @@ int WINAPI WinMain(
 	
 	rich_lib = LoadLibrary("RICHED32.DLL");
 	if (rich_lib == NULL) return 0;
+
+	msft_lib = LoadLibrary("Msftedit.dll");
+	if (msft_lib == NULL) return 0;
 
 	timeBeginPeriod(1);
 
@@ -2197,8 +2200,8 @@ int WINAPI WinMain(
 	SetWindowPos(mem_dialog, NULL, rect.right, rect.top, 0,0, SWP_NOSIZE);
 	GetWindowRect(mem_dialog, &rect2);
 	SetWindowPos(reg_dialog, NULL, rect.right, rect2.bottom, 0,0, SWP_NOSIZE);
-	GetWindowRect(reg_dialog, &rect);
-	SetWindowPos(emu_window, NULL, rect.right, rect2.bottom, 0,0, SWP_NOSIZE);
+	GetWindowRect(dis_window, &rect);
+	SetWindowPos(emu_window, NULL, rect.right, rect2.top, 0,0, SWP_NOSIZE);
 
 	//show_reg = show_mem = show_stk = show_fpu = show_cov = show_pct = 1;
 
@@ -2286,8 +2289,10 @@ int WINAPI WinMain(
 	DeleteObject(background);
 	timeEndPeriod(1);
 	FreeLibrary(rich_lib);
+	FreeLibrary(msft_lib);
 	CoUninitialize();
-return 0;
+
+	return 0;
 }
 
 void set_emu_state(int state)
