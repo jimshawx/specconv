@@ -22,7 +22,7 @@ typedef struct
 //
 //---------------------------------------------------------------------------------------
 int code_stats[7][256];
-int coverage[65536];
+MK_TYPE coverage[65536];
 unsigned short pc_track[512];
 int pc_track_pos=0;
 JUMP_TARGET jumptargets[65536];

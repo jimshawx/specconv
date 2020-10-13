@@ -1835,36 +1835,20 @@ static char regs_text[1024];
 static char mem_text[210000+100000];
 
 extern int code_stats[7][256];
-extern int coverage[65536];
+extern MK_TYPE coverage[65536];
 extern const char * const *mnemtab[7];
 
 extern unsigned short pc_track[];
 extern int pc_track_pos;
-
-static CHARRANGE last_range;
 
 #pragma warning(push)
 #pragma warning(disable: 4706)
 void update_display()
 {
 	REG_PACK *regs;
-	int charidx;
-	int charidx2;
-	CHARFORMAT charf;
-	unsigned short mem;
-
-	charf.cbSize = sizeof(CHARFORMAT);
-	charf.dwMask = CFM_COLOR;
-	charf.dwEffects = 0;
-	charf.yHeight = 0;
-	charf.yOffset = 0;
-	charf.crTextColor = 0x0000ff;
-	charf.bCharSet = 0;
-	charf.bPitchAndFamily = 0;
-	charf.szFaceName[0] = '\0';
-
+	unsigned short mem; 
+	
 	regs = get_regs();
-
 
 	//registers window
 	sprintf_s(regs_text, 1024,
@@ -1948,29 +1932,7 @@ void update_display()
 	}
 
 	//scroll text window
-	charf.crTextColor = 0;
-	last_range.cpMin = 0;
-	last_range.cpMax = -1;
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&last_range);
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
-
-	//scroll text
-	int line = get_pc_text_line();
-	charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
-	charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line+1, 0);
-	if (charidx >= 0)
-	{
-		CHARRANGE range;
-		range.cpMin = max(charidx,1);
-		range.cpMax = charidx2-1;
-		last_range = range;
-
-		charf.crTextColor = 0x0000ff;
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
-		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
-	}
+	disview_skip_to_pc();
 
 	//coverage bitmap
 	{
@@ -1988,9 +1950,10 @@ void update_display()
 		0,
 		0,
 	};
-	//1 - code
-	//2 - read
-	//4 - wrote
+	//MK_UNKN = 0,
+	//MK_CODE = 1,
+	//MK_DATA_RD = 2,
+	//MK_DATA_WR = 4,
 	static const unsigned int cols[8]=
 	{
 		0xffffff,//0
@@ -2003,13 +1966,11 @@ void update_display()
 		0x000000,//7
 	};
 	static int screen_out[65536];
-	HDC hdc;
 
 	for (int x = 0; x < 65536; x++)
-	{
 		screen_out[x] = cols[coverage[x]&7];
-	}
-	hdc = GetDC(coverage_window);
+
+	HDC hdc = GetDC(coverage_window);
 	SetDIBitsToDevice(hdc, 0,0, 256,256, 0,0, 0,256, screen_out, &coverage_bmi, DIB_RGB_COLORS);
 	ReleaseDC(coverage_window, hdc);
 	}

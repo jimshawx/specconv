@@ -29,55 +29,47 @@ extern HWND dis_dialog;
 
 static ASM_ENTRY entries[65536];
 
+//pc_entry contains the pc for each line number
 typedef struct
 {
-//	int line_no;
 	unsigned short pc;
 } PC_ENTRY;
 
-//pc_entry contains the address of the start of each instruction
-//which is equivalent to which line number it is.
-static PC_ENTRY pc_entry[65536];
-static int pc_line_count;
-
-unsigned short find_next_pc(void)
+//line entry contains the line number for each pc
+typedef struct
 {
-	unsigned short curr_pc;
-	PC_ENTRY *pce = pc_entry;
-	int x;
+	int line_no;
+} LINE_ENTRY;
 
-	curr_pc = get_regs()->pc;
+static PC_ENTRY pc_entry[655360];
+static LINE_ENTRY line_entry[65536];
+static int pc_entry_count;
 
-	for (x = 0; x < pc_line_count; x++, pce++)
-	{
-		if (pce->pc > curr_pc)
-			return pce->pc;
-	}
+//given a pc, what is the line number
+int get_line_at_pc(unsigned short pc)
+{
+	return line_entry[pc].line_no;
+}
+
+int get_line_at_current_pc(void)
+{
+	return get_line_at_pc(get_regs()->pc);
+}
+
+//given a line on the display, what is the pc
+//comment/blank lines share the pc of the next instruction
+unsigned short get_pc_at_line(int line)
+{
+	if (line >= 0 && line < pc_entry_count)
+		return pc_entry[line].pc;
 	return 0;
 }
 
-int get_pc_text_line(void)
+//used to put a temporary breakpoint at next instruction
+unsigned short find_next_pc(void)
 {
-	REG_PACK *regs = get_regs();
-	int line=0;
-
-	assert(pc_line_count >= 0 && pc_line_count < 65536);
-	
-	for (int x = 0; x < pc_line_count; x++)
-	{
-		if (pc_entry[x].pc >= regs->pc)
-		{
-			line = x;
-			break;
-		}
-	}
-	return line;
-}
-
-unsigned short get_pc_at_line(int line)
-{
-	assert(line >= 0 && line < 65536);
-	return pc_entry[line].pc;
+	int curr_line = get_line_at_pc(get_regs()->pc);
+	return get_pc_at_line(curr_line + 1);
 }
 
 static char *text = NULL;
@@ -542,9 +534,11 @@ void disassemble_plain(void)
 	pc = 0;
 	do
 	{
-		//log the start of the instruction
-		assert(line_no >= 0 && line_no < 65536);
-		pc_entry[line_no++].pc = (unsigned short)pc;
+		//ui
+		//pc_entry is the PC for each line number (if multiple lines generated, set them all the the pc)
+		pc_entry[pc_entry_count++].pc = (unsigned short)pc;
+		//line_entry is the line number for each PC
+		line_entry[pc].line_no = line_no++;
 
 		//get the number of bytes in the instruction, and the disassembly
 		char disasm[256];
@@ -571,8 +565,6 @@ void disassemble_plain(void)
 		pc += size;
 
 	} while (pc < 65536);
-
-	pc_line_count = line_no;
 
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)text);
 	
@@ -764,20 +756,15 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 
 void disview_skip_to_label(char *name)
 {
-	elog("[DIS] skip to %s\n", name); 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	int count = labelres->count;
+
 	while (count--)
 	{
 		if (strcmp(name, label->name) == 0)
 		{
-			//return label->address;
-			int line = 0;
-			int i=0;
-			while (pc_entry[i].pc < label->address)
-			{
-				line = i++;
-			}
+			int line = get_line_at_pc(label->address);
+
 			//scroll text
 			int charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
 			int charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line + 1, 0);
@@ -797,7 +784,47 @@ void disview_skip_to_label(char *name)
 	}
 }
 
-extern void insert_sysvars(void);
+void disview_skip_to_pc(void)
+{
+	int charidx;
+	int charidx2;
+	CHARFORMAT charf;
+	static CHARRANGE last_range;
+
+	charf.cbSize = sizeof(CHARFORMAT);
+	charf.dwMask = CFM_COLOR;
+	charf.dwEffects = 0;
+	charf.yHeight = 0;
+	charf.yOffset = 0;
+	charf.crTextColor = 0x0000ff;
+	charf.bCharSet = 0;
+	charf.bPitchAndFamily = 0;
+	charf.szFaceName[0] = '\0';
+
+	charf.crTextColor = 0;
+	last_range.cpMin = 0;
+	last_range.cpMax = -1;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&last_range);
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
+
+	//scroll text
+	int line = get_line_at_current_pc();
+	charidx = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line, 0);
+	charidx2 = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, line + 1, 0);
+	if (charidx >= 0)
+	{
+		CHARRANGE range;
+		range.cpMin = max(charidx, 1);
+		range.cpMax = charidx2 - 1;
+		last_range = range;
+
+		charf.crTextColor = 0x0000ff;
+		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
+		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&charf);
+		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SCROLLCARET, 0, 0);
+		SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETSEL, (WPARAM)-1, 0);
+	}
+}
 
 void disassemble_advanced(void)
 {
@@ -817,6 +844,7 @@ void disassemble_advanced(void)
 	t += sprintf_s(t, 10000000, "\xef\xbb\xbf");//UTF-8 BOM
 
 	int pc = 0;
+	int line = 0;
 
 	struct
 	{
@@ -873,11 +901,9 @@ void disassemble_advanced(void)
 	pc = 0;
 	while (pc < 65536)
 	{
-		char line[100];
+		char asm[100];
 		M_TYPE type;
 		int target;
-		
-
 
 		static ZX_TYPE builtin_defc_type = { 0 };
 		builtin_defc_type.address = 0;
@@ -901,7 +927,7 @@ void disassemble_advanced(void)
 			}
 		}
 
-		int size = DAsm(line, (unsigned short)pc, &type, &target, (unsigned short)pc);
+		int size = DAsm(asm, (unsigned short)pc, &type, &target, (unsigned short)pc);
 		switch (type)
 		{
 			//code dest (absolute) jump (jp)
@@ -943,13 +969,13 @@ void disassemble_advanced(void)
 		pc += size;
 	}
 
+	//ui
 	pc = 0;
-	pc_line_count = 0;
+	pc_entry_count = 0;
+	line = 0;
+
 	while (pc < 65536)
 	{
-		//ui
-		pc_entry[pc_line_count++].pc = (unsigned short)pc;
-
 		//address
 		row.address = (unsigned short)pc;
 
@@ -958,11 +984,11 @@ void disassemble_advanced(void)
 		if (types[pc]->type == CODE)
 		{
 			//asm
-			static char disasm[256];
+			static char asm[256];
 			M_TYPE type;//extended code
 			int target;//target of jump/call
-			size = DAsm(disasm, (unsigned short)pc, &type, &target, (unsigned short)pc);
-			row.asm = disasm;
+			size = DAsm(asm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+			row.asm = asm;
 
 			//autocomment
 			row.autocomment = NULL;
@@ -1091,7 +1117,16 @@ void disassemble_advanced(void)
 		t += sprintf_s(t, 1000, "%04X %-15s %-20s ; %-5s %s %s", row.address, row.label ? row.label : "", row.asm, row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
 		t += sprintf_s(t, 1000, "\r\n");
 
+		//ui
+		//pc_entry is the PC for each line number (if multiple lines generated, set them all to the pc)
+		pc_entry[pc_entry_count++].pc = (unsigned short)pc;
 		pc += size;
+
+		//line_entry is the line number for each PC
+		//(if multiple lines generated, set them all to the line containing the disassembly, which is usually the last one)
+		for (unsigned short i = 0; i < size; i++)
+			line_entry[(unsigned short)(pc+i)].line_no = line;
+		line++;
 	}
 
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
