@@ -1376,3 +1376,34 @@ void dedupe(void)
 	bulk_insert_end();
 	free_result(res);
 }
+
+static int format = 0;
+void format_label(char *dst, size_t len, unsigned short address, LABEL_TYPE type)
+{
+	switch (format)
+	{
+		case 0:
+			switch (type)
+			{
+				case LBL_SUB: sprintf_s(dst, len, "SUB%04X", address); break;
+				case LBL_JUMP: sprintf_s(dst, len, "L%04X", address); break;
+			}
+		break;
+
+		case 1:
+			switch (type)
+			{
+				case LBL_SUB: sprintf_s(dst, len, "S%04X", address); break;
+				case LBL_JUMP: sprintf_s(dst, len, "L%04X", address); break;
+			}
+			break;
+
+		case 2:
+			switch (type)
+			{
+				case LBL_SUB: sprintf_s(dst, len, "sub_%04X", address); break;
+				case LBL_JUMP: sprintf_s(dst, len, "l_%04X", address); break;
+			}
+			break;
+	}
+}

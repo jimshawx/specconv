@@ -8,6 +8,7 @@
 #include "coverage.h"
 #include "daos.h"
 #include "dbgmem.h"
+#include "labels.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -114,9 +115,9 @@ void apply_coverage(void)
 		{
 			char label[100];
 			if (jumptargets[i].type == JUMP)
-				sprintf_s(label, 100, "L%04X", i);
+				format_label(label, 100, i, LBL_JUMP);
 			else if (jumptargets[i].type == CALL)
-				sprintf_s(label, 100, "SUB%04X", i);
+				format_label(label, 100, i, LBL_SUB);
 			else
 				assert(0);
 

@@ -11,6 +11,7 @@
 #include "emu.h"
 #include "dasm.h"
 #include "trace.h"
+#include "labels.h"
 
 typedef enum
 {
@@ -158,10 +159,10 @@ void start_pc_trace(unsigned short pc)
 
 		char name[100];
 		if (nodes[i]->branchtype == BT_CALL)
-			sprintf_s(name, 100, "SUB%04X", nodes[i]->start);
+			format_label(name, 100, nodes[i]->start, LBL_SUB);
 		else
-			sprintf_s(name, 100, "L%04X", nodes[i]->start);
-
+			format_label(name, 100, nodes[i]->start, LBL_JUMP);
+		
 		ZX_LABEL zxl = { 0 };
 		zxl.address = nodes[i]->start;
 		zxl.name = name;
