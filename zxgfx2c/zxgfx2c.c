@@ -1,10 +1,16 @@
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+#pragma warning(disable: 26451 28251)
+
+#define _CRT_SECURE_NO_WARNINGS
+
 #include <windows.h>
 #include <assert.h>
 #include <commctrl.h>
 #include <stdio.h>
+#include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "resource.h"
 
@@ -132,7 +138,7 @@ void generate()
 	}
 	else
 	{
-		size =  SendDlgItemMessage(zxgfx_dialog, IDC_SOURCE, WM_GETTEXTLENGTH, 0, 0);
+		size =  (int)SendDlgItemMessage(zxgfx_dialog, IDC_SOURCE, WM_GETTEXTLENGTH, 0, 0);
 		b = b2 = malloc(size+1);
 		b[size] = '\0';
 		SendDlgItemMessage(zxgfx_dialog, IDC_SOURCE, WM_GETTEXT, size, (LPARAM)b);
@@ -429,7 +435,7 @@ return 0;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-BOOL CALLBACK DialogProc(
+LRESULT CALLBACK DialogProc(
   HWND hwndDlg,  // handle to dialog box
   UINT uMsg,     // message
   WPARAM wParam, // first message parameter
