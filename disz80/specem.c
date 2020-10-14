@@ -2431,8 +2431,8 @@ int WINAPI WinMain(
 	update_display();
 
 	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
-	ShowWindow(zxgfx_dialog, SW_HIDE);
 	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
+	ShowWindow(zxgfx_dialog, SW_HIDE);
 
 	emulating = EMU_RUN;
 

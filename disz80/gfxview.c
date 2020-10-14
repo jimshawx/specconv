@@ -23,7 +23,6 @@ int char_format = 1;
 int use_attributes = 0;
 
 HBITMAP bitmap;
-int image_stored = FALSE;
 static BITMAPINFO bmi;
 
 HBITMAP bitmap;
@@ -32,7 +31,6 @@ unsigned int gfx_out[65536 * 8];
 
 unsigned char *binary = NULL;
 int binary_size;
-
 
 //---------------------------------------------------------------------------------------
 //
@@ -46,10 +44,10 @@ extern void toggle_dialog(HWND, int, int);
 //---------------------------------------------------------------------------------------
 static void killbitmap()
 {
-	if (image_stored)
+	if (bitmap)
 	{
 		DeleteObject(bitmap);//delete new bitmap
-		image_stored = 0;
+		bitmap = 0;
 	}
 return;
 }
@@ -59,13 +57,11 @@ return;
 //---------------------------------------------------------------------------------------
 static void makebitmap(unsigned int *image, int bpp, int w, int h, int src_w, int src_h)
 {
-	HDC hdc;
 	void *bits;
 
 	h; w;
 
-	if (image_stored)
-		killbitmap();
+	killbitmap();
 
 	bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
 	bmi.bmiHeader.biWidth = src_w;
@@ -79,9 +75,7 @@ static void makebitmap(unsigned int *image, int bpp, int w, int h, int src_w, in
 	bmi.bmiHeader.biClrUsed = 0;
 	bmi.bmiHeader.biClrImportant = 0;
 
-	image_stored = TRUE;
-
-	hdc = CreateCompatibleDC(NULL);
+	HDC hdc = CreateCompatibleDC(NULL);
 
 	bitmap = CreateDIBSection(hdc, &bmi, DIB_RGB_COLORS, &bits, NULL, 0);
 	assert(bitmap);
@@ -97,6 +91,19 @@ static void makebitmap(unsigned int *image, int bpp, int w, int h, int src_w, in
 return;
 }
 
+static void copy_memory(void)
+{
+
+	//hacky - copy zx spectrum memory locally for speed
+	binary_size = 65536;
+	binary = malloc(binary_size);
+	assert(binary);
+	memcpy(binary, peeka_fast(0), 16384);
+	memcpy(binary + 16384, peeka_fast(16384), 16384);
+	memcpy(binary + 32768, peeka_fast(32768), 16384);
+	memcpy(binary + 49152, peeka_fast(49152), 16384);
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -104,9 +111,11 @@ static void generate()
 {
 	char *b2;
 	unsigned int *gfx;
-	int x, y;
+
 	char number[6]="     ";
 	int curr_offset;
+
+	if (binary == NULL) return;
 
 	b2 = NULL;
 	memset(gfx_out, 0x7f, 65536*8*sizeof(unsigned int));
@@ -127,29 +136,28 @@ static void generate()
 	SendDlgItemMessage(zxgfx_dialog, IDC_OFFSET_EDIT, WM_GETTEXT, 5, (LPARAM)number);
 	curr_offset = atol(number);
 
-	for (x = 0, gfx = gfx_out; x < binary_size-curr_offset; x++)
+	gfx = gfx_out;
+	for (int x = 0; x < binary_size - curr_offset; x++)
 	{
-		for (y = 0x80; y >= 1; y>>=1)
-			*gfx++ = (binary[x+curr_offset]&y)?0:0xffffff;
+		for (int y = 0x80; y >= 1; y >>= 1)
+			*gfx++ = (binary[x + curr_offset] & y) ? 0 : 0xffffff;
 	}
 
 	if (screen_format)
 	{
 		int size;
-		int s, y0, y1;
 		unsigned int *src;
 		unsigned int *dst, *dst2;
 
-		//size = (unsigned int)gfx-(unsigned int)gfx_out;
 		size = (curr_width*curr_height)<<2;
 		size>>=2;
 		dst = dst2 = malloc(size*sizeof(unsigned int));
 
-		for (s = 0; s < 3; s++)
+		for (int s = 0; s < 3; s++)
 		{
-			for (y0 = 0; y0 < 8; y0++)
+			for (int y0 = 0; y0 < 8; y0++)
 			{
-				for (y1 = 0; y1 < 8; y1++)
+				for (int y1 = 0; y1 < 8; y1++)
 				{
 					if (s*64+y1*8+y0 >= curr_height) break;
 					src = gfx_out + ((s*64+y1*8+y0)*curr_width);
@@ -171,10 +179,10 @@ static void generate()
 		dst = dst2 = malloc(size*sizeof(unsigned int));
 
 		src = gfx_out;
-		for (x = 0; x < curr_width/8; x++)
+		for (int x = 0; x < curr_width/8; x++)
 		{
 			dst = dst2 + 8*x;
-			for (y = 0; y < curr_height; y++)
+			for (int y = 0; y < curr_height; y++)
 			{
 				if (dst+8>dst2+size)
 					break;
@@ -189,7 +197,7 @@ static void generate()
 	}
 	else if (char_format)
 	{
-		int size, s;
+		int size;
 		unsigned int *src;
 		unsigned int *dst, *dst2;
 
@@ -197,12 +205,12 @@ static void generate()
 		dst = dst2 = malloc(size*sizeof(unsigned int));
 
 		src = gfx_out;
-		for (s = 0; s < curr_height; s += 8)
+		for (int s = 0; s < curr_height; s += 8)
 		{
-			for (x = 0; x < curr_width/8; x++)
+			for (int x = 0; x < curr_width/8; x++)
 			{
 				dst = dst2 + s*curr_width + 8*x;
-				for (y = 0; y < 8; y++)
+				for (int y = 0; y < 8; y++)
 				{
 					if (dst+8>dst2+size)
 						break;
@@ -221,24 +229,22 @@ static void generate()
 	{
 		unsigned char *src;
 		unsigned int *dst;
-		int px, py;
 		unsigned int ink, paper;
 		static const unsigned int zx_colours[]={0x000000, 0x0000ff, 0x00ff0000, 0x00ff00ff, 0x00ff00, 0x00ffff, 0xffff00, 0xffffff};
 		unsigned char col;
 
-//		src = (unsigned char *)(gfx_out + curr_width*curr_height/8);
 		src = (unsigned char *)(binary + curr_width*curr_height/8 + curr_offset);
-		for (y = 0; y < curr_height/8; y++)
+		for (int y = 0; y < curr_height/8; y++)
 		{
-			for (x = 0; x < curr_width/8; x++)
+			for (int x = 0; x < curr_width/8; x++)
 			{
 				dst = gfx_out+y*8*curr_width+x*8;
 				col = *src++;
 				ink = zx_colours[col&7];
 				paper = zx_colours[(col>>3)&7];
-				for (py = 0; py < 8; py++)
+				for (int py = 0; py < 8; py++)
 				{
-					for (px = 0; px < 8; px++)
+					for (int px = 0; px < 8; px++)
 					{
 						if (!dst[px])
 							dst[px] = ink;
@@ -322,31 +328,31 @@ LRESULT CALLBACK GfxDialogProc(
   LPARAM lParam  // second message parameter
   )
 {
-	static const UDACCEL accelh[] = {{0,-1}, {2,-2}, {3,-8}};
-	static const UDACCEL accelw[] = {{0,-8}, {2,-16}, {3,-32}};
-	static const UDACCEL accelo[] = {{0,-1}, {2,-32}, {3,-1024}, {4,-8192}};
+	static const UDACCEL accelh[] = {{0,(UINT)-1}, {2,(UINT)-2},  {3,(UINT)-8}};
+	static const UDACCEL accelw[] = {{0,(UINT)-8}, {2,(UINT)-16}, {3,(UINT)-32}};
+	static const UDACCEL accelo[] = {{0,(UINT)-1}, {2,(UINT)-32}, {3,(UINT)-1024}, {4,(UINT)-8192}};
 	char num[6];
 
 	switch (uMsg)
 	{
 		case WM_INITDIALOG:
+			
 			sprintf_s(num, 6, "%d", curr_width);
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH_EDIT, WM_SETTEXT, 0, (LPARAM)num);
+			
 			sprintf_s(num, 6, "%d", curr_height);
 			SendDlgItemMessage(hwndDlg, IDC_HEIGHT_EDIT, WM_SETTEXT, 0, (LPARAM)num);
-			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (2048<<16)|0);
+			
+			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (256<<16)|8);
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETACCEL, 3, (LPARAM)accelw);
-			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETRANGE, 0, (2048<<16)|1);
+
+			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETRANGE, 0, (256<<16)|1);
 			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETACCEL, 3, (LPARAM)accelh);
-//			SendDlgItemMessage(hwndDlg, IDC_OFFSET, UDM_SETRANGE, 0, (32767<<16)|0);
+
 			SendDlgItemMessage(hwndDlg, IDC_OFFSET, UDM_SETACCEL, 3, (LPARAM)accelo);
 			SendDlgItemMessage(hwndDlg, IDC_OFFSET, UDM_SETRANGE32, 65536, 0);
 
-//			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (768<<16)|0);
-//			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETRANGE, 0, (768<<16)|1);
-
 			bitmap = CreateBitmap(32,32,1,32,NULL);
-			image_stored = 1;
 			SendDlgItemMessage(hwndDlg, IDC_PICCY, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
 			SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format?BST_CHECKED:BST_UNCHECKED, 0);
 			SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, sprite_format?BST_CHECKED:BST_UNCHECKED, 0);
@@ -354,18 +360,19 @@ LRESULT CALLBACK GfxDialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes?BST_CHECKED:BST_UNCHECKED, 0);
 
-			//hacky - copy zx spectrum memory locally for speed
-			binary_size = 65536;
-			binary = malloc(binary_size);
-			assert(binary);
-			memcpy(binary, peeka_fast(0), 16384);
-			memcpy(binary + 16384, peeka_fast(16384), 16384);
-			memcpy(binary + 32768, peeka_fast(32768), 16384);
-			memcpy(binary + 49152, peeka_fast(49152), 16384);
-			
+			copy_memory();
+
 			generate();
 			
 			return 0;
+
+		case WM_SHOWWINDOW:
+			if (wParam)
+			{
+				copy_memory();
+				generate();
+			}
+			break;
 
 		case WM_COMMAND:
 			switch (LOWORD(wParam))

@@ -1575,7 +1575,6 @@ void load_scr(char *fname)
 		fread(tmp, 6912, 1, f);
 		fclose(f);
 	}
-	reset_machine();
 	set_ram(0x4000, tmp, 6912);
 	update_screen();
 }
@@ -1583,7 +1582,7 @@ void load_scr(char *fname)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-void loadopts(char *fname)
+int loadopts(char *fname)
 {
 	char *p;
 	p = strrchr(fname, '.');
@@ -1595,21 +1594,25 @@ void loadopts(char *fname)
 
 		if (!_stricmp(p, ".sna"))
 			load_sna(fname);
-		if (!_stricmp(p, ".z80"))
+		else if (!_stricmp(p, ".z80"))
 			load_z80(fname);
-		if (!_stricmp(p, ".tzx"))
+		else if (!_stricmp(p, ".tzx"))
 			load_tzx(fname);
-		if (!_stricmp(p, ".tap"))
+		else if (!_stricmp(p, ".tap"))
 			load_tap(fname);
-		if (!_stricmp(p, ".scr"))
+		else if (!_stricmp(p, ".scr"))
+		{
 			load_scr(fname);
-		if (!_stricmp(p, ".sp"))
+			return 1;
+		}
+		else if (!_stricmp(p, ".sp"))
 			load_sp(fname);
-		if (!_stricmp(p, ".zx"))
+		else if (!_stricmp(p, ".zx"))
 			load_sp(fname);
 
 		assert(_CrtCheckMemory());
 	}
+	return 0;
 }
 
 //--------------------------------------------------------------------------------------
@@ -1656,7 +1659,8 @@ START_REGS *load(void)
 	{
 
 		strcpy_s(lastfilename, sizeof lastfilename, filename);
-		loadopts(filename);
+		if (loadopts(filename))
+			return NULL;
 		return &start_regs;
 	}
 	else
