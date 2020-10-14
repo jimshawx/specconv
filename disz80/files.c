@@ -1642,7 +1642,7 @@ START_REGS *load(void)
 	ofn.lpstrFileTitle = NULL; 
 	ofn.nMaxFileTitle = 0; 
 	ofn.lpstrInitialDir = NULL; 
-	ofn.lpstrTitle = "Select Binary File"; 
+	ofn.lpstrTitle = "Select Snapshot File"; 
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER; 
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 
@@ -1688,7 +1688,7 @@ int load_tape(void)
 	ofn.lpstrFileTitle = NULL; 
 	ofn.nMaxFileTitle = 0; 
 	ofn.lpstrInitialDir = NULL; 
-	ofn.lpstrTitle = "Select Binary File"; 
+	ofn.lpstrTitle = "Select Tape File"; 
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER; 
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 
@@ -1736,7 +1736,7 @@ void save(void)
 	ofn.lpstrFileTitle = NULL; 
 	ofn.nMaxFileTitle = 0; 
 	ofn.lpstrInitialDir = NULL; 
-	ofn.lpstrTitle = "Select Binary File"; 
+	ofn.lpstrTitle = "Select Output File"; 
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER;
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 

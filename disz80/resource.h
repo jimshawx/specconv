@@ -79,8 +79,8 @@
 #define IDC_TOGGLE_FPSTACK              1052
 #define IDC_TOGGLE_COVERAGE             1053
 #define IDC_RESET_COVERAGE              1054
-#define IDC_STATS                       1055
-#define IDC_PCTRACE                     1056
+#define IDC_TOGGLE_STATS                1055
+#define IDC_APPLY_COVERAGE              1056
 #define IDC_PAGE_ROM                    1057
 #define IDC_FF_TAPE                     1058
 #define IDC_REW_TAPE                    1059
@@ -106,6 +106,8 @@
 #define IDC_CUSTOM1                     1082
 #define IDC_TOGGLE_TRACE                1083
 #define IDC_TOGGLE_GFX                  1084
+#define IDC_STATS                       1085
+#define IDC_PCTRACE                     1086
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -142,15 +144,16 @@
 #define ID_VIEW_SYSVARS                 40035
 #define ID_VIEW_PCTRACE                 40036
 #define ID_VIEW_GFX                     40037
-#define IDC_PICCY                       -1
+#define ID_VIEW_STATS                   40039
+#define IDC_PICCY                       40040
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        132
-#define _APS_NEXT_COMMAND_VALUE         40038
-#define _APS_NEXT_CONTROL_VALUE         1085
+#define _APS_NEXT_COMMAND_VALUE         40041
+#define _APS_NEXT_CONTROL_VALUE         1087
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

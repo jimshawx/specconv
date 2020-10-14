@@ -56,18 +56,19 @@ BEGIN
     POPUP "&View"
     BEGIN
         MENUITEM SEPARATOR
-        MENUITEM "Coverage",                    ID_VIEW_COVERAGE
-        MENUITEM "FPU",                         ID_VIEW_FPU
-        MENUITEM "Stack",                       ID_VIEW_STACK
-        MENUITEM "Memory",                      ID_VIEW_MEMORY
-        MENUITEM "Registers",                   ID_VIEW_REGISTERS
-        MENUITEM "BASIC",                       ID_VIEW_BASIC
-        MENUITEM "SYSVARs",                     ID_VIEW_SYSVARS
-        MENUITEM "PC Trace",                    ID_VIEW_PCTRACE
-        MENUITEM "Gfx",                         ID_VIEW_GFX
+        MENUITEM "&Memory",                     ID_VIEW_MEMORY
+        MENUITEM "&Registers",                  ID_VIEW_REGISTERS
+        MENUITEM "&FPU",                        ID_VIEW_FPU
+        MENUITEM "PC &Trace",                   ID_VIEW_PCTRACE
+        MENUITEM "SYS&VARs",                    ID_VIEW_SYSVARS
+        MENUITEM "&Coverage",                   ID_VIEW_COVERAGE
+        MENUITEM "&Instruction Stats",          ID_VIEW_STATS
+        MENUITEM "&BASIC",                      ID_VIEW_BASIC
+        MENUITEM "&Stack",                      ID_VIEW_STACK
+        MENUITEM "&Gfx",                        ID_VIEW_GFX
         MENUITEM SEPARATOR
         MENUITEM "Startup Registers",           40005
-        MENUITEM "&Tape Info",                  40018
+        MENUITEM "Tape Info",                   40018
     END
     POPUP "D&isplay"
     BEGIN
@@ -156,7 +157,7 @@ BEGIN
     PUSHBUTTON      "Stack",IDC_TOGGLE_STACK,578,133,39,14
     PUSHBUTTON      "FPU",IDC_TOGGLE_FPSTACK,578,119,39,14
     PUSHBUTTON      "Coverage",IDC_TOGGLE_COVERAGE,578,105,39,14
-    PUSHBUTTON      "Reset Coverage",IDC_RESET_COVERAGE,521,209,57,14
+    PUSHBUTTON      "Reset Coverage",IDC_RESET_COVERAGE,521,206,57,14
     PUSHBUTTON      "Page ROM",IDC_PAGE_ROM,521,239,57,14
     PUSHBUTTON      ">> FF",IDC_FF_TAPE,623,242,33,14,BS_LEFT
     PUSHBUTTON      "<< Rew",IDC_REW_TAPE,588,242,33,14,BS_LEFT
@@ -170,6 +171,8 @@ BEGIN
     LISTBOX         IDC_LABELS,8,7,83,266,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
     PUSHBUTTON      "PC Trace",IDC_TOGGLE_TRACE,620,105,39,14
     PUSHBUTTON      "Gfx",IDC_TOGGLE_GFX,620,119,39,14
+    PUSHBUTTON      "Stats",IDC_TOGGLE_STATS,620,133,39,14
+    PUSHBUTTON      "Apply Coverage",IDC_APPLY_COVERAGE,579,206,57,14
 END
 
 IDD_GFXDIALOG DIALOGEX 0, 0, 379, 237
@@ -259,7 +262,7 @@ EXSTYLE WS_EX_TOOLWINDOW
 CAPTION "PC Trace"
 FONT 8, "Consolas", 0, 0, 0x1
 BEGIN
-    LISTBOX        IDC_PCTRACE,7,7,103,267, LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
+    LISTBOX         IDC_PCTRACE,7,7,103,267,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP
 END
 
 IDD_BASIC DIALOGEX 0, 0, 309, 233

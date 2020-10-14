@@ -55,6 +55,10 @@ HINSTANCE dis_instance;
 int quit;
 HBRUSH background;
 
+static int auto_update = 0;
+int border = 20;
+int emulating = 0;
+
 char specconv_class[] = "specconvCLASS";
 char emu_class[] = "specemuCLASS";
 char coverage_class[] = "speccovCLASS";
@@ -68,12 +72,38 @@ void set_temp_breakpoint(unsigned short pc);
 
 extern void paint_screen(HDC hdc);
 
-static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar, show_zxgfx;
-static int auto_update = 0;
+typedef enum
+{
+	DLG_MEM,
+	DLG_REG,
+	DLG_STK,
+	DLG_FPU,
+	DLG_COV,
+	DLG_STATS,
+	DLG_PCT,
+	DLG_BASIC,
+	DLG_SYSVAR,
+	DLG_ZXGFX,
+	DIALOG_ID_MAX= DLG_ZXGFX
+} DIALOG_ID;
 
-int border = 20;
-
-int emulating = 0;
+static struct
+{
+	char shown;
+	int menuitemid;
+} dialog_status[DIALOG_ID_MAX+1]=
+{
+	{0,ID_VIEW_MEMORY},
+	{0,ID_VIEW_REGISTERS},
+	{0,ID_VIEW_STACK},
+	{0,ID_VIEW_FPU},
+	{0,ID_VIEW_COVERAGE},
+	{0,ID_VIEW_STATS},
+	{0,ID_VIEW_PCTRACE},
+	{0,ID_VIEW_BASIC},
+	{0,ID_VIEW_SYSVARS},
+	{0,ID_VIEW_GFX},
+};
 
 void set_rom_menu(int machine_no)
 {
@@ -102,7 +132,38 @@ void set_rom_menu(int machine_no)
 
 	mii.fState = machine_no==-1?MFS_CHECKED:MFS_UNCHECKED;
 	SetMenuItemInfo(main_menu, ID_OPTIONS_NONE, FALSE, &mii);
+}
 
+void set_dialog_status(DIALOG_ID id, int toggleset)
+{
+	MENUITEMINFO mii;
+
+	mii.cbSize = sizeof(MENUITEMINFO);
+	mii.fMask = MIIM_STATE;
+
+	//if toggleset is -1, toggle the status
+	//else if it's 0,1 set the status
+
+	if (toggleset == -1)
+		dialog_status[id].shown ^= 1;
+	else
+		dialog_status[id].shown = toggleset?1:0;
+
+	mii.fState = dialog_status[id].shown ? MFS_CHECKED : MFS_UNCHECKED;
+
+	SetMenuItemInfo(main_menu, dialog_status[id].menuitemid, FALSE, &mii);
+}
+
+int get_dialog_status(DIALOG_ID id)
+{
+	return dialog_status[id].shown;
+}
+
+void toggle_dialog(HWND dlg, int id, int toggleset)
+{
+	set_dialog_status(id, toggleset);
+	ShowWindow(dlg, get_dialog_status(id) ? SW_SHOW : SW_HIDE);
+	update_display();
 }
 
 void set_wait_cursor()
@@ -456,7 +517,7 @@ LRESULT CALLBACK CoverageWindowProc(
 //			break;
 
 		case WM_CLOSE:
-			show_cov = 0;
+			set_dialog_status(DLG_COV, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			break;
 
@@ -749,6 +810,37 @@ LRESULT CALLBACK WindowProc(
 						break;
 
 					//view menu
+					case ID_VIEW_BASIC:
+						toggle_dialog(basic_dialog, DLG_BASIC, ~GetMenuState(main_menu, ID_VIEW_BASIC, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_COVERAGE:
+						toggle_dialog(coverage_window, DLG_COV, ~GetMenuState(main_menu, ID_VIEW_COVERAGE, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_FPU:
+						toggle_dialog(fpu_dialog, DLG_FPU, ~GetMenuState(main_menu, ID_VIEW_FPU, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_GFX:
+						toggle_dialog(zxgfx_dialog, DLG_ZXGFX, ~GetMenuState(main_menu, ID_VIEW_GFX, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_STATS:
+						toggle_dialog(stats_dialog, DLG_STATS, ~GetMenuState(main_menu, ID_VIEW_STATS, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_MEMORY:
+						toggle_dialog(mem_dialog, DLG_MEM, ~GetMenuState(main_menu, ID_VIEW_MEMORY, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_PCTRACE:
+						toggle_dialog(pctrace_dialog, DLG_PCT, ~GetMenuState(main_menu, ID_VIEW_PCTRACE, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_REGISTERS:
+						toggle_dialog(reg_dialog, DLG_REG, ~GetMenuState(main_menu, ID_VIEW_REGISTERS, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_STACK:
+						toggle_dialog(stack_dialog, DLG_STK, ~GetMenuState(main_menu, ID_VIEW_STACK, 0)&MF_CHECKED);
+						break;
+					case ID_VIEW_SYSVARS:
+						toggle_dialog(sysvar_dialog, DLG_SYSVAR, ~GetMenuState(main_menu, ID_VIEW_SYSVARS, 0)&MF_CHECKED);
+						break;
+
 					case ID_VIEW_STARTUP:
 						show_startup();
 						break;
@@ -909,7 +1001,7 @@ LRESULT CALLBACK RegDialogProc(
 			return 0;
 
 		case WM_CLOSE:
-			show_reg = 0;
+			set_dialog_status(DLG_REG, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -965,7 +1057,7 @@ LRESULT CALLBACK MemDialogProc(
 		return 0;
 
 		case WM_CLOSE:
-			show_mem = 0;
+			set_dialog_status(DLG_MEM, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1022,7 +1114,7 @@ LRESULT CALLBACK StatsDialogProc(
 			return 0;
 
 		case WM_CLOSE:
-			show_cov = 0;
+			set_dialog_status(DLG_STATS, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1083,14 +1175,13 @@ LRESULT CALLBACK TraceDialogProc(
 			{
 				case IDC_PCTRACE:
 				{
-					elog("%d %08X\n", HIWORD(wParam), HIWORD(wParam));
 					if (HIWORD(wParam) == LBN_DBLCLK)
 					{
 						char label[100];
 						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_PCTRACE, LB_GETCURSEL, 0, 0);
 						SendDlgItemMessage(hwndDlg, IDC_PCTRACE, LB_GETTEXT, sel, (LPARAM)label);
 						label[4] = '\0';
-						unsigned short pc = strtoul(label, NULL, 16);
+						unsigned short pc = (unsigned short)strtoul(label, NULL, 16);
 						disview_skip_to_address(pc);
 					}
 				}
@@ -1098,7 +1189,7 @@ LRESULT CALLBACK TraceDialogProc(
 			break;
 
 		case WM_CLOSE:
-			show_pct = 0;
+			set_dialog_status(DLG_PCT, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1141,7 +1232,7 @@ LRESULT CALLBACK StackDialogProc(
 			return 0;
 
 		case WM_CLOSE:
-			show_stk = 0;
+			set_dialog_status(DLG_STK, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1198,7 +1289,7 @@ LRESULT CALLBACK FPStackDialogProc(
 		return 0;
 
 		case WM_CLOSE:
-			show_fpu = 0;
+			set_dialog_status(DLG_FPU, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1277,7 +1368,7 @@ LRESULT CALLBACK BASICDialogProc(
 			return 0;
 
 		case WM_CLOSE:
-			show_basic = 0;
+			set_dialog_status(DLG_BASIC, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 
@@ -1357,7 +1448,7 @@ LRESULT CALLBACK SYSVARDialogProc(
 		return 0;
 
 		case WM_CLOSE:
-			show_sysvar = 0;
+			set_dialog_status(DLG_SYSVAR, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1414,7 +1505,7 @@ LRESULT CALLBACK GfxDialogProc(
 		return 0;
 
 		case WM_CLOSE:
-			show_zxgfx = 0;
+			set_dialog_status(DLG_ZXGFX, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1805,59 +1896,52 @@ LRESULT CALLBACK DialogProc(
 					break;
 
 				case IDC_TOGGLE_MEM:
-					show_mem ^= 1;
-					ShowWindow(mem_dialog, show_mem?SW_SHOW:SW_HIDE);
+					toggle_dialog(mem_dialog, DLG_MEM, -1);
 					break;
 
 				case IDC_TOGGLE_REG:
-					show_reg ^= 1;
-					ShowWindow(reg_dialog, show_reg?SW_SHOW:SW_HIDE);
+					toggle_dialog(reg_dialog, DLG_REG, -1);
 					break;
 
 				case IDC_TOGGLE_STACK:
-					show_stk ^= 1;
-					ShowWindow(stack_dialog, show_stk?SW_SHOW:SW_HIDE);
+					toggle_dialog(stack_dialog, DLG_STK, -1);
 					break;
 
 				case IDC_TOGGLE_FPSTACK:
-					show_fpu ^= 1;
-					ShowWindow(fpu_dialog, show_fpu?SW_SHOW:SW_HIDE);
+					toggle_dialog(fpu_dialog, DLG_FPU, -1);
 					break;
 
 				case IDC_TOGGLE_BASIC:
-					show_basic ^= 1;
-					ShowWindow(basic_dialog, show_basic ? SW_SHOW : SW_HIDE);
-					update_display();
+					toggle_dialog(basic_dialog, DLG_BASIC, -1);
 					break;
 
 				case IDC_TOGGLE_SYSVAR:
-					show_sysvar ^= 1;
-					ShowWindow(sysvar_dialog, show_sysvar ? SW_SHOW : SW_HIDE);
-					update_display();
+					toggle_dialog(sysvar_dialog, DLG_SYSVAR, -1);
 					break;
 
 				case IDC_TOGGLE_COVERAGE:
-					show_cov ^= 1;
-					ShowWindow(coverage_window, show_cov?SW_SHOW:SW_HIDE);
-					ShowWindow(stats_dialog, show_cov?SW_SHOW:SW_HIDE);
-					disview_apply_coverage();
-					update_display();
+					toggle_dialog(coverage_window, DLG_COV, -1);
+					break;
+
+				case IDC_TOGGLE_STATS:
+					toggle_dialog(stats_dialog, DLG_STATS, -1);
 					break;
 
 				case IDC_TOGGLE_GFX:
-					show_zxgfx ^= 1;
-					ShowWindow(zxgfx_dialog, show_zxgfx ? SW_SHOW : SW_HIDE);
-					update_display();
+					toggle_dialog(zxgfx_dialog, DLG_ZXGFX, -1);
 					break;
 
 				case IDC_TOGGLE_TRACE:
-					show_pct ^= 1;
-					ShowWindow(pctrace_dialog, show_pct ? SW_SHOW : SW_HIDE);
-					update_display();
+					toggle_dialog(pctrace_dialog, DLG_PCT, -1);
 					break;
 
 				case IDC_RESET_COVERAGE:
 					reset_coverage();
+					update_display();
+					break;
+
+				case IDC_APPLY_COVERAGE:
+					disview_apply_coverage();
 					update_display();
 					break;
 

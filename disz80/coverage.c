@@ -115,9 +115,9 @@ void apply_coverage(void)
 		{
 			char label[100];
 			if (jumptargets[i].type == JUMP)
-				format_label(label, 100, i, LBL_JUMP);
+				format_label(label, 100, (unsigned short)i, LBL_JUMP);
 			else if (jumptargets[i].type == CALL)
-				format_label(label, 100, i, LBL_SUB);
+				format_label(label, 100, (unsigned short)i, LBL_SUB);
 			else
 				assert(0);
 
