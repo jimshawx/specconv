@@ -68,7 +68,7 @@ void set_temp_breakpoint(unsigned short pc);
 
 extern void paint_screen(HDC hdc);
 
-static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar;
+static int show_mem, show_reg, show_stk, show_fpu, show_cov, show_pct, show_basic, show_sysvar, show_zxgfx;
 static int auto_update = 0;
 
 int border = 20;
@@ -1060,9 +1060,42 @@ LRESULT CALLBACK TraceDialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_STATS, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
-			SendDlgItemMessage(hwndDlg, IDC_STATS, WM_SETTEXT, 0, (LPARAM)"");
+			SendDlgItemMessage(hwndDlg, IDC_PCTRACE, LB_RESETCONTENT, 0, 0);
 			}
 			return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_PCTRACE), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_PCTRACE), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
+
+		case WM_COMMAND:
+			switch (LOWORD(wParam))
+			{
+				case IDC_PCTRACE:
+				{
+					elog("%d %08X\n", HIWORD(wParam), HIWORD(wParam));
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						char label[100];
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_PCTRACE, LB_GETCURSEL, 0, 0);
+						SendDlgItemMessage(hwndDlg, IDC_PCTRACE, LB_GETTEXT, sel, (LPARAM)label);
+						label[4] = '\0';
+						unsigned short pc = strtoul(label, NULL, 16);
+						disview_skip_to_address(pc);
+					}
+				}
+			}
+			break;
 
 		case WM_CLOSE:
 			show_pct = 0;
@@ -1325,6 +1358,63 @@ LRESULT CALLBACK SYSVARDialogProc(
 
 		case WM_CLOSE:
 			show_sysvar = 0;
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
+	}
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK GfxDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{/*
+			CHARFORMAT charfmt;
+
+			charfmt.cbSize = sizeof(CHARFORMAT);
+			charfmt.dwMask = CFM_CHARSET | CFM_FACE | CFM_SIZE;
+			charfmt.dwEffects = 0;
+			charfmt.yHeight = 8 * 20;
+			charfmt.yOffset = 0;
+			charfmt.crTextColor = 0;
+			charfmt.bCharSet = ANSI_CHARSET;
+			charfmt.bPitchAndFamily = 0;
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
+
+			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+
+			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, WM_SETTEXT, 0, (LPARAM)"");
+		*/}
+		return 0;
+
+		case WM_SIZING:
+		{/*
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		*/}
+		return 0;
+
+		case WM_CLOSE:
+			show_zxgfx = 0;
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
 	}
@@ -1754,6 +1844,18 @@ LRESULT CALLBACK DialogProc(
 					update_display();
 					break;
 
+				case IDC_TOGGLE_GFX:
+					show_zxgfx ^= 1;
+					ShowWindow(zxgfx_dialog, show_zxgfx ? SW_SHOW : SW_HIDE);
+					update_display();
+					break;
+
+				case IDC_TOGGLE_TRACE:
+					show_pct ^= 1;
+					ShowWindow(pctrace_dialog, show_pct ? SW_SHOW : SW_HIDE);
+					update_display();
+					break;
+
 				case IDC_RESET_COVERAGE:
 					reset_coverage();
 					update_display();
@@ -2004,12 +2106,21 @@ void update_display()
 
 	//pc trace
 	{
-		char *out = mem_text;
+		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_RESETCONTENT, 0, 0);
+
+		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", regs->pc, pc_to_label(regs->pc, 0, 0));
+		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
+
 		for (int x = pc_track_pos - 1; x >= 0; x--)
-			out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
+		{
+			sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
+			SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
+		}
 		for (int x = 511; x >= pc_track_pos; x--)
-			out += sprintf(out, "%04X\x0d\x0a", pc_track[x]);
-		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, WM_SETTEXT, 0, (LPARAM)mem_text);
+		{
+			sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
+			SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
+		}
 	}
 
 	update_screen();
@@ -2180,6 +2291,8 @@ int WINAPI WinMain(
 	basic_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
 	sysvar_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_SYSVARS, dis_window, (DLGPROC)SYSVARDialogProc);
 
+	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
+
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
 	background = CreatePatternBrush(hbmp);
 	DeleteObject(hbmp);
@@ -2193,6 +2306,7 @@ int WINAPI WinMain(
 	ShowWindow(reg_dialog, SW_SHOWNORMAL);
 	ShowWindow(mem_dialog, SW_SHOWNORMAL);
 	ShowWindow(pctrace_dialog, SW_SHOWNORMAL);
+	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 
 	set_emu_size_scale(emu_window, get_setting_int("screenscale", 2));
 
@@ -2222,6 +2336,7 @@ int WINAPI WinMain(
 	ShowWindow(stats_dialog, SW_HIDE);
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
+	ShowWindow(zxgfx_dialog, SW_HIDE);
 
 	emulate_init();
 	init_sound();

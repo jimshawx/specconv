@@ -791,6 +791,12 @@ void disview_skip_to_pc(void)
 	highlight_line(line);
 }
 
+void disview_skip_to_address(unsigned short pc)
+{
+	int line = get_line_at_pc(pc);
+	scroll_to_line(line);
+}
+
 void disassemble_advanced(void)
 {
 	if (!db_loaded)

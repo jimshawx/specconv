@@ -104,6 +104,8 @@
 #define IDC_CREATEDB                    1074
 #define IDC_DATABASENAME                1075
 #define IDC_CUSTOM1                     1082
+#define IDC_TOGGLE_TRACE                1083
+#define IDC_TOGGLE_GFX                  1084
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -131,6 +133,15 @@
 #define ID_DISPLAY_X4                   40026
 #define ID_DISPLAY_X8                   40027
 #define ID_DISPLAY_X3                   40028
+#define ID_VIEW_COVERAGE                40029
+#define ID_VIEW_FPU                     40030
+#define ID_VIEW_STACK                   40031
+#define ID_VIEW_MEMORY                  40032
+#define ID_VIEW_REGISTERS               40033
+#define ID_VIEW_BASIC                   40034
+#define ID_VIEW_SYSVARS                 40035
+#define ID_VIEW_PCTRACE                 40036
+#define ID_VIEW_GFX                     40037
 #define IDC_PICCY                       -1
 
 // Next default values for new objects
@@ -138,8 +149,8 @@
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        132
-#define _APS_NEXT_COMMAND_VALUE         40029
-#define _APS_NEXT_CONTROL_VALUE         1083
+#define _APS_NEXT_COMMAND_VALUE         40038
+#define _APS_NEXT_CONTROL_VALUE         1085
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
