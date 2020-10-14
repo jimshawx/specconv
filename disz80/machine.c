@@ -417,6 +417,11 @@ unsigned char in(unsigned short p)
 			return 0;
 	}
 
+
+	//don't know what's supposed to be here, but Cobra infinite loops waiting on this port to be < 0x3f
+	if (p == 0x28ff)
+		return 0;
+
 	//if (machine.tape_playing)
 	//	*d &= ~((machine.ear^1)<<6);
 		//*d &= ~(machine.ear<<6);

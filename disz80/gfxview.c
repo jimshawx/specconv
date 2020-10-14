@@ -13,14 +13,16 @@
 
 #include "machine.h"
 #include "gfxview.h"
+#include "specem.h"
+#include "logger.h"
 
 int curr_width = 256;
-int curr_height = 256;
+int curr_height = 192;
 
-int screen_format = 0;
+int screen_format = 1;
 int sprite_format = 0;
-int char_format = 1;
-int use_attributes = 0;
+int char_format = 0;
+int use_attributes = 1;
 
 HBITMAP bitmap;
 static BITMAPINFO bmi;
@@ -37,7 +39,7 @@ int binary_size;
 //---------------------------------------------------------------------------------------
 extern HWND zxgfx_dialog;
 extern HWND dis_window;
-extern void toggle_dialog(HWND, int, int);
+void toggle_dialog(HWND dlg, DIALOG_ID id, int toggleset);
 
 //---------------------------------------------------------------------------------------
 //
@@ -225,7 +227,7 @@ static void generate()
 		free(dst2);
 	}
 
-	if (use_attributes && binary)
+	if (use_attributes)
 	{
 		unsigned char *src;
 		unsigned int *dst;
@@ -342,7 +344,9 @@ LRESULT CALLBACK GfxDialogProc(
 			
 			sprintf_s(num, 6, "%d", curr_height);
 			SendDlgItemMessage(hwndDlg, IDC_HEIGHT_EDIT, WM_SETTEXT, 0, (LPARAM)num);
-			
+
+			SendDlgItemMessage(hwndDlg, IDC_OFFSET_EDIT, WM_SETTEXT, 0, (LPARAM)"16384");
+
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (256<<16)|8);
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETACCEL, 3, (LPARAM)accelw);
 
@@ -385,6 +389,12 @@ LRESULT CALLBACK GfxDialogProc(
 					savegfx();
 					break;
 
+				case IDC_WIDTH:
+				case IDC_HEIGHT:
+				case IDC_OFFSET:
+					elog("%08X %u  %08X %u\n", wParam, wParam, lParam, lParam);
+					break;
+
 				case IDC_SCREEN_FORMAT:
 				case IDC_SPRITE_FORMAT:
 				case IDC_RAW_FORMAT:
@@ -394,6 +404,16 @@ LRESULT CALLBACK GfxDialogProc(
 					break;
 			}
 			break;
+
+		case WM_NOTIFY:
+			{
+				NMHDR *nmhdr = (NMHDR *)lParam;
+				if (nmhdr->idFrom == IDC_WIDTH || nmhdr->idFrom == IDC_HEIGHT || nmhdr->idFrom == IDC_OFFSET)
+				{
+					elog("%08X %u\n", nmhdr->code, nmhdr->code);
+				}
+			}
+			return 0;
 
 		case WM_VSCROLL:
 		case WM_HSCROLL:
@@ -406,11 +426,13 @@ LRESULT CALLBACK GfxDialogProc(
 			break;
 
 		case WM_CLOSE:
-			toggle_dialog(hwndDlg, 9, 0);
+			toggle_dialog(hwndDlg, DLG_ZXGFX, 0);
 
 			if (binary)
+			{
 				free(binary);
-			binary = NULL;
+				binary = NULL;
+			}
 
 			killbitmap();
 			break;

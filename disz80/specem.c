@@ -73,21 +73,6 @@ void set_temp_breakpoint(unsigned short pc);
 
 extern void paint_screen(HDC hdc);
 
-typedef enum
-{
-	DLG_MEM,
-	DLG_REG,
-	DLG_STK,
-	DLG_FPU,
-	DLG_COV,
-	DLG_STATS,
-	DLG_PCT,
-	DLG_BASIC,
-	DLG_SYSVAR,
-	DLG_ZXGFX,
-	DIALOG_ID_MAX= DLG_ZXGFX
-} DIALOG_ID;
-
 static struct
 {
 	char shown;
@@ -160,7 +145,7 @@ int get_dialog_status(DIALOG_ID id)
 	return dialog_status[id].shown;
 }
 
-void toggle_dialog(HWND dlg, int id, int toggleset)
+void toggle_dialog(HWND dlg, DIALOG_ID id, int toggleset)
 {
 	set_dialog_status(id, toggleset);
 	ShowWindow(dlg, get_dialog_status(id) ? SW_SHOW : SW_HIDE);

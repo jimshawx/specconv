@@ -1398,7 +1398,7 @@ void load_z80(char *fname)
 
 	if (v1.PC==0)
 	{
-		assert((v1.flags&(1<<5))==0);//deal with compression later
+		//assert((v1.flags&(1<<5))==0);//deal with compression later
 
 		fread(&v2, sizeof(Z80_V201_HEADER), 1, f);
 		version++;
@@ -1478,6 +1478,16 @@ void load_z80(char *fname)
 				fread(tmp, 0x4000, 1, f);
 			else
 			{
+				/*
+				https://worldofspectrum.org/faq/reference/z80format.htm.
+				The compression method is very simple:
+					it replaces repetitions of at least five equal bytes by a four-byte code ED ED xx yy, which stands for "byte yy repeated xx times".
+					Only sequences of length at least 5 are coded.
+					The exception is sequences consisting of ED's; if they are encountered, even two ED's are encoded into ED ED 02 ED.
+					Finally, every byte directly following a single ED is not taken into a block, for example ED 6*00 is not encoded into ED ED ED 06 00 but into ED 00 ED ED 05 00.
+					The block is terminated by an end marker, 00 ED ED 00.
+				*/
+
 				//decompress
 				int i = 0;
 				int c;
