@@ -239,6 +239,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Full</Optimization>
     </ClCompile>
     <ClCompile Include="files.c" />
+    <ClCompile Include="gfxview.c" />
     <ClCompile Include="labels.c" />
     <ClCompile Include="logger.c" />
     <ClCompile Include="machine.c" />
@@ -261,6 +262,7 @@
     <ClInclude Include="disview.h" />
     <ClInclude Include="emu.h" />
     <ClInclude Include="files.h" />
+    <ClInclude Include="gfxview.h" />
     <ClInclude Include="ins.h" />
     <ClInclude Include="labels.h" />
     <ClInclude Include="logger.h" />

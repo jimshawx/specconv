@@ -33,6 +33,7 @@
 #include "disview.h"
 #include "logger.h"
 #include "settings.h"
+#include "gfxview.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -1458,6 +1459,7 @@ LRESULT CALLBACK SYSVARDialogProc(
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+/*
 LRESULT CALLBACK GfxDialogProc(
 	HWND hwndDlg,  // handle to dialog box
 	UINT uMsg,     // message
@@ -1471,7 +1473,7 @@ LRESULT CALLBACK GfxDialogProc(
 	switch (uMsg)
 	{
 		case WM_INITDIALOG:
-		{/*
+		{
 			CHARFORMAT charfmt;
 
 			charfmt.cbSize = sizeof(CHARFORMAT);
@@ -1487,11 +1489,11 @@ LRESULT CALLBACK GfxDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
 			SendDlgItemMessage(hwndDlg, IDC_SYSVAREDIT, WM_SETTEXT, 0, (LPARAM)"");
-		*/}
+		}
 		return 0;
 
 		case WM_SIZING:
-		{/*
+		{
 			RECT edit;
 			RECT parent;
 			GetWindowRect(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), &edit);
@@ -1501,7 +1503,7 @@ LRESULT CALLBACK GfxDialogProc(
 			edit.bottom = parent.bottom - 20;
 
 			SetWindowPos(GetDlgItem(hwndDlg, IDC_SYSVAREDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
-		*/}
+		}
 		return 0;
 
 		case WM_CLOSE:
@@ -1511,6 +1513,7 @@ LRESULT CALLBACK GfxDialogProc(
 	}
 	return 0;
 }
+*/
 
 //---------------------------------------------------------------------------------------
 //
@@ -2375,8 +2378,6 @@ int WINAPI WinMain(
 	basic_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
 	sysvar_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_SYSVARS, dis_window, (DLGPROC)SYSVARDialogProc);
 
-	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
-
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
 	background = CreatePatternBrush(hbmp);
 	DeleteObject(hbmp);
@@ -2390,7 +2391,6 @@ int WINAPI WinMain(
 	ShowWindow(reg_dialog, SW_SHOWNORMAL);
 	ShowWindow(mem_dialog, SW_SHOWNORMAL);
 	ShowWindow(pctrace_dialog, SW_SHOWNORMAL);
-	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 
 	set_emu_size_scale(emu_window, get_setting_int("screenscale", 2));
 
@@ -2413,14 +2413,12 @@ int WINAPI WinMain(
 //	EMU_STEPINTO,
 
 	ShowWindow(coverage_window, SW_HIDE);
-	//ShowWindow(reg_dialog, SW_SHOWNORMAL); show_reg = 1;
 	ShowWindow(reg_dialog, SW_HIDE);
 	ShowWindow(mem_dialog, SW_HIDE);
 	ShowWindow(pctrace_dialog, SW_HIDE);
 	ShowWindow(stats_dialog, SW_HIDE);
 	ShowWindow(stack_dialog, SW_HIDE);
 	ShowWindow(fpu_dialog, SW_HIDE);
-	ShowWindow(zxgfx_dialog, SW_HIDE);
 
 	emulate_init();
 	init_sound();
@@ -2431,6 +2429,10 @@ int WINAPI WinMain(
 	//disassemble_plain();
 	disassemble_advanced();
 	update_display();
+
+	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
+	ShowWindow(zxgfx_dialog, SW_HIDE);
+	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 
 	emulating = EMU_RUN;
 

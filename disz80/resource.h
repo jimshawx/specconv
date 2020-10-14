@@ -29,7 +29,6 @@
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
 #define IDC_GENERATE                    1002
-#define IDC_SAVE                        1003
 #define IDC_CANCEL                      1003
 #define IDC_HEIGHT                      1004
 #define IDC_WIDTH                       1005
@@ -40,7 +39,6 @@
 #define IDC_RAW_FORMAT                  1012
 #define IDC_CHAR_FORMAT                 1013
 #define IDC_LOAD                        1014
-#define IDC_BINARY                      1015
 #define IDC_OFFSET_EDIT                 1017
 #define IDC_OFFSET                      1018
 #define IDC_ATTRIBUTES                  1019
@@ -108,6 +106,8 @@
 #define IDC_TOGGLE_GFX                  1084
 #define IDC_STATS                       1085
 #define IDC_PCTRACE                     1086
+#define IDC_BUTTON1                     1087
+#define IDC_SAVE                        1087
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -153,7 +153,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        132
 #define _APS_NEXT_COMMAND_VALUE         40041
-#define _APS_NEXT_CONTROL_VALUE         1087
+#define _APS_NEXT_CONTROL_VALUE         1088
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
