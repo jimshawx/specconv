@@ -109,6 +109,10 @@
 #define IDC_PCTRACE                     1086
 #define IDC_BUTTON1                     1087
 #define IDC_SAVE                        1087
+#define IDC_SLIDER1                     1088
+#define IDC_OFFSETSLIDER                1088
+#define IDC_SCROLLBAR1                  1089
+#define IDC_OFFSETSCROLL                1089
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -154,7 +158,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        132
 #define _APS_NEXT_COMMAND_VALUE         40041
-#define _APS_NEXT_CONTROL_VALUE         1088
+#define _APS_NEXT_CONTROL_VALUE         1090
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
