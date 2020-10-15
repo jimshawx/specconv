@@ -333,7 +333,21 @@ void convert_scanline(unsigned int line, unsigned char border)
 //----------------------------------------------------------------------------------------------------------
 //
 //----------------------------------------------------------------------------------------------------------
-void convert_screen(unsigned char *borders)
+static unsigned char borders[SCREEN_HEIGHT];
+void set_border(int scanline, unsigned char value)
+{
+	borders[scanline] = value;
+}
+
+void set_border_colour(unsigned char value)
+{
+	memset(borders, value, SCREEN_HEIGHT);
+}
+
+//----------------------------------------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------------------------------------
+void convert_screen(void)
 {
 	unsigned int y;
 
@@ -458,6 +472,7 @@ static void ula_draw()
 	{
 		*ula.screen_dst++ = zx_colours[ula.border_colour];
 		*ula.screen_dst++ = zx_colours[ula.border_colour];
+		if (cycle == 0) set_border(scanline, ula.border_colour);
 	}
 	else
 	{

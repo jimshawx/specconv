@@ -18,6 +18,7 @@
 
 int curr_width = 256;
 int curr_height = 192;
+int curr_offset = 16384;
 
 int screen_format = 1;
 int sprite_format = 0;
@@ -40,6 +41,17 @@ int binary_size;
 extern HWND zxgfx_dialog;
 extern HWND dis_window;
 void toggle_dialog(HWND dlg, DIALOG_ID id, int toggleset);
+
+void set_dimensions(int width, int height, int offset)
+{
+	curr_width = width;
+	curr_height = height;
+	curr_offset = offset;
+
+	SetDlgItemInt(zxgfx_dialog, IDC_WIDTH_EDIT, width, 0);
+	SetDlgItemInt(zxgfx_dialog, IDC_HEIGHT_EDIT, height, 0);
+	SetScrollPos(GetDlgItem(zxgfx_dialog, IDC_OFFSETSCROLL), SB_CTL, curr_offset, 1);
+}
 
 //---------------------------------------------------------------------------------------
 //
@@ -97,6 +109,7 @@ static void copy_memory(void)
 {
 
 	//hacky - copy zx spectrum memory locally for speed
+	if (binary != NULL) free(binary);
 	binary_size = 65536;
 	binary = malloc(binary_size);
 	assert(binary);
@@ -122,29 +135,22 @@ static void generate()
 	gfx_out = calloc(1, 65536 * 8 * sizeof *gfx_out);
 	if (gfx_out == NULL) return;
 
-	char number[6]="     ";
-	int curr_offset;
-
-	if (binary == NULL) return;
-
 	screen_format = SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	sprite_format = SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	char_format = SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	use_attributes = SendDlgItemMessage(zxgfx_dialog, IDC_ATTRIBUTES, BM_GETCHECK, 0, 0)==BST_CHECKED;
 
-	SendDlgItemMessage(zxgfx_dialog, IDC_WIDTH_EDIT, WM_GETTEXT, 5, (LPARAM)number);
-	curr_width = atol(number);
-	SendDlgItemMessage(zxgfx_dialog, IDC_HEIGHT_EDIT, WM_GETTEXT, 5, (LPARAM)number);
-	curr_height = atol(number);
+	curr_width = GetDlgItemInt(zxgfx_dialog, IDC_WIDTH_EDIT, NULL, 0);
+	curr_height = GetDlgItemInt(zxgfx_dialog, IDC_HEIGHT_EDIT, NULL, 0);
+	curr_offset = GetScrollPos(GetDlgItem(zxgfx_dialog, IDC_OFFSETSCROLL), SB_CTL);
 
 	if (!curr_width)
 		return;
 
-	SendDlgItemMessage(zxgfx_dialog, IDC_OFFSET_EDIT, WM_GETTEXT, 5, (LPARAM)number);
-	curr_offset = atol(number);
-
 	//transform the remaining part of the screen into 32bit rgb
 	{
+		copy_memory();
+
 		gfx = gfx_out;
 		unsigned char *src = binary + curr_offset;
 		for (int x = 0; x < binary_size - curr_offset; x++)
@@ -348,29 +354,30 @@ LRESULT CALLBACK GfxDialogProc(
 {
 	static const UDACCEL accelh[] = {{0,(UINT)-1}, {2,(UINT)-2},  {3,(UINT)-8}};
 	static const UDACCEL accelw[] = {{0,(UINT)-8}, {2,(UINT)-16}, {3,(UINT)-32}};
-	static const UDACCEL accelo[] = {{0,(UINT)-1}, {2,(UINT)-32}, {3,(UINT)-1024}, {4,(UINT)-8192}};
-	char num[6];
 
 	switch (uMsg)
 	{
 		case WM_INITDIALOG:
 			
-			sprintf_s(num, 6, "%d", curr_width);
-			SendDlgItemMessage(hwndDlg, IDC_WIDTH_EDIT, WM_SETTEXT, 0, (LPARAM)num);
-			
-			sprintf_s(num, 6, "%d", curr_height);
-			SendDlgItemMessage(hwndDlg, IDC_HEIGHT_EDIT, WM_SETTEXT, 0, (LPARAM)num);
+			SetDlgItemInt(hwndDlg, IDC_WIDTH_EDIT, curr_width, FALSE);
+			SetDlgItemInt(hwndDlg, IDC_HEIGHT_EDIT, curr_height, FALSE);
+			SetDlgItemInt(hwndDlg, IDC_OFFSET_EDIT, 16384, FALSE);
 
-			SendDlgItemMessage(hwndDlg, IDC_OFFSET_EDIT, WM_SETTEXT, 0, (LPARAM)"16384");
-
-			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (256<<16)|8);
+			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (1024<<16)|8);
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETACCEL, 3, (LPARAM)accelw);
 
-			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETRANGE, 0, (256<<16)|1);
+			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETRANGE, 0, (1024<<16)|1);
 			SendDlgItemMessage(hwndDlg, IDC_HEIGHT, UDM_SETACCEL, 3, (LPARAM)accelh);
-
-			SendDlgItemMessage(hwndDlg, IDC_OFFSET, UDM_SETACCEL, 3, (LPARAM)accelo);
-			SendDlgItemMessage(hwndDlg, IDC_OFFSET, UDM_SETRANGE32, 65536, 0);
+			{
+			SCROLLINFO si = { 0 };
+			si.cbSize = sizeof si;
+			si.fMask = SIF_ALL;
+			si.nMin = 0;
+			si.nMax = 65536;
+			si.nPos = si.nTrackPos = curr_offset;
+			si.nPage = 32;
+			SetScrollInfo(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL, &si, 1);
+			}
 
 			bitmap = CreateBitmap(32,32,1,32,NULL);
 			SendDlgItemMessage(hwndDlg, IDC_PICCY, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
@@ -381,17 +388,13 @@ LRESULT CALLBACK GfxDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes?BST_CHECKED:BST_UNCHECKED, 0);
 
 			copy_memory();
-
 			generate();
 			
 			return 0;
 
 		case WM_SHOWWINDOW:
 			if (wParam)
-			{
-				copy_memory();
 				generate();
-			}
 			break;
 
 		case WM_COMMAND:
@@ -405,12 +408,6 @@ LRESULT CALLBACK GfxDialogProc(
 					savegfx();
 					break;
 
-				case IDC_WIDTH:
-				case IDC_HEIGHT:
-				case IDC_OFFSET:
-					elog("%08X %u  %08X %u\n", wParam, wParam, lParam, lParam);
-					break;
-
 				case IDC_SCREEN_FORMAT:
 				case IDC_SPRITE_FORMAT:
 				case IDC_RAW_FORMAT:
@@ -418,26 +415,73 @@ LRESULT CALLBACK GfxDialogProc(
 				case IDC_ATTRIBUTES:
 					generate();
 					break;
+
+				//problem - how to detect if user did it, or code did it.
+					/*
+				case IDC_WIDTH_EDIT:
+					if (HIWORD(wParam) == EN_CHANGE)
+					{
+						curr_width = (int)GetDlgItemInt(hwndDlg, IDC_WIDTH_EDIT, NULL, FALSE);
+						generate();
+					}
+					break;
+				case IDC_HEIGHT_EDIT:
+					if (HIWORD(wParam) == EN_CHANGE)
+					{
+						curr_height = (int)GetDlgItemInt(hwndDlg, IDC_WIDTH_EDIT, NULL, FALSE);
+						generate();
+					}
+					break;
+				case IDC_OFFSET_EDIT:
+					if (HIWORD(wParam) == EN_CHANGE)
+					{
+						int offset = (int)GetDlgItemInt(hwndDlg, IDC_OFFSET_EDIT, NULL, FALSE);
+						SetScrollPos(GetDlgItem(hwndDlg, IDC_OFFSETSLIDER), SB_CTL, offset, TRUE);
+						generate();
+					}
+					break;
+					*/
 			}
 			break;
 
-		case WM_NOTIFY:
-			{
-				NMHDR *nmhdr = (NMHDR *)lParam;
-				if (nmhdr->idFrom == IDC_WIDTH || nmhdr->idFrom == IDC_HEIGHT || nmhdr->idFrom == IDC_OFFSET)
-				{
-					elog("%08X %u\n", nmhdr->code, nmhdr->code);
-				}
-			}
-			return 0;
-
 		case WM_VSCROLL:
 		case WM_HSCROLL:
-			if (wParam)
 			{
 				int id = GetDlgCtrlID((HWND)lParam);
-				if (id == IDC_WIDTH || id== IDC_HEIGHT || id == IDC_OFFSET)
+				if (id == IDC_WIDTH || id == IDC_HEIGHT)
+				{
 					generate();
+				}
+				else if (id == IDC_OFFSETSCROLL)
+				{
+					SCROLLINFO si = { 0 };
+					si.cbSize = sizeof si;
+					si.fMask = SIF_ALL;
+					GetScrollInfo(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL, &si);
+
+					switch (LOWORD(wParam))
+					{
+						case SB_TOP: si.nPos = si.nMin; break;
+						case SB_BOTTOM: si.nPos = si.nMax; break;
+						case SB_LINEUP: si.nPos--; break;
+						case SB_LINEDOWN: si.nPos++; break;
+						case SB_PAGEUP: si.nPos -= si.nPage; break;
+						case SB_PAGEDOWN: si.nPos += si.nPage; break;
+						case SB_THUMBTRACK: si.nPos = si.nTrackPos; break;
+						case SB_ENDSCROLL:
+						case SB_THUMBPOSITION: return 0;
+						default:
+							assert(0);
+					}
+					si.fMask = SIF_POS;
+					SetScrollInfo(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL, &si, TRUE);
+					GetScrollInfo(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL, &si);
+					
+					int pos = GetScrollPos(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL);
+					SetDlgItemInt(hwndDlg, IDC_OFFSET_EDIT, pos, FALSE);
+
+					generate();
+				}
 			}
 			break;
 

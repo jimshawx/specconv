@@ -4,8 +4,10 @@
 void create_screen(void);
 void kill_screen(void);
 void convert_scanline(unsigned int line, unsigned char border);
-void convert_screen(unsigned char *borders);
+void convert_screen(void);
 void dirty_screen(unsigned short address, unsigned char value);
+void set_border(int scanline, unsigned char value);
+void set_border_colour(unsigned char value);
 void repaint_screen(void);
 void dirty_whole_screen(void);
 

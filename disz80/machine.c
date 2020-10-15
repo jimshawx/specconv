@@ -643,9 +643,7 @@ void out(unsigned short p, unsigned char d)
 void update_screen(void)
 {
 	dirty_whole_screen();
-	unsigned char borders[SCREEN_HEIGHT];
-	memset(borders, 7, sizeof borders);
-	convert_screen(borders);
+	convert_screen();
 	repaint_screen();
 }
 
@@ -816,6 +814,7 @@ unsigned short emulate_start_game(START_REGS *start_regs)
 	unsigned char d = in(254);
 	d = (d & ~7) | machine.border;
 	out(256, d);
+	set_border_colour(machine.border);
 
 //	retn();
 	sregs->pc = start_regs->PC;
@@ -975,8 +974,6 @@ static void screen_update(void)
 
 	if (fast_screen == FS_OFF || fast_screen == FS_ULA)
 		return;
-
-	static unsigned char borders[SCREEN_HEIGHT];
 	
 	machine.frame_cycle %= machine.frame_length;
 
@@ -985,7 +982,7 @@ static void screen_update(void)
 	scanline = machine.frame_cycle / machine.line_length;
 
 	//grab the border colour at the start of the scanline
-	borders[scanline] = machine.border;
+	set_border(scanline, machine.border);
 
 	//paint the previous scanline
 	if (scanline == 0)
@@ -1001,7 +998,7 @@ static void screen_update(void)
 	{
 		//convert each frame at the end of the frame
 		if (scanline == machine.scanlines - 1)
-			convert_screen(borders);
+			convert_screen();
 	}
 	else if (fast_screen == FS_SCANLINE)
 	{
