@@ -29,7 +29,7 @@ static BITMAPINFO bmi;
 
 HBITMAP bitmap;
 
-unsigned int gfx_out[65536 * 8];
+unsigned int *gfx_out;
 
 unsigned char *binary = NULL;
 int binary_size;
@@ -106,21 +106,26 @@ static void copy_memory(void)
 	memcpy(binary + 49152, peeka_fast(49152), 16384);
 }
 
+static const unsigned int zx_colours[16] =
+{
+	0x00000000, 0x000000df, 0x00df0000, 0x00df00df, 0x00df00, 0x00dfdf, 0xdfdf00, 0xdfdfdf,//normal
+	0x00000000, 0x000000ff, 0x00ff0000, 0x00ff00ff, 0x00ff00, 0x00ffff, 0xffff00, 0xffffff,//bright
+};
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
 static void generate()
 {
-	char *b2;
 	unsigned int *gfx;
+
+	gfx_out = calloc(1, 65536 * 8 * sizeof *gfx_out);
+	if (gfx_out == NULL) return;
 
 	char number[6]="     ";
 	int curr_offset;
 
 	if (binary == NULL) return;
-
-	b2 = NULL;
-	memset(gfx_out, 0x7f, 65536*8*sizeof(unsigned int));
 
 	screen_format = SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	sprite_format = SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
@@ -138,11 +143,16 @@ static void generate()
 	SendDlgItemMessage(zxgfx_dialog, IDC_OFFSET_EDIT, WM_GETTEXT, 5, (LPARAM)number);
 	curr_offset = atol(number);
 
-	gfx = gfx_out;
-	for (int x = 0; x < binary_size - curr_offset; x++)
+	//transform the remaining part of the screen into 32bit rgb
 	{
-		for (int y = 0x80; y >= 1; y >>= 1)
-			*gfx++ = (binary[x + curr_offset] & y) ? 0 : 0xffffff;
+		gfx = gfx_out;
+		unsigned char *src = binary + curr_offset;
+		for (int x = 0; x < binary_size - curr_offset; x++)
+		{
+			unsigned char pix = *src++;
+			for (unsigned char b = 0x80; b >= 1; b >>= 1)
+				*gfx++ = (pix & b) ? zx_colours[0] : zx_colours[7];
+		}
 	}
 
 	if (screen_format)
@@ -151,8 +161,7 @@ static void generate()
 		unsigned int *src;
 		unsigned int *dst, *dst2;
 
-		size = (curr_width*curr_height)<<2;
-		size>>=2;
+		size = curr_width * curr_height;
 		dst = dst2 = malloc(size*sizeof(unsigned int));
 
 		for (int s = 0; s < 3; s++)
@@ -232,8 +241,9 @@ static void generate()
 		unsigned char *src;
 		unsigned int *dst;
 		unsigned int ink, paper;
-		static const unsigned int zx_colours[]={0x000000, 0x0000ff, 0x00ff0000, 0x00ff00ff, 0x00ff00, 0x00ffff, 0xffff00, 0xffffff};
+
 		unsigned char col;
+		unsigned char bright;
 
 		src = (unsigned char *)(binary + curr_width*curr_height/8 + curr_offset);
 		for (int y = 0; y < curr_height/8; y++)
@@ -241,9 +251,13 @@ static void generate()
 			for (int x = 0; x < curr_width/8; x++)
 			{
 				dst = gfx_out+y*8*curr_width+x*8;
-				col = *src++;
-				ink = zx_colours[col&7];
-				paper = zx_colours[(col>>3)&7];
+				col = (src < binary + binary_size) ? *src++ : (7<<3);
+				
+				bright = (col & 0x40) >> 3;
+
+				ink = zx_colours[(col&7)+bright];
+				paper = zx_colours[((col>>3)&7)+bright];
+
 				for (int py = 0; py < 8; py++)
 				{
 					for (int px = 0; px < 8; px++)
@@ -260,6 +274,8 @@ static void generate()
 	}
 
 	makebitmap(gfx_out, 32, curr_width, curr_height, curr_width, curr_height);
+
+	free(gfx_out);
 
 return;
 }

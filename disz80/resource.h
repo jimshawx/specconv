@@ -56,6 +56,7 @@
 #define IDC_GO                          1032
 #define IDC_STOP                        1033
 #define IDC_STEP                        1034
+#define IDC_STEPOVER                    1034
 #define IDC_STEPINTO                    1035
 #define IDC_REGISTERS                   1036
 #define IDC_MEMORY                      1037

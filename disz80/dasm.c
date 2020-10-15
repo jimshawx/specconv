@@ -31,14 +31,14 @@ static unsigned long Counter; /* Address counter              */
 
 static const char * const mnemonics[256] = 
 {
-  "nop","ld bc,#","ld (bc),a","inc bc","inc b","dec b","ld b,*h","rlca",
-  "ex af,af'","add hl,bc","ld a,(bc)","dec bc","inc c","dec c","ld c,*h","rrca",
-  "djnz @","ld de,#","ld (de),a","inc de","inc d","dec d","ld d,*h","rla",
-  "jr @","add hl,de","ld a,(de)","dec de","inc e","dec e","ld e,*h","rra",
-  "jr nz,@","ld hl,#","ld (#),hl","inc hl","inc h","dec h","ld h,*h","daa",
-  "jr z,@","add hl,hl","ld hl,(#)","dec hl","inc l","dec l","ld l,*h","cpl",
-  "jr nc,@","ld sp,#","ld (#),a","inc sp","inc (hl)","dec (hl)","ld (hl),*h","scf",
-  "jr c,@","add hl,sp","ld a,(#)","dec sp","inc a","dec a","ld a,*h","ccf",
+  "nop","ld bc,#","ld (bc),a","inc bc","inc b","dec b","ld b,*","rlca",
+  "ex af,af'","add hl,bc","ld a,(bc)","dec bc","inc c","dec c","ld c,*","rrca",
+  "djnz @","ld de,#","ld (de),a","inc de","inc d","dec d","ld d,*","rla",
+  "jr @","add hl,de","ld a,(de)","dec de","inc e","dec e","ld e,*","rra",
+  "jr nz,@","ld hl,#","ld (#),hl","inc hl","inc h","dec h","ld h,*","daa",
+  "jr z,@","add hl,hl","ld hl,(#)","dec hl","inc l","dec l","ld l,*","cpl",
+  "jr nc,@","ld sp,#","ld (#),a","inc sp","inc (hl)","dec (hl)","ld (hl),*","scf",
+  "jr c,@","add hl,sp","ld a,(#)","dec sp","inc a","dec a","ld a,*","ccf",
   "ld b,b","ld b,c","ld b,d","ld b,e","ld b,h","ld b,l","ld b,(hl)","ld b,a",
   "ld c,b","ld c,c","ld c,d","ld c,e","ld c,h","ld c,l","ld c,(hl)","ld c,a",
   "ld d,b","ld d,c","ld d,d","ld d,e","ld d,h","ld d,l","ld d,(hl)","ld d,a",
@@ -55,14 +55,14 @@ static const char * const mnemonics[256] =
   "xor b","xor c","xor d","xor e","xor h","xor l","xor (hl)","xor a",
   "or b","or c","or d","or e","or h","or l","or (hl)","or a",
   "cp b","cp c","cp d","cp e","cp h","cp l","cp (hl)","cp a",
-  "ret nz","pop bc","jp nz,#","jp #","call nz,#","push bc","add *h","rst 00h",
-  "ret z","ret","jp z,#","pfx_cb","call z,#","call #","adc *h","rst 08h",
-  "ret nc","pop de","jp nc,#","out a,(*h)","call nc,#","push de","sub *h","rst 10h",
-  "ret c","exx","jp c,#","in a,(*h)","call c,#","pfx_dd","sbc *h","rst 18h",
-  "ret po","pop hl","jp po,#","ex hl,(sp)","call po,#","push hl","and *h","rst 20h",
-  "ret pe","ld pc,hl","jp pe,#","ex de,hl","call pe,#","pfx_ed","xor *h","rst 28h",
-  "ret p","pop af","jp p,#","di","call p,#","push af","or *h","rst 30h",
-  "ret m","ld sp,hl","jp m,#","ei","call m,#","pfx_fd","cp *h","rst 38h"
+  "ret nz","pop bc","jp nz,#","jp #","call nz,#","push bc","add *","rst 00h",
+  "ret z","ret","jp z,#","pfx_cb","call z,#","call #","adc *","rst 08h",
+  "ret nc","pop de","jp nc,#","out a,(*)","call nc,#","push de","sub *","rst 10h",
+  "ret c","exx","jp c,#","in a,(*)","call c,#","pfx_dd","sbc *","rst 18h",
+  "ret po","pop hl","jp po,#","ex hl,(sp)","call po,#","push hl","and *","rst 20h",
+  "ret pe","jp (hl)","jp pe,#","ex de,hl","call pe,#","pfx_ed","xor *","rst 28h",
+  "ret p","pop af","jp p,#","di","call p,#","push af","or *","rst 30h",
+  "ret m","ld sp,hl","jp m,#","ei","call m,#","pfx_fd","cp *","rst 38h"
 };
 
 //#define M_CDST 1

@@ -6,7 +6,7 @@ enum
 {
 	EMU_STOP,
 	EMU_RUN,
-	EMU_STEP,
+	EMU_STEPOVER,
 	EMU_STEPINTO,
 };
 

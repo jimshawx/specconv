@@ -383,7 +383,7 @@ void repaint_screen(void)
 void gen_tables();
 void ula_init(int Xnum_scanlines, int Xfirst_scanline, int Xscanline_cycle_count)
 {
-	gen_tables();
+	//gen_tables();
 	ula.num_scanlines = Xnum_scanlines;
 	ula.first_scanline = Xfirst_scanline;
 	ula.scanline_cycle_count = Xscanline_cycle_count;

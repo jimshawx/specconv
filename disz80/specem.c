@@ -1857,18 +1857,37 @@ LRESULT CALLBACK DialogProc(
 					}
 					break;
 
-				case IDC_STEP:
-					//if (code)
+				case IDC_STEPOVER:
 					{
+						//want to use stepinto when next instruction is
+						//a dead end, ie. ret, reti, retn, jp NN, jp (hl), jp (ix), jp (iy)
 						unsigned short pc;
+						pc = get_regs()->pc;
+						unsigned char i0 = peek_fast(pc);
+						if (i0 == 0xC9 || i0 == 0xE9 || i0 == 0xC3)//ret, jp (hl), jp NN
+						{
+							emulating = EMU_STEPINTO;
+							break;
+						}
+						else if (i0 == 0xDD || i0 == 0xED || i0 == 0xFD)
+						{
+							unsigned char i1 = peek_fast((unsigned short)(pc + 1));
+							if ((i0 == 0xDD && i1 == 0xE9)//jp (ix)
+								|| (i0 == 0xFD && i1 == 0xE9)//jp (iy)
+								|| (i0 == 0xED && i1 == 0x4D)//reti
+								|| (i0 == 0xED && i1 == 0x45))//retn
+							{
+								emulating = EMU_STEPINTO;
+								break;
+							}
+						}
 						pc = find_next_pc();
-						emulating = EMU_STEP;
+						emulating = EMU_STEPOVER;
 						set_temp_breakpoint(pc);
 					}
 					break;
 
 				case IDC_STEPINTO:
-					//if (code)
 					{
 						emulating = EMU_STEPINTO;
 					}
@@ -2424,7 +2443,7 @@ int WINAPI WinMain(
 	quit = 0;
 	do
 	{
-		if (emulating==EMU_RUN || emulating == EMU_STEP)
+		if (emulating==EMU_RUN || emulating == EMU_STEPOVER)
 		{
 			int granularity = 10000;
 			while (granularity--)

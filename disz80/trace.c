@@ -200,7 +200,7 @@ static void trace(BRANCH_NODE *curr)
 
 		if ((ins == 0xC9) || // ret C9 (201)
 			(ins == 0xED && peek_fast((unsigned short)(pc + 1)) == 0x4D) || //reti ED 4D (237 77)
-			(ins == 0xED && peek_fast((unsigned short)(pc + 1)) == 0x6D))   //retn ED 6D (237 109)
+			(ins == 0xED && peek_fast((unsigned short)(pc + 1)) == 0x45))   //retn ED 45 (237 69)
 		{
 			curr->ret = (unsigned short)pc;
 			curr->end = pc + 1 + (ins == 0xED);
