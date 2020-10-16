@@ -435,6 +435,9 @@ LRESULT CALLBACK EmuWindowProc(
 			if ((wParam & 0xff) == VK_F4)
 				set_emu_size_scale(hwnd, 4);
 
+			if ((wParam & 0xff) == VK_F5)
+				multiface_nmi();
+
 			if ((wParam & 0xff) == VK_F7)
 				setr(0xb8);
 			if ((wParam & 0xff) == VK_F8)

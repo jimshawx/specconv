@@ -60,6 +60,20 @@ typedef struct
 
 typedef struct
 {
+	BANK bank;
+	BANK *prevbank;
+	char ff_paged_in;
+	char ff_nmi_pending;
+} MULTIFACE;
+
+typedef struct
+{
+	BANK bank;
+	BANK *prevbank;
+} INTERFACE1;
+
+typedef struct
+{
 	int machine_id;
 	unsigned char border;
 	unsigned char mic;
@@ -99,8 +113,16 @@ typedef struct
 	char has_ay;
 
 	char has_if1;
-	BANK if1rombank;
-	BANK *if1prevbank;
+	char has_mf1;
+	char has_mf128;
+
+	INTERFACE1 if1;
+
+	MULTIFACE mf1;
+	MULTIFACE mf128;
+
+	char nmi;
+
 } MACHINE;
 
 #define READ_CONTENTION 1
@@ -134,3 +156,6 @@ unsigned int get_first_scanline(void);
 unsigned char in(unsigned short p);
 void out(unsigned short p, unsigned char d);
 void page_interface1(void);
+void page_multiface1(unsigned char in);
+void page_multiface128(unsigned char in);
+void multiface_nmi(void);

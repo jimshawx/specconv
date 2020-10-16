@@ -15,6 +15,7 @@
 #include "ay8912.h"
 #include "coverage.h"
 #include "dbgmem.h"
+#include "logger.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -57,10 +58,22 @@ void kill_machine(void)
 		}
 	}
 
-	if (machine.has_if1)
+	if (machine.if1.bank.memory)
 	{
-		free(machine.if1rombank.memory);
-		machine.if1rombank.memory = NULL;
+		free(machine.if1.bank.memory);
+		machine.if1.bank.memory = NULL;
+	}
+
+	if (machine.mf1.bank.memory)
+	{
+		free(machine.mf1.bank.memory);
+		machine.mf1.bank.memory = NULL;
+	}
+
+	if (machine.mf128.bank.memory)
+	{
+		free(machine.mf128.bank.memory);
+		machine.mf128.bank.memory = NULL;
 	}
 }
 
@@ -124,6 +137,12 @@ void reset_machine(void)
 	sregs->b.f = FLAGS_ZF;
 	sregs->r=0x80;
 	machine.cycle=0;
+
+	machine.mf1.ff_nmi_pending = 0;
+	machine.mf1.ff_paged_in = 0;
+
+	machine.mf128.ff_nmi_pending = 0;
+	machine.mf128.ff_paged_in = 0;
 }
 
 //---------------------------------------------------------------------------------------
@@ -147,6 +166,8 @@ void init_machine(int machine_id)
 		"..\\resources\\roms\\if1.rom",
 		"..\\resources\\roms\\if1v2.rom",
 	};
+	static const char *const mf1_rom_name = "..\\resources\\roms\\mf1.rom";
+	static const char *const mf128_rom_name = "..\\resources\\roms\\mf128.rom";
 
 	folder = get_working_folder();
 	strcat_s(folder, _MAX_PATH, "\\");
@@ -339,16 +360,57 @@ void init_machine(int machine_id)
 	machine.has_if1 = 1;
 	if (machine.has_if1)
 	{
-		machine.if1rombank.bank_no = 0;
-		machine.if1rombank.flags = BF_READONLY;
-		machine.if1rombank.memory = malloc(0x4000);
+		machine.if1.bank.bank_no = 0;
+		machine.if1.bank.flags = BF_READONLY;
+		machine.if1.bank.memory = malloc(0x4000);
 		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, if1_rom_names[1]);
 		fopen_s(&f, rompath, "rb");
 		assert(f);
-		fread(machine.if1rombank.memory, 0x2000, 1, f);
-		memset(machine.if1rombank.memory + 0x2000, 0, 0x2000);
+		fread(machine.if1.bank.memory, 0x2000, 1, f);
+		memset(machine.if1.bank.memory + 0x2000, 0, 0x2000);
 		fclose(f);
 	}
+
+	machine.has_mf1 = 1;
+	if (machine.has_mf1)
+	{
+		machine.mf1.bank.bank_no = 0;
+		machine.mf1.bank.flags = 0;//8K ROM followed by 8K RAM
+		machine.mf1.bank.memory = malloc(0x8000);
+		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, mf1_rom_name);
+		fopen_s(&f, rompath, "rb");
+		if (f)
+		{
+			fread(machine.mf1.bank.memory, 0x2000, 1, f);
+			memset(machine.mf1.bank.memory + 0x2000, 0, 0x2000);
+			fclose(f);
+		}
+		else
+		{
+			machine.has_mf1 = 0;
+		}
+	}
+
+	machine.has_mf128 = 0;
+	if (machine.has_mf128)
+	{
+		machine.mf128.bank.bank_no = 0;
+		machine.mf128.bank.flags = 0;//8K ROM followed by 8K RAM
+		machine.mf128.bank.memory = malloc(0x8000);
+		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, mf128_rom_name);
+		fopen_s(&f, rompath, "rb");
+		if (f)
+		{
+			fread(machine.mf128.bank.memory, 0x2000, 1, f);
+			memset(machine.mf128.bank.memory + 0x2000, 0, 0x2000);
+			fclose(f);
+		}
+		else
+		{
+			machine.has_mf128 = 0;
+		}
+	}
+
 	reset_machine();
 	ula_init(machine.scanlines, machine.first_scanline, machine.line_length);
 }
@@ -417,8 +479,23 @@ unsigned char in(unsigned short p)
 			return 0;
 	}
 
+	//MF128 (guess it's the same as MF1?)
+	//https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Multiface%20I%2C%20128%2C%20and%20%2B3%20(Romantic%20Robot)/MF1/Technical%20Information/
+	if (machine.has_mf128 && (p & 0x72) == 0x12)
+	{
+		page_multiface128(p & 0x80);
+		return kempston_keys;
+	}
 
-	//don't know what's supposed to be here, but Cobra infinite loops waiting on this port to be < 0x3f
+	//MF1
+	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
+	if (machine.has_mf1 && (p & 0x72) == 0x12)
+	{
+		page_multiface1(p & 0x80);
+		return kempston_keys;
+	}
+
+	//don't know what's supposed to be here, but Cobra/Renegade infinite loops waiting on this port to be < 0x3f
 	if (p == 0x28ff)
 		return 0;
 
@@ -627,6 +704,13 @@ void out(unsigned short p, unsigned char d)
 			return;
 	}
 
+	if (machine.has_mf128 && (p & 0x72) == 0x12)
+		machine.mf128.ff_nmi_pending = 0;
+
+	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
+	if (machine.has_mf1 && (p & 0x72) == 0x12)
+		machine.mf1.ff_nmi_pending = 0;
+
 	//ULA port xxxx-xxxx-xxxx-xxx0
 	if ((p&0x0001)==0)
 	{
@@ -634,7 +718,10 @@ void out(unsigned short p, unsigned char d)
 		machine.ear = (unsigned char)!!(d&0x10);
 		machine.mic = (unsigned char)!!(d&0x8);
 		ula_out(d);
+		return;
 	}
+
+	elog("%u written to unknown port %u %04X", (unsigned int)d, (unsigned int)p, (unsigned int)p);
 }
 
 //---------------------------------------------------------------------------------------
@@ -879,6 +966,10 @@ unsigned short emulate_next(void)
 
 	if (machine.has_if1 && (sregs->pc == 8 || sregs->pc == 0x1708))
 		page_interface1();
+	if (machine.has_mf1 && machine.mf1.ff_nmi_pending && sregs->pc == 0x66)
+		page_multiface1(1);
+	if (machine.has_mf128 && machine.mf128.ff_nmi_pending && sregs->pc == 0x66)
+		page_multiface128(1);
 
 	i = get_imm8();
 
@@ -887,10 +978,6 @@ unsigned short emulate_next(void)
 	execute(i);
 
 	assert(cycles_used);
-
-	//sample the border colour every scanline
-//	scanline = (machine.cycle % machine.frame_length) / machine.line_length;
-//	borders[scanline] = machine.border;
 
 	//sample the ear bit every cpuhz/soundhz
 	machine.ear_timer -= cycles_used;//*machine.rate_multiplier;
@@ -916,9 +1003,15 @@ unsigned short emulate_next(void)
 
 	//3.5MHz = 70000 cycles per 1/50th (ish)
 	machine.interrupt_timer -= cycles_used;
-	if (machine.interrupt_timer < 0 && !machine.last_was_ei)
+
+	if (machine.nmi)
 	{
-		if (peek_fast(sregs->pc) == 118)
+		machine.nmi = 0;
+		sregs->pc = 0x66; // NMI
+	}
+	else if (machine.interrupt_timer < 0 && !machine.last_was_ei)
+	{
+		if (peek_fast(sregs->pc) == 118) //hlt 0x76
 		{	//halt
 			sregs->pc++;
 

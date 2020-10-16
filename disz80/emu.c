@@ -76,19 +76,91 @@ void page_interface1(void)
 	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
 	//OutputDebugString(tmp);
 
-	if (machine.membank[0] == &machine.if1rombank)
+	if (machine.membank[0] == &machine.if1.bank)
 	{
 		//page out
-		machine.membank[0] = machine.if1prevbank;
+		machine.membank[0] = machine.if1.prevbank;
 	}
 	else
 	{
 		//page in
-		machine.if1prevbank = machine.membank[0];
-		machine.membank[0] = &machine.if1rombank;
+		machine.if1.prevbank = machine.membank[0];
+		machine.membank[0] = &machine.if1.bank;
 
 		//hack, copy in the second 8K of the just-paged-out ROM, because we only handle 16K bank swaps
-		memcpy(machine.membank[0]->memory + 0x2000, machine.if1prevbank->memory + 0x2000, 0x2000);
+		memcpy(machine.membank[0]->memory + 0x2000, machine.if1.prevbank->memory + 0x2000, 0x2000);
+	}
+}
+
+void page_multiface1(unsigned char in)
+{
+	//char tmp[1000];
+	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
+	//OutputDebugString(tmp);
+
+	//poke 8194 paging status - 0 paged in, other unpaged
+
+	if (!in)
+	{
+		if (machine.mf1.ff_paged_in)
+		{
+			//page out
+			machine.membank[0] = machine.mf1.prevbank;
+			machine.mf1.ff_paged_in = 0;
+		}
+	}
+	else
+	{
+		if (!machine.mf1.ff_paged_in)
+		{
+			//page in
+			machine.mf1.ff_paged_in = 1;
+			machine.mf1.prevbank = machine.membank[0];
+			machine.membank[0] = &machine.mf1.bank;
+		}
+	}
+}
+
+void page_multiface128(unsigned char in)
+{
+	//char tmp[1000];
+	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
+	//OutputDebugString(tmp);
+
+	//poke 8194 paging status - 0 paged in, other unpaged
+
+	if (!in)
+	{
+		if (machine.mf128.ff_paged_in)
+		{
+			//page out
+			machine.membank[0] = machine.mf128.prevbank;
+			machine.mf128.ff_paged_in = 0;
+		}
+	}
+	else
+	{
+		if (!machine.mf128.ff_paged_in)
+		{
+			//page in
+			machine.mf128.ff_paged_in = 1;
+			machine.mf128.prevbank = machine.membank[0];
+			machine.membank[0] = &machine.mf128.bank;
+		}
+	}
+}
+
+void multiface_nmi(void)
+{
+	if (machine.has_mf1)
+	{
+		machine.nmi = 1;
+		machine.mf1.ff_nmi_pending = 1;
+	}
+	if (machine.has_mf128)
+	{
+		machine.nmi = 1;
+		machine.mf128.ff_nmi_pending = 1;
 	}
 }
 
@@ -2306,7 +2378,6 @@ static void ret(void)
 		regs.pc = peek_fastw(regs.sp);
 		page_interface1();
 	}
-
 	cycles_used += 10;
 	regs.pc = pop();
 	regs.memptr = regs.pc;
