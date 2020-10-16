@@ -3920,7 +3920,7 @@ void interrupt(void)
 		case 1:
 			push(regs.pc);
 			regs.iff1 = regs.iff2 = 0;
-			regs.pc = 56;
+			regs.pc = 56;//0x38
 			break;
 		case 2:
 			push(regs.pc);

@@ -1015,7 +1015,7 @@ unsigned short emulate_next(void)
 		{	//halt
 			sregs->pc++;
 
-			//want to synchronise the screen update with the NMI
+			//want to synchronise the screen update with the maskable interrupt
 			machine.line_timer = machine.line_length;
 			machine.frame_cycle = 0;
 			ula_reset_tick();
