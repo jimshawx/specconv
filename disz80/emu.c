@@ -191,11 +191,11 @@ void poke_fast(unsigned short a, unsigned char b)
 	machine.membank[a>>14]->memory[a&0x3fff]=b;
 }
 
+//this one used by non-emulation code to access ram at speed, without contention or anything
 void poke_fastw(unsigned short a, unsigned short b)
 {
-	machine.membank[a >> 14]->memory[a & 0x3fff] = (unsigned char)b;
-	a++;
-	machine.membank[a >> 14]->memory[a & 0x3fff] = (unsigned char)(b>>8);
+	poke_fast(a, (unsigned char)b);
+	poke_fast(a + 1, (unsigned char)(b >> 8));
 }
 
 //this one used by emulation code to access ram with contention etc.
@@ -237,12 +237,17 @@ unsigned char peek_fast(unsigned short a)
 //this one used by non-emulation code to access ram at speed, without contention or anything
 unsigned short peek_fastw(unsigned short a)
 {
-	return machine.membank[a>>14]->memory[a&0x3fff] + 256*machine.membank[((a+1)>>14)&3]->memory[(a+1)&0x3fff];
+	unsigned short p;
+	p = peek_fast(a);
+	p |= (unsigned short)peek_fast(a + 1) << 8;
+	return p;
 }
 
 //this one used by non-emulation code to get the linear access of ram at speed, without contention or anything
 void *peeka_fast(unsigned short a)
 {
+	//limit access to screen
+	assert((a >> 14) == 1);
 	return &machine.membank[a >> 14]->memory[a & 0x3fff];
 }
 
@@ -322,6 +327,7 @@ static unsigned char peekc(unsigned short a)
 }
 
 //get the linear address of the memory
+//NB! only allowed to read 1 byte from returned address
 static unsigned char rom;
 static unsigned char *peeka(unsigned short a)
 {
