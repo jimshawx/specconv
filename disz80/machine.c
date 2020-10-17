@@ -370,7 +370,7 @@ void init_machine(int machine_id)
 		fclose(f);
 	}
 
-	machine.has_mf1 = 1;
+	machine.has_mf1 = 0;
 	if (machine.has_mf1)
 	{
 		machine.mf1.bank.bank_no = 0;
@@ -390,7 +390,7 @@ void init_machine(int machine_id)
 		}
 	}
 
-	machine.has_mf128 = 0;
+	machine.has_mf128 = 1;
 	if (machine.has_mf128)
 	{
 		machine.mf128.bank.bank_no = 0;
@@ -567,6 +567,7 @@ void out(unsigned short p, unsigned char d)
 				return;
 		}
 	}
+	
 	//AY data 10xx xxxx xxxx xx0x
 	if ((p&0xC002) == 0x8000)
 	{
@@ -580,6 +581,7 @@ void out(unsigned short p, unsigned char d)
 				return;
 		}
 	}
+
 	//128k memory page 01xx xxxx xxxx xx0x
 	if ((p&0xC002) == 0x4000)
 	{
@@ -589,10 +591,12 @@ void out(unsigned short p, unsigned char d)
 			case SPEC_PLUS2:
 				if (machine.port_7FFD & 0x20)
 					break;
-				machine.membank[3] = &machine.rambanks[d&0x7];
-				//machine.shadow_screen = !!(d&0x8);
 
-				machine.membank[0] = &machine.rombanks[!!(d&0x10)];
+				machine.membank[3] = &machine.rambanks[d&0x7];
+				if (machine.has_mf128 && machine.mf128.ff_paged_in)
+					machine.mf128.prevbank = &machine.rombanks[!!(d & 0x10)];
+				else
+					machine.membank[0] = &machine.rombanks[!!(d&0x10)];
 				machine.port_7FFD = d;
 				ula_page();
 				return;
@@ -605,18 +609,19 @@ void out(unsigned short p, unsigned char d)
 				{
 				int rom;
 				machine.membank[3] = &machine.rambanks[d&0x7];
-				//machine.shadow_screen = !!(d&0x8);
-
 				rom = !!(d&0x10);
 				rom += 2*(!!(machine.port_1FFD&0x4));
-
-				machine.membank[0] = &machine.rombanks[rom];
+				if (machine.has_mf128 && machine.mf128.ff_paged_in)
+					machine.mf128.prevbank = &machine.rombanks[!!(d & 0x10)];
+				else
+					machine.membank[0] = &machine.rombanks[rom];
 				machine.port_7FFD = d;
 				ula_page();
 				}
 				return;
 		}
 	}
+
 	//+3 memory page 0001 xxxx xxxx xx0x
 	if ((p&0xF002) == 0x1000)
 	{
@@ -626,6 +631,7 @@ void out(unsigned short p, unsigned char d)
 			case SPEC_PLUS3:
 				if (machine.port_7FFD & 0x20)
 					break;
+
 				machine.port_1FFD = d;
 				if (d&1)
 				{
@@ -662,11 +668,8 @@ void out(unsigned short p, unsigned char d)
 				{
 					int rom;
 					machine.membank[3] = &machine.rambanks[machine.port_7FFD&0x7];
-					//machine.shadow_screen = !!(machine.port_7FFD&0x8);
-
 					rom = !!(machine.port_7FFD&0x10);
 					rom += 2*(!!(d&0x4));
-
 					machine.membank[0] = &machine.rombanks[rom];
 				}
 				ula_page();
