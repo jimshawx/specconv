@@ -250,38 +250,38 @@ static const int mnemtypeED[256]=
 
 static const char * const mnemonicsXX[256] = 
 {
-	"nop", "ld bc,#", "ld (bc),a", "inc bc", "inc b", "dec b", "ld b,*h", "rlca",
-	"ex af,af'", "add i%,bc", "ld a,(bc)", "dec bc", "inc c", "dec c", "ld c,*h", "rrca",
-	"djnz @", "ld de,#", "ld (de),a", "inc de", "inc d", "dec d", "ld d,*h", "rla",
-	"jr @", "add i%,de", "ld a,(de)", "dec de", "inc e", "dec e", "ld e,*h", "rra",
-	"jr nz,@", "ld i%,#", "ld (#),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*h", "daa",
-	"jr z,@", "add i%,i%", "ld i%,(#)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*h", "cpl",
-	"jr nc,@", "ld sp,#", "ld (#),a", "inc sp", "inc (i%+^h)", "dec (i%+^h)", "ld (i%+^h),*h", "scf",
-	"jr c,@", "add i%,sp", "ld a,(#)", "dec sp", "inc a", "dec a", "ld a,*h", "ccf",
-	"ld b,b", "ld b,c", "ld b,d", "ld b,e", "ld b,i%h", "ld b,i%l", "ld b,(i%+^h)", "ld b,a",
-	"ld c,b", "ld c,c", "ld c,d", "ld c,e", "ld c,i%h", "ld c,i%l", "ld c,(i%+^h)", "ld c,a",
-	"ld d,b", "ld d,c", "ld d,d", "ld d,e", "ld d,i%h", "ld d,i%l", "ld d,(i%+^h)", "ld d,a",
-	"ld e,b", "ld e,c", "ld e,d", "ld e,e", "ld e,i%h", "ld e,i%l", "ld e,(i%+^h)", "ld e,a",
-	"ld i%h,b", "ld i%h,c", "ld i%h,d", "ld i%h,e", "ld i%h,i%h", "ld i%h,i%l", "ld h,(i%+^h)", "ld i%h,a",
-	"ld i%l,b", "ld i%l,c", "ld i%l,d", "ld i%l,e", "ld i%l,i%h", "ld i%l,i%l", "ld l,(i%+^h)", "ld i%l,a",
-	"ld (i%+^h),b", "ld (i%+^h),c", "ld (i%+^h),d", "ld (i%+^h),e", "ld (i%+^h),h", "ld (i%+^h),l", "halt", "ld (i%+^h),a",
-	"ld a,b", "ld a,c", "ld a,d", "ld a,e", "ld a,i%h", "ld a,i%l", "ld a,(i%+^h)", "ld a,a",
-	"add b", "add c", "add d", "add e", "add i%h", "add i%l", "add (i%+^h)", "add a",
-	"adc b", "adc c", "adc d", "adc e", "adc i%h", "adc i%l", "adc (i%+^h)", "adc,a",
-	"sub b", "sub c", "sub d", "sub e", "sub i%h", "sub i%l", "sub (i%+^h)", "sub a",
-	"sbc b", "sbc c", "sbc d", "sbc e", "sbc i%h", "sbc i%l", "sbc (i%+^h)", "sbc a",
-	"and b", "and c", "and d", "and e", "and i%h", "and i%l", "and (i%+^h)", "and a",
-	"xor b", "xor c", "xor d", "xor e", "xor i%h", "xor i%l", "xor (i%+^h)", "xor a",
-	"or b", "or c", "or d", "or e", "or i%h", "or i%l", "or (i%+^h)", "or a",
-	"cp b", "cp c", "cp d", "cp e", "cp i%h", "cp i%l", "cp (i%+^h)", "cp a",
-	"ret nz", "pop bc", "jp nz,#", "jp #", "call nz,#", "push bc", "add *h", "rst 00h",
-	"ret z", "ret", "jp z,#", "pfx_cb", "call z,#", "call #", "adc *h", "rst 08h",
-	"ret nc", "pop de", "jp nc,#", "out a,(*h)", "call nc,#", "push de", "sub *h", "rst 10h",
-	"ret c", "exx", "jp c,#", "in a,(*h)", "call c,#", "pfx_dd", "sbc *h", "rst 18h",
-	"ret po", "pop i%", "jp po,#", "ex i%,(sp)", "call po,#", "push i%", "and *h", "rst 20h",
-	"ret pe", "ld pc,i%", "jp pe,#", "ex de,i%", "call pe,#", "pfx_ed", "xor *h", "rst 28h",
-	"ret p", "pop af", "jp p,#", "di", "call p,#", "push af", "or *h", "rst 30h",
-	"ret m", "ld sp,i%", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *h", "rst 38h"
+	"nop", "ld bc,#", "ld (bc),a", "inc bc", "inc b", "dec b", "ld b,*", "rlca",
+	"ex af,af'", "add i%,bc", "ld a,(bc)", "dec bc", "inc c", "dec c", "ld c,*", "rrca",
+	"djnz @", "ld de,#", "ld (de),a", "inc de", "inc d", "dec d", "ld d,*", "rla",
+	"jr @", "add i%,de", "ld a,(de)", "dec de", "inc e", "dec e", "ld e,*", "rra",
+	"jr nz,@", "ld i%,#", "ld (#),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*", "daa",
+	"jr z,@", "add i%,i%", "ld i%,(#)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*", "cpl",
+	"jr nc,@", "ld sp,#", "ld (#),a", "inc sp", "inc (i%+^)", "dec (i%+^)", "ld (i%+^),*", "scf",
+	"jr c,@", "add i%,sp", "ld a,(#)", "dec sp", "inc a", "dec a", "ld a,*", "ccf",
+	"ld b,b", "ld b,c", "ld b,d", "ld b,e", "ld b,i%h", "ld b,i%l", "ld b,(i%+^)", "ld b,a",
+	"ld c,b", "ld c,c", "ld c,d", "ld c,e", "ld c,i%h", "ld c,i%l", "ld c,(i%+^)", "ld c,a",
+	"ld d,b", "ld d,c", "ld d,d", "ld d,e", "ld d,i%h", "ld d,i%l", "ld d,(i%+^)", "ld d,a",
+	"ld e,b", "ld e,c", "ld e,d", "ld e,e", "ld e,i%h", "ld e,i%l", "ld e,(i%+^)", "ld e,a",
+	"ld i%h,b", "ld i%h,c", "ld i%h,d", "ld i%h,e", "ld i%h,i%h", "ld i%h,i%l", "ld h,(i%+^)", "ld i%h,a",
+	"ld i%l,b", "ld i%l,c", "ld i%l,d", "ld i%l,e", "ld i%l,i%h", "ld i%l,i%l", "ld l,(i%+^)", "ld i%l,a",
+	"ld (i%+^),b", "ld (i%+^),c", "ld (i%+^),d", "ld (i%+^),e", "ld (i%+^),h", "ld (i%+^),l", "halt", "ld (i%+^),a",
+	"ld a,b", "ld a,c", "ld a,d", "ld a,e", "ld a,i%h", "ld a,i%l", "ld a,(i%+^)", "ld a,a",
+	"add b", "add c", "add d", "add e", "add i%h", "add i%l", "add (i%+^)", "add a",
+	"adc b", "adc c", "adc d", "adc e", "adc i%h", "adc i%l", "adc (i%+^)", "adc,a",
+	"sub b", "sub c", "sub d", "sub e", "sub i%h", "sub i%l", "sub (i%+^)", "sub a",
+	"sbc b", "sbc c", "sbc d", "sbc e", "sbc i%h", "sbc i%l", "sbc (i%+^)", "sbc a",
+	"and b", "and c", "and d", "and e", "and i%h", "and i%l", "and (i%+^)", "and a",
+	"xor b", "xor c", "xor d", "xor e", "xor i%h", "xor i%l", "xor (i%+^)", "xor a",
+	"or b", "or c", "or d", "or e", "or i%h", "or i%l", "or (i%+^)", "or a",
+	"cp b", "cp c", "cp d", "cp e", "cp i%h", "cp i%l", "cp (i%+^)", "cp a",
+	"ret nz", "pop bc", "jp nz,#", "jp #", "call nz,#", "push bc", "add *", "rst 00h",
+	"ret z", "ret", "jp z,#", "pfx_cb", "call z,#", "call #", "adc *", "rst 08h",
+	"ret nc", "pop de", "jp nc,#", "out a,(*)", "call nc,#", "push de", "sub *", "rst 10h",
+	"ret c", "exx", "jp c,#", "in a,(*)", "call c,#", "pfx_dd", "sbc *", "rst 18h",
+	"ret po", "pop i%", "jp po,#", "ex i%,(sp)", "call po,#", "push i%", "and *", "rst 20h",
+	"ret pe", "ld pc,i%", "jp pe,#", "ex de,i%", "call pe,#", "pfx_ed", "xor *", "rst 28h",
+	"ret p", "pop af", "jp p,#", "di", "call p,#", "push af", "or *", "rst 30h",
+	"ret m", "ld sp,i%", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *", "rst 38h"
 };
 
 static const int mnemtypeXX[256]=
@@ -380,14 +380,15 @@ const char *const *mnemtab[7] =
 //---------------------------------------------------------------------------------------
 // Disassemble a single instruction and return the number of bytes consumed.
 //---------------------------------------------------------------------------------------
-int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned short pc)
+int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 {
-	char R[128], H[100], C, *P;
+	char R[128], H[100];
+	char C;
+	char *P;
 	const char *T;
 	byte J, offset;
 	unsigned short start_address;
-
-	pc;
+	unsigned short pc = address;
 	start_address = address;
 	C = '\0';
 	J = 0;
@@ -473,10 +474,8 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 		//strcat(instr, offset&0x80? "-":"+");
 		//J = (byte)(offset&0x80?256-offset:offset);
 		//sprintf(H, "%02X", J);
-		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, pc));
+		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, 1));
 		
-		//sprintf(H, "%04X", J+pc);
-		//sprintf(H, "%02X (%04X)", J, J+pc);
 		strcat(instr, H);
 		strcat(instr, P+1);
 		*loc = offset;
@@ -487,7 +486,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc, unsigned s
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		*loc = peek_fastw(address); address += 2;
-		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, pc));
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
 		strcat(instr, H);
 		strcat(instr, P+1);
 	}

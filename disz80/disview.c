@@ -73,7 +73,7 @@ unsigned short find_next_pc(void)
 	char ins[100];
 	M_TYPE code;
 	int loc;
-	return pc + (unsigned short)DAsm(ins, pc, &code, &loc, pc);
+	return pc + (unsigned short)DAsm(ins, pc, &code, &loc);
 }
 
 static char *text = NULL;
@@ -192,7 +192,7 @@ void newline(int offset, ASM_ENTRY *entry)
 			}
 			break;
 		case TYP_CODE:
-			DAsm(instr, entry->address, &code, &loc, 0);
+			DAsm(instr, entry->address, &code, &loc);
 			GetC(instr, entry->C);
 			if (entry->flags & TF_SUB)
 			{
@@ -422,8 +422,7 @@ void disassemble()
 				if (entries[pc].type == TYP_NULL)
 				{
 					entries[pc].type = TYP_CODE;
-					//size = DAsm(line, cptr, &type, &target);
-					size = DAsm(line, (unsigned short)pc, &type, &target, (unsigned short)pc);
+					size = DAsm(line, (unsigned short)pc, &type, &target);
 					examine_instr(line, pc, type, target);
 					pc += size;
 					cptr += size;
@@ -466,8 +465,7 @@ void disassemble()
 		if (entries[pc].type == TYP_NULL)
 		{
 			entries[pc].type = TYP_CODE;
-			//size = DAsm(line, cptr, &type, &target);
-			size = DAsm(line, (unsigned short)pc, &type, &target, (unsigned short)pc);
+			size = DAsm(line, (unsigned short)pc, &type, &target);
 			examine_instr(line, pc, type, target);
 			pc += size;
 			cptr += size;
@@ -549,7 +547,7 @@ void disassemble_plain(void)
 		char disasm[256];
 		M_TYPE type;//extended code
 		int target;//target of jump/call
-		size = DAsm(disasm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+		size = DAsm(disasm, (unsigned short)pc, &type, &target);
 		
 		char *t = line;
 		//the address of the instruction
@@ -651,16 +649,12 @@ void disview_get_labels(void)
 	}
 }
 
-char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
+char *pc_to_label(unsigned short target, signed char offset, char is_offset)
 {
 	static char labeltext[1000];
-	o; pc;
 
 	if (!db_loaded)
-	{
-		sprintf_s(labeltext, 1000, "%04X", target);
-		return labeltext;
-	}
+		goto nolabelfound;
 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *nextlabel;
@@ -688,20 +682,27 @@ char *pc_to_label(unsigned short target, signed char o, unsigned short pc)
 			char *dir = "";
 			//if (target < pc) dir = "\xe2\x86\x91";
 			//else if (target > pc) dir = "\xe2\x86\x93";
+			//this will only be positive
+			unsigned short targetdiff = target - label->address;
 
-			unsigned short offset = target - label->address;
-			if (offset == 0)
+			if (targetdiff == 0)
 				sprintf_s(labeltext, 1000, "%s%s", label->name, dir);
-			else if (offset < 256)
-				sprintf_s(labeltext, 1000, "%s+%02Xh%s", label->name, (unsigned int)offset, dir);
+			else if (targetdiff < 256)
+				sprintf_s(labeltext, 1000, "%s+%02Xh%s", label->name, (unsigned int)targetdiff, dir);
 			else
-				sprintf_s(labeltext, 1000, "%s+%04Xh%s", label->name, (unsigned int)offset, dir);
+				sprintf_s(labeltext, 1000, "%s+%04Xh%s", label->name, (unsigned int)targetdiff, dir);
 
 			return labeltext;
 		}
 		label++;
 	}
-	sprintf_s(labeltext, 1000, "%04Xh", target);
+
+nolabelfound:
+	if (is_offset)
+		sprintf_s(labeltext, 1000, "%c%02X", offset < 0 ? '-' : '+', (offset < 0 ? -offset:offset) & 0x7f);
+	else
+		sprintf_s(labeltext, 1000, "%04Xh", target);
+
 	return labeltext;
 }
 
@@ -902,7 +903,7 @@ void disassemble_advanced(void)
 			}
 		}
 
-		int size = DAsm(asm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+		int size = DAsm(asm, (unsigned short)pc, &type, &target);
 		switch (type)
 		{
 			//code dest (absolute) jump (jp)
@@ -962,7 +963,7 @@ void disassemble_advanced(void)
 			static char asm[256];
 			M_TYPE type;//extended code
 			int target;//target of jump/call
-			size = DAsm(asm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+			size = DAsm(asm, (unsigned short)pc, &type, &target);
 			row.asm = asm;
 
 			//autocomment
@@ -1025,7 +1026,7 @@ void disassemble_advanced(void)
 			//asm
 			static char defw[100];
 			unsigned short b = peek_fastw((unsigned short)pc);
-			sprintf_s(defw, 100, "defw %s", pc_to_label(b, 0, (unsigned short)pc));
+			sprintf_s(defw, 100, "defw %s", pc_to_label(b, 0, 0));
 			row.asm = defw;
 
 			//autocomment
@@ -1081,14 +1082,14 @@ void disassemble_advanced(void)
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[(unsigned short)pc], pc_to_label((unsigned short)cxrefs[(unsigned short)pc], 0, (unsigned short)pc));
+			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[(unsigned short)pc], pc_to_label((unsigned short)cxrefs[(unsigned short)pc], 0, 0));
 			row.xrefs = tmp;
 		}
 		else if (dxrefs[(unsigned short)pc])
 		{
 			//todo: look up the label at cxrefs[pc]
 			static char tmp[100];
-			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[(unsigned short)pc], pc_to_label((unsigned short)dxrefs[(unsigned short)pc], 0, (unsigned short)pc));
+			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[(unsigned short)pc], pc_to_label((unsigned short)dxrefs[(unsigned short)pc], 0, 0));
 			row.xrefs = tmp;
 		}
 		else

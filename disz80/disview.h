@@ -78,7 +78,7 @@ void disview_get_labels(void);
 void disview_skip_to_label(char *name);
 void disview_skip_to_pc(void);
 void disview_skip_to_address(unsigned short pc);
-char *pc_to_label(unsigned short target, signed char o, unsigned short pc);
+char *pc_to_label(unsigned short target, signed char o, char is_offset);
 void disview_close(void);
 void disview_apply_coverage(void);
 

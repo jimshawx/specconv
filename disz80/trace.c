@@ -216,7 +216,7 @@ static void trace(BRANCH_NODE *curr)
 			return;
 		}
 
-		int size = DAsm(disasm, (unsigned short)pc, &type, &target, (unsigned short)pc);
+		int size = DAsm(disasm, (unsigned short)pc, &type, &target);
 
 		pc += size;
 
