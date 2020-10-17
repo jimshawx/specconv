@@ -1545,6 +1545,25 @@ void remove_breakpoint(int z)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+void remove_all_temp_breakpoints(void)
+{
+	char dirty;
+	do
+	{
+		dirty = 0;
+		for (int i = 0; i < n_breakpoints; i++)
+			if (breakpoints[i].flags & BP_TEMP)
+			{
+				remove_breakpoint(i);
+				dirty = 1;
+				break;
+			}
+	} while (dirty);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 int check_breakpoints()
 {
 	if (!n_breakpoints) return 0;
@@ -1848,17 +1867,9 @@ LRESULT CALLBACK DialogProc(
 					break;
 
 				case IDC_GO:
-					//if (code)
 					{
-						//{
-						//static int init=0;
-						//if (!init)
-						//{
-						//	emulate_init(&start_regs);
-						//	init=1;
-						//}
-						//}
 						update_display();
+						remove_all_temp_breakpoints();
 						emulating = EMU_RUN;
 						SetFocus(emu_window);
 					}
@@ -1896,14 +1907,18 @@ LRESULT CALLBACK DialogProc(
 								break;
 							}
 						}
+
+						remove_all_temp_breakpoints();
+						
 						pc = find_next_pc();
-						emulating = EMU_STEPOVER;
 						set_temp_breakpoint(pc);
+						emulating = EMU_STEPOVER;
 					}
 					break;
 
 				case IDC_STEPINTO:
 					{
+						remove_all_temp_breakpoints();
 						emulating = EMU_STEPINTO;
 					}
 					break;
