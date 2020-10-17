@@ -2240,7 +2240,7 @@ void update_pctrace_view(void)
 		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
 		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
 	}
-	for (int x = 511; x >= pc_track_pos; x--)
+	for (int x = PC_TRACK_SIZE; x >= pc_track_pos; x--)
 	{
 		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
 		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);

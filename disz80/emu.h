@@ -82,6 +82,7 @@ void incr(void);
 unsigned char get_imm8(void);
 void execute(unsigned char i);
 void interrupt(void);
+void nmi();
 void init_parity(void);
 
 //---------------------------------------------------------------------------------------

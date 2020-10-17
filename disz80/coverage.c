@@ -24,7 +24,7 @@ typedef struct
 //---------------------------------------------------------------------------------------
 int code_stats[7][256];
 MK_TYPE coverage[65536];
-unsigned short pc_track[512];
+unsigned short pc_track[PC_TRACK_SIZE];
 int pc_track_pos=0;
 JUMP_TARGET jumptargets[65536];
 
@@ -58,7 +58,7 @@ void mark_jump(unsigned short address, JUMP_TYPE type)
 void pc_trace(unsigned short address)
 {
 	pc_track[pc_track_pos++] = address;
-	pc_track_pos&=511;
+	pc_track_pos %= PC_TRACK_SIZE;
 }
 
 void apply_coverage(void)

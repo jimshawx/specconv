@@ -69,8 +69,11 @@ unsigned short get_pc_at_line(int line)
 //used to put a temporary breakpoint at next instruction
 unsigned short find_next_pc(void)
 {
-	int curr_line = get_line_at_pc(get_regs()->pc);
-	return get_pc_at_line(curr_line + 1);
+	unsigned short pc = get_regs()->pc;
+	char ins[100];
+	M_TYPE code;
+	int loc;
+	return pc + DAsm(ins, pc, &code, &loc, pc);
 }
 
 static char *text = NULL;

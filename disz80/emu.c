@@ -3248,6 +3248,7 @@ static void di(void)
 {
 	cycles_used += 4;
 	regs.iff1=regs.iff2=0;
+	machine.last_was_ei = 1;
 }
 
 static void call_pi16(void)
@@ -3942,14 +3943,26 @@ void interrupt(void)
 			push(regs.pc);
 			regs.iff1 = regs.iff2 = 0;
 			regs.pc = 56;//0x38
+			cycles_used += 13;
 			break;
 		case 2:
 			push(regs.pc);
 			regs.iff1 = regs.iff2 = 0;
 			regs.pc = jumptargetC(peekw(((unsigned short)regs.i<<8)|0xff));
+			cycles_used += 19;
 			break;
 	}
 	regs.memptr = regs.pc;
+}
+
+void nmi(void)
+{
+	//regs.iff2 = regs.iff1;
+	regs.iff1 = 0;
+	incr();
+	push(regs.pc);
+	regs.pc = 0x66; // NMI
+	cycles_used += 11;
 }
 
 //---------------------------------------------------------------------------------------

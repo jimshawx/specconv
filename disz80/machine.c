@@ -461,13 +461,6 @@ unsigned char in(unsigned short p)
 		}
 	}
 
-	//Kempston joysick
-	if ((p&0xE0)==0)
-	{
-//		(000FUDLR, active high)
-		return kempston_keys;
-	}
-
 	//IF1 microdrive
 	if (machine.has_if1)
 	{
@@ -481,7 +474,7 @@ unsigned char in(unsigned short p)
 
 	//MF128 (guess it's the same as MF1?)
 	//https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Multiface%20I%2C%20128%2C%20and%20%2B3%20(Romantic%20Robot)/MF1/Technical%20Information/
-	if (machine.has_mf128 && (p & 0x72) == 0x12)
+	if (machine.has_mf128 && (p & 0x0072) == 0x12)
 	{
 		page_multiface128(p & 0x80);
 		return kempston_keys;
@@ -489,9 +482,19 @@ unsigned char in(unsigned short p)
 
 	//MF1
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
-	if (machine.has_mf1 && (p & 0x72) == 0x12)
+	if (machine.has_mf1 && (p & 0x0072) == 0x12)
 	{
 		page_multiface1(p & 0x80);
+		return kempston_keys;
+	}
+
+	//multifaces hide Kempston interface, providing their own
+
+	//Kempston joysick
+	//port xxxx-xxxx-0001-1111
+	if ((p & 0x00FF) == 0x1F)
+	{
+		//(000FUDLR, active high)
 		return kempston_keys;
 	}
 
@@ -704,11 +707,11 @@ void out(unsigned short p, unsigned char d)
 			return;
 	}
 
-	if (machine.has_mf128 && (p & 0x72) == 0x12)
+	if (machine.has_mf128 && (p & 0x0072) == 0x12)
 		machine.mf128.ff_nmi_pending = 0;
 
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
-	if (machine.has_mf1 && (p & 0x72) == 0x12)
+	if (machine.has_mf1 && (p & 0x0072) == 0x12)
 		machine.mf1.ff_nmi_pending = 0;
 
 	//ULA port xxxx-xxxx-xxxx-xxx0
@@ -1007,18 +1010,21 @@ unsigned short emulate_next(void)
 	if (machine.nmi)
 	{
 		machine.nmi = 0;
-		sregs->pc = 0x66; // NMI
+		if (peek_fast(sregs->pc) == 118) //halt 0x76
+			sregs->pc++;
+		nmi();
 	}
-	else if (machine.interrupt_timer < 0 && !machine.last_was_ei)
+	else if (machine.interrupt_timer < 0 && !machine.last_was_ei && sregs->iff1)
 	{
-		if (peek_fast(sregs->pc) == 118) //hlt 0x76
-		{	//halt
+		if (peek_fast(sregs->pc) == 118) //halt 0x76
+		{
 			sregs->pc++;
 
 			//want to synchronise the screen update with the maskable interrupt
 			machine.line_timer = machine.line_length;
 			machine.frame_cycle = 0;
 			ula_reset_tick();
+			//todo: ula should be driving this, not the other way around
 		}
 		interrupt();
 		machine.interrupt_timer = machine.frame_length;
