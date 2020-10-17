@@ -32,7 +32,6 @@ MACHINE machine = { 0 };
 extern unsigned int cycles_used;
 extern unsigned int tape_cycles;
 
-
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -472,15 +471,16 @@ unsigned char in(unsigned short p)
 			return 0;
 	}
 
-	//MF128 (guess it's the same as MF1?)
-	//https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Multiface%20I%2C%20128%2C%20and%20%2B3%20(Romantic%20Robot)/MF1/Technical%20Information/
-	if (machine.has_mf128 && (p & 0x0072) == 0x12)
+	//MF128 (responds to ports 63,191 or 0x3f,0xBF)
+	//port xxxx-xxxx-x011-x1xx
+	if (machine.has_mf128 && (p & 0x0074) == 0x34)
 	{
 		page_multiface128(p & 0x80);
 		return kempston_keys;
 	}
 
 	//MF1
+	//https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Multiface%20I%2C%20128%2C%20and%20%2B3%20(Romantic%20Robot)/MF1/Technical%20Information/
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
 	if (machine.has_mf1 && (p & 0x0072) == 0x12)
 	{
@@ -707,7 +707,8 @@ void out(unsigned short p, unsigned char d)
 			return;
 	}
 
-	if (machine.has_mf128 && (p & 0x0072) == 0x12)
+	// port xxxx-xxxx-x011-x1xx (usually ports 63,192 or 0x3F, 0xBF, bit A7 of address indicates page in/out
+	if (machine.has_mf128 && (p & 0x0074) == 0x34)
 		machine.mf128.ff_nmi_pending = 0;
 
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
@@ -724,7 +725,7 @@ void out(unsigned short p, unsigned char d)
 		return;
 	}
 
-	elog("%u written to unknown port %u %04X", (unsigned int)d, (unsigned int)p, (unsigned int)p);
+	elog("%u written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)p, (unsigned int)p);
 }
 
 //---------------------------------------------------------------------------------------

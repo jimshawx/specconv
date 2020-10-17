@@ -73,7 +73,7 @@ unsigned short find_next_pc(void)
 	char ins[100];
 	M_TYPE code;
 	int loc;
-	return pc + DAsm(ins, pc, &code, &loc, pc);
+	return pc + (unsigned short)DAsm(ins, pc, &code, &loc, pc);
 }
 
 static char *text = NULL;
