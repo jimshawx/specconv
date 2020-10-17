@@ -143,6 +143,8 @@ unsigned short peek_fastw(unsigned short a);
 void poke_fastw(unsigned short a, unsigned short b);
 void poke_fast(unsigned short a, unsigned char b);
 void *peeka_fast(unsigned short a);
+void peek_fast_memcpy(void *vdst, unsigned short src, size_t length);
+void poke_fast_memcpy(unsigned short dst, void *vsrc, size_t length);
 void update_screen(void);
 void set_ram(unsigned short dest, unsigned char *src, unsigned int length);
 void machine_play_tape(int motor);

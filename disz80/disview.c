@@ -126,7 +126,7 @@ void newline(int offset, ASM_ENTRY *entry)
 	int x, y;
 
 	unsigned short sb;
-	unsigned short *sw;
+	unsigned short sw;
 	M_TYPE code;
 	int loc;
 
@@ -142,7 +142,7 @@ void newline(int offset, ASM_ENTRY *entry)
 			sprintf_s(line, sizeof line, "%s\t%04X\t", entry->label, offset);
 			dx = entry->dim_x;
 			dy = entry->dim_y;
-			sw = (unsigned short *)peeka_fast(entry->address);
+			sw = entry->address;
 			for (y = 0; y < dy; y++)
 			{
 				if (y == 0)
@@ -156,7 +156,7 @@ void newline(int offset, ASM_ENTRY *entry)
 				}
 				for (x = 0; x < dx; x++)
 				{
-					sprintf_s(instr, sizeof instr, "0x%04X,", *sw++);
+					sprintf_s(instr, sizeof instr, "0x%04X,", peek_fastw(sw++));
 					strcat(line, instr);
 				}
 				strcat(line, "\n");
@@ -211,7 +211,8 @@ void newline(int offset, ASM_ENTRY *entry)
 			sprintf_s(line, sizeof line, "%s\t%dx%d %s\n", entry->label, entry->screen_data.w, entry->screen_data.h, entry->screen_data.fname);
 			break;
 		case TYP_ASCIIZ:
-			sprintf_s(line, sizeof line, "%s\n", (char *)peeka_fast(entry->address));
+			//sprintf_s(line, sizeof line, "%s\n", (char *)peeka_fast(entry->address));
+			assert(0);//unsafe use of peeka_fast
 			break;
 		default:
 			assert(0);

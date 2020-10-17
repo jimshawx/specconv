@@ -246,6 +246,21 @@ void *peeka_fast(unsigned short a)
 	return &machine.membank[a >> 14]->memory[a & 0x3fff];
 }
 
+//this one used by non-emulation code to get a copy of a block of zx memory
+void peek_fast_memcpy(void *vdst, unsigned short src, size_t length)
+{
+	char *dst = (char *)vdst;
+	while (length--)
+		*dst++ = peek_fast(src++);
+}
+
+void poke_fast_memcpy(unsigned short dst, void *vsrc, size_t length)
+{
+	char *src = (char *)vsrc;
+	while (length--)
+		poke_fast(dst++, *src++);
+}
+
 static void contend(int bank)
 {
 	bank;

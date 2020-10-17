@@ -2138,7 +2138,9 @@ void update_fpstack_view(void)
 	mem = peek_fastw(23656);
 	for (int y = 0; y < 6; y++)
 	{
-		unsigned char *fp = peeka_fast(mem);
+		unsigned char fp[5];
+		for (int i = 0; i < 5; i++)
+			fp[i] = peek_fast((unsigned short)(mem + i));
 		out += sprintf_s(out, 1000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
 		mem += 5;
 	}

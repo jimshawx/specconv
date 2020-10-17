@@ -132,10 +132,8 @@ char *update_basic(void)
 {
 	unsigned short PROG = peek_fastw(23635);
 	unsigned short VARS = peek_fastw(23627);
-	unsigned char *program = peeka_fast(PROG);
-	unsigned char *variables = peeka_fast(VARS);
 
-	if (program == NULL || variables == NULL || variables <= program)
+	if (PROG == 0 || VARS == 0 || VARS <= PROG)
 	{
 		basic[0] = '\0';
 		return basic;
@@ -148,47 +146,27 @@ char *update_basic(void)
 	Enter
 	*/
 
-	/*
-	{
-		char tm[10];
-		//unsigned short STKEND = peek_fastw(23653);
-		//unsigned char *stackend = peeka_fast(STKEND);
-		unsigned char *p;
-		OutputDebugString("INCOMING: ");
-		for (p = program; p < variables; p++)
-		{
-			sprintf_s(tm, 10, "%02X ", (int)*p);
-			OutputDebugString(tm);
-		}
-		OutputDebugString("\n");
-		//for (;p < stackend; p++)
-		//{
-		//	sprintf_s(tm, 10, "%02X ", (int)*p);
-		//	OutputDebugString(tm);
-		//}
-		//OutputDebugString("\n");
-	}
-	*/
-
-	unsigned char *p = program;
+	unsigned short p = PROG;
 	char *t = basic;
-	while (p < variables)
+	while (p < VARS)
 	{
-		unsigned char *q = p + 4;
+		unsigned short q = p + 4;
 
-		int line = p[0] * 256 + p[1];
-		int length = p[2] + p[3] * 256;
-		p += length + 4;
+		int line = peek_fast(p) * 256 + peek_fast(p+1);
+		int length = peek_fast(p+2) + peek_fast(p+3) * 256;
+		p += (unsigned short)length + 4;
 
 		t += sprintf_s(t, 7 , "%4d ", line);
 
 		while (--length > 0)
 		{
-			unsigned char c = *q++;
+			unsigned char c = peek_fast(q++);
 			if (c == 0x0E)
 			{
 				//FP number follows
-				decodeFP(q);
+				unsigned char fp[5];
+				for (int i = 0; i < 5; i++) fp[i] = peek_fast((unsigned short)(q + i));
+				decodeFP(fp);
 
 				length -= 5;
 				q += 5;
@@ -718,35 +696,10 @@ void inject_program(void)
 	//setup VARS
 	//etc.
 
-	/*
-	{
-		char tm[10];
-		//unsigned short STKEND = peek_fastw(23653);
-		//unsigned char *stackend = peeka_fast(STKEND);
-
-		OutputDebugString("OUTGOING: ");
-		unsigned char *p;
-		for (p = programbuffer; p < program; p++)
-		{
-			sprintf_s(tm, 10, "%02X ", (int)*p);
-			OutputDebugString(tm);
-		}
-		OutputDebugString("\n");
-		//for (; p < stackend; p++)
-		//{
-		//	sprintf_s(tm, 10, "%02X ", (int)*p);
-		//	OutputDebugString(tm);
-		//}
-		//OutputDebugString("\n");
-		//return;
-	}
-	*/
-
 	unsigned short PROG = peek_fastw(23635);
-	unsigned char *prog = peeka_fast(PROG);
 
 	unsigned short length = (unsigned short)(program - programbuffer);
-	memcpy(prog, programbuffer, length);
+	poke_fast_memcpy(PROG, programbuffer, length);
 
 	unsigned short VARS = 23627;
 	poke_fastw(VARS, PROG + length);

@@ -113,10 +113,7 @@ static void copy_memory(void)
 	binary_size = 65536;
 	binary = malloc(binary_size);
 	assert(binary);
-	memcpy(binary, peeka_fast(0), 16384);
-	memcpy(binary + 16384, peeka_fast(16384), 16384);
-	memcpy(binary + 32768, peeka_fast(32768), 16384);
-	memcpy(binary + 49152, peeka_fast(49152), 16384);
+	peek_fast_memcpy(binary, 0, 65536);
 }
 
 static const unsigned int zx_colours[16] =
