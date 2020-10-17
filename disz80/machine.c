@@ -167,6 +167,7 @@ void init_machine(int machine_id)
 	};
 	static const char *const mf1_rom_name = "..\\resources\\roms\\mf1.rom";
 	static const char *const mf128_rom_name = "..\\resources\\roms\\mf128.rom";
+	static const char *const mf3_rom_name = "..\\resources\\roms\\mf3.rom";
 
 	folder = get_working_folder();
 	strcat_s(folder, _MAX_PATH, "\\");
@@ -639,25 +640,37 @@ void out(unsigned short p, unsigned char d)
 					switch ((d>>1)&0x3)
 					{
 						case 0:
-							machine.membank[0] = &machine.rambanks[0];
+							if (machine.has_mf128 && machine.mf128.ff_paged_in)
+								machine.mf128.prevbank = &machine.rambanks[0];
+							else
+								machine.membank[0] = &machine.rambanks[0];
 							machine.membank[1] = &machine.rambanks[1];
 							machine.membank[2] = &machine.rambanks[2];
 							machine.membank[3] = &machine.rambanks[3];
 							break;
 						case 1:
-							machine.membank[0] = &machine.rambanks[4];
+							if (machine.has_mf128 && machine.mf128.ff_paged_in)
+								machine.mf128.prevbank = &machine.rambanks[4];
+							else
+								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[5];
 							machine.membank[2] = &machine.rambanks[6];
 							machine.membank[3] = &machine.rambanks[7];
 							break;
 						case 2:
-							machine.membank[0] = &machine.rambanks[4];
+							if (machine.has_mf128 && machine.mf128.ff_paged_in)
+								machine.mf128.prevbank = &machine.rambanks[4];
+							else
+								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[5];
 							machine.membank[2] = &machine.rambanks[6];
 							machine.membank[3] = &machine.rambanks[3];
 							break;
 						case 3:
-							machine.membank[0] = &machine.rambanks[4];
+							if (machine.has_mf128 && machine.mf128.ff_paged_in)
+								machine.mf128.prevbank = &machine.rambanks[4];
+							else
+								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[7];
 							machine.membank[2] = &machine.rambanks[6];
 							machine.membank[3] = &machine.rambanks[3];
@@ -670,7 +683,10 @@ void out(unsigned short p, unsigned char d)
 					machine.membank[3] = &machine.rambanks[machine.port_7FFD&0x7];
 					rom = !!(machine.port_7FFD&0x10);
 					rom += 2*(!!(d&0x4));
-					machine.membank[0] = &machine.rombanks[rom];
+					if (machine.has_mf128 && machine.mf128.ff_paged_in)
+						machine.mf128.prevbank = &machine.rombanks[rom];
+					else
+						machine.membank[0] = &machine.rombanks[rom];
 				}
 				ula_page();
 				return;
