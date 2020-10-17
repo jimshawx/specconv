@@ -2541,6 +2541,7 @@ int WINAPI WinMain(
 	free_tape();
 	kill_machine();
 	disview_close();
+	kill_gfxview();
 	daos_shutdown();
 
 	DeleteObject(background);

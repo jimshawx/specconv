@@ -15,6 +15,7 @@
 #include "gfxview.h"
 #include "specem.h"
 #include "logger.h"
+#include "dbgmem.h"
 
 int curr_width = 256;
 int curr_height = 192;
@@ -56,7 +57,7 @@ void set_dimensions(int width, int height, int offset)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-static void killbitmap()
+static void killbitmap(void)
 {
 	if (bitmap)
 	{
@@ -64,6 +65,26 @@ static void killbitmap()
 		bitmap = 0;
 	}
 return;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void kill_gfxview(void)
+{
+	killbitmap();
+
+	if (gfx_out)
+	{
+		free(gfx_out);
+		gfx_out = NULL;
+	}
+	
+	if (binary)
+	{
+		free(binary);
+		binary = NULL;
+	}
 }
 
 //---------------------------------------------------------------------------------------
@@ -129,9 +150,6 @@ static void generate()
 {
 	unsigned int *gfx;
 
-	gfx_out = calloc(1, 65536 * 8 * sizeof *gfx_out);
-	if (gfx_out == NULL) return;
-
 	screen_format = SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	sprite_format = SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
 	char_format = SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
@@ -143,6 +161,9 @@ static void generate()
 
 	if (!curr_width)
 		return;
+
+	gfx_out = calloc(1, 65536 * 8 * sizeof * gfx_out);
+	if (gfx_out == NULL) return;
 
 	//transform the remaining part of the screen into 32bit rgb
 	{
@@ -279,6 +300,7 @@ static void generate()
 	makebitmap(gfx_out, 32, curr_width, curr_height, curr_width, curr_height);
 
 	free(gfx_out);
+	gfx_out = NULL;
 
 return;
 }
