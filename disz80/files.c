@@ -864,25 +864,24 @@ void load_tap(char *fname)
 return;
 }
 
-static char is_known_ext(char *fname)
+static char is_known_ext(char *fname, int type)
 {
 	char *ext = strrchr(fname, '.');
 	if (!ext) return 0;
 
 	ext++;
 
-	if (stricmp(ext, "tzx") == 0) return 1;
-	if (stricmp(ext, "tap") == 0) return 1;
-	if (stricmp(ext, "sna") == 0) return 1;
-	if (stricmp(ext, "z80") == 0) return 1;
-	if (stricmp(ext, "scr") == 0) return 1;
-	if (stricmp(ext, "sp") == 0) return 1;
-	if (stricmp(ext, "tzx") == 0) return 1;
+	if (type == 0 && stricmp(ext, "tzx") == 0) return 1;
+	if (type == 0 && stricmp(ext, "tap") == 0) return 1;
+	if (type == 1 && stricmp(ext, "sna") == 0) return 1;
+	if (type == 1 && stricmp(ext, "z80") == 0) return 1;
+	if (type == 1 && stricmp(ext, "scr") == 0) return 1;
+	if (type == 1 && stricmp(ext, "sp") == 0) return 1;
 
 	return 0;
 }
 
-static char *load_zip(char *fname)
+static char *load_zip(char *fname, int type)
 {
 	struct zip_t *zip = zip_open(fname, 0, 'r');
 	static char tmpfile[L_tmpnam+5];
@@ -892,7 +891,7 @@ static char *load_zip(char *fname)
 	while (zip_entry_openbyindex(zip, index++) == 0)
 	{
 		char *entryname = zip_entry_name(zip);
-		if (!zip_entry_isdir(zip) && is_known_ext(entryname))
+		if (!zip_entry_isdir(zip) && is_known_ext(entryname, type))
 		{
 			char *dot = strrchr(entryname, '.');
 			rv = tmpnam(tmpfile);
@@ -1648,7 +1647,7 @@ void load_scr(char *fname)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-int loadopts(char *fname)
+int loadopts(char *fname, int type)
 {
 	if (!fname) return 0;
 
@@ -1659,30 +1658,30 @@ int loadopts(char *fname)
 	//safety
 	memset(&start_regs, 0, sizeof(START_REGS));
 
-	if (!_stricmp(p, ".sna"))
+	if (!_stricmp(p, ".sna") && type == 1)
 		load_sna(fname);
-	else if (!_stricmp(p, ".z80"))
+	else if (!_stricmp(p, ".z80") && type == 1)
 		load_z80(fname);
-	else if (!_stricmp(p, ".tzx"))
+	else if (!_stricmp(p, ".tzx") && type == 0)
 		load_tzx(fname);
-	else if (!_stricmp(p, ".tap"))
+	else if (!_stricmp(p, ".tap") && type == 0)
 		load_tap(fname);
-	else if (!_stricmp(p, ".scr"))
+	else if (!_stricmp(p, ".scr") && type == 1)
 	{
 		load_scr(fname);
 		return 1;
 	}
-	else if (!_stricmp(p, ".sp"))
+	else if (!_stricmp(p, ".sp") && type == 1)
 		load_sp(fname);
-	else if (!_stricmp(p, ".zx"))
+	else if (!_stricmp(p, ".zx") && type == 1)
 		load_sp(fname);
 	if (!_stricmp(p, ".zip"))
 	{
-		char *n = load_zip(fname);
+		char *n = load_zip(fname, type);
 		int rv = 0;
 		if (n)
 		{
-			rv = loadopts(n);
+			rv = loadopts(n, type);
 			unlink(n);
 		}
 		return rv;
@@ -1736,7 +1735,7 @@ START_REGS *load(void)
 	{
 
 		strcpy_s(lastfilename, sizeof lastfilename, filename);
-		if (loadopts(filename))
+		if (loadopts(filename, 1))
 			return NULL;
 		return &start_regs;
 	}
@@ -1785,7 +1784,7 @@ int load_tape(void)
 		free_tape();
 		strcpy_s(tape_filename, sizeof tape_filename, filename);
 		strcpy_s(lastfilename, sizeof lastfilename, filename);
-		loadopts(tape_filename);
+		loadopts(tape_filename, 0);
 		return 1;
 	}
 	else
@@ -1843,77 +1842,6 @@ void save(void)
 
 	return;
 }
-
-/*
-void reset_tape_state()
-{
-	last_cycle = 0xffffffff;
-}
-
-void init_tape_state()
-{
-	tape.state = TS_PILOT;
-	tape.bit = 0;
-
-	tape.pilot = 2168;
-	tape.sync1 = 667;
-	tape.sync2 = 735;
-	tape.zero = 855;
-	tape.one = 1710;
-	tape.pilot_tone = 8064;
-	tape.used_bits = 8;
-	tape.pause_ms = 1000;
-
-	tape.byte = 0;
-	tape.data_pos = 0;
-	tape.pulses_done = 2;
-
-	tape.countdown = tape.pilot;
-
-	loadopts(tape_filename);
-
-	if (!tap_file)
-	{
-		last_cycle = 0xffffffff;
-	}
-	else
-	{
-		tape.block_len = *(unsigned short *)tap_file;
-		tap_file += 2;
-	}
-}
-
-void next_tape_block()
-{
-	tap_file += tape.block_len;
-
-	tape.pilot = 2168;
-	tape.sync1 = 667;
-	tape.sync2 = 735;
-	tape.zero = 855;
-	tape.one = 1710;
-	tape.pilot_tone = 3220;
-	tape.pilot_tone = 8064;
-	tape.used_bits = 8;
-	tape.pause_ms = 1000;
-
-//	tape.block_len = 1000;
-	tape.byte = 0;
-//	tape.cur_block = 0;
-	tape.data_pos = 0;
-	tape.pulses_done = 2;
-
-	tape.countdown = tape.pilot;
-
-	tape.block_len = *(unsigned short *)tap_file;
-	tap_file += 2;
-}
-*/
-
-//unsigned char data(int offset)
-//{
-//return tap_file[offset];
-//}
 
 int universalT;
 void start_tape(void)
