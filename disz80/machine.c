@@ -74,6 +74,12 @@ void kill_machine(void)
 		free(machine.mf128.bank.memory);
 		machine.mf128.bank.memory = NULL;
 	}
+
+	if (machine.mf3.bank.memory)
+	{
+		free(machine.mf3.bank.memory);
+		machine.mf3.bank.memory = NULL;
+	}
 }
 
 //---------------------------------------------------------------------------------------
@@ -142,6 +148,9 @@ void reset_machine(void)
 
 	machine.mf128.ff_nmi_pending = 0;
 	machine.mf128.ff_paged_in = 0;
+
+	machine.mf3.ff_nmi_pending = 0;
+	machine.mf3.ff_paged_in = 0;
 }
 
 //---------------------------------------------------------------------------------------
@@ -357,7 +366,7 @@ void init_machine(int machine_id)
 		machine.machine_id == SPEC_PLUS3)
 		machine.has_ay = 1;
 
-	machine.has_if1 = 1;
+	machine.has_if1 = 0;
 	if (machine.has_if1)
 	{
 		machine.if1.bank.bank_no = 0;
@@ -391,7 +400,7 @@ void init_machine(int machine_id)
 		}
 	}
 
-	machine.has_mf128 = 1;
+	machine.has_mf128 = 0;
 	if (machine.has_mf128)
 	{
 		machine.mf128.bank.bank_no = 0;
@@ -411,6 +420,28 @@ void init_machine(int machine_id)
 		}
 	}
 
+	machine.has_mf3 = 0;
+	if (machine.has_mf3)
+	{
+		machine.mf3.bank.bank_no = 0;
+		machine.mf3.bank.flags = 0;//8K ROM followed by 8K RAM
+		machine.mf3.bank.memory = malloc(0x8000);
+		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, mf3_rom_name);
+		fopen_s(&f, rompath, "rb");
+		if (f)
+		{
+			fread(machine.mf3.bank.memory, 0x2000, 1, f);
+			memset(machine.mf3.bank.memory + 0x2000, 0, 0x2000);
+			fclose(f);
+		}
+		else
+		{
+			machine.has_mf3 = 0;
+		}
+	}
+
+	machine.has_shadow_roms = machine.has_if1 | machine.has_mf1 | machine.has_mf128 | machine.has_mf3;
+
 	reset_machine();
 	ula_init(machine.scanlines, machine.first_scanline, machine.line_length);
 }
@@ -428,6 +459,10 @@ unsigned char in(unsigned short p)
 #pragma message("in not correctly implemented")
 #pragma message("in does not have ULA contention")
 	d = 0xff;
+
+	//MF3
+	if (p == 0x7f3f) elog("7F3F %d\n", d);
+	if (p == 0x1f3f) elog("1F3F %d\n", d);
 
 	//other devices have priority over ULA
 
@@ -472,12 +507,19 @@ unsigned char in(unsigned short p)
 			return 0;
 	}
 
-	//MF128 (responds to ports 63,191 or 0x3f,0xBF)
+	//MF128 (responds to ports 63,191 or 0x3f,0xBF)     //v2 uses 0x9F to avoid clashing with Disciple
 	//port xxxx-xxxx-x011-x1xx
 	if (machine.has_mf128 && (p & 0x0074) == 0x34)
 	{
 		page_multiface128(p & 0x80);
-		return kempston_keys;
+		return 0;
+	}
+
+	//MF3 (ports are switched from MF128)
+	if (machine.has_mf3 && (p & 0x0074) == 0x34)
+	{
+		page_multiface3(~p & 0x80);
+		return 0;
 	}
 
 	//MF1
@@ -596,6 +638,8 @@ void out(unsigned short p, unsigned char d)
 				machine.membank[3] = &machine.rambanks[d&0x7];
 				if (machine.has_mf128 && machine.mf128.ff_paged_in)
 					machine.mf128.prevbank = &machine.rombanks[!!(d & 0x10)];
+				else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+					machine.mf3.prevbank = &machine.rombanks[!!(d & 0x10)];
 				else
 					machine.membank[0] = &machine.rombanks[!!(d&0x10)];
 				machine.port_7FFD = d;
@@ -614,6 +658,8 @@ void out(unsigned short p, unsigned char d)
 				rom += 2*(!!(machine.port_1FFD&0x4));
 				if (machine.has_mf128 && machine.mf128.ff_paged_in)
 					machine.mf128.prevbank = &machine.rombanks[!!(d & 0x10)];
+				else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+					machine.mf3.prevbank = &machine.rombanks[!!(d & 0x10)];
 				else
 					machine.membank[0] = &machine.rombanks[rom];
 				machine.port_7FFD = d;
@@ -642,6 +688,8 @@ void out(unsigned short p, unsigned char d)
 						case 0:
 							if (machine.has_mf128 && machine.mf128.ff_paged_in)
 								machine.mf128.prevbank = &machine.rambanks[0];
+							else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+								machine.mf3.prevbank = &machine.rambanks[0];
 							else
 								machine.membank[0] = &machine.rambanks[0];
 							machine.membank[1] = &machine.rambanks[1];
@@ -651,6 +699,8 @@ void out(unsigned short p, unsigned char d)
 						case 1:
 							if (machine.has_mf128 && machine.mf128.ff_paged_in)
 								machine.mf128.prevbank = &machine.rambanks[4];
+							else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+								machine.mf3.prevbank = &machine.rambanks[4];
 							else
 								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[5];
@@ -660,6 +710,8 @@ void out(unsigned short p, unsigned char d)
 						case 2:
 							if (machine.has_mf128 && machine.mf128.ff_paged_in)
 								machine.mf128.prevbank = &machine.rambanks[4];
+							else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+								machine.mf3.prevbank = &machine.rambanks[4];
 							else
 								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[5];
@@ -669,6 +721,8 @@ void out(unsigned short p, unsigned char d)
 						case 3:
 							if (machine.has_mf128 && machine.mf128.ff_paged_in)
 								machine.mf128.prevbank = &machine.rambanks[4];
+							else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+								machine.mf3.prevbank = &machine.rambanks[4];
 							else
 								machine.membank[0] = &machine.rambanks[4];
 							machine.membank[1] = &machine.rambanks[7];
@@ -685,6 +739,8 @@ void out(unsigned short p, unsigned char d)
 					rom += 2*(!!(d&0x4));
 					if (machine.has_mf128 && machine.mf128.ff_paged_in)
 						machine.mf128.prevbank = &machine.rombanks[rom];
+					else if (machine.has_mf3 && machine.mf3.ff_paged_in)
+						machine.mf3.prevbank = &machine.rombanks[rom];
 					else
 						machine.membank[0] = &machine.rombanks[rom];
 				}
@@ -726,13 +782,26 @@ void out(unsigned short p, unsigned char d)
 			return;
 	}
 
-	// port xxxx-xxxx-x011-x1xx (usually ports 63,192 or 0x3F, 0xBF, bit A7 of address indicates page in/out
+	// port xxxx-xxxx-x011-x1xx (usually ports 63,191 or 0x3F, 0xBF, bit A7 of address indicates page in/out
 	if (machine.has_mf128 && (p & 0x0074) == 0x34)
+	{
 		machine.mf128.ff_nmi_pending = 0;
+		return;
+	}
+
+	// port xxxx-xxxx-x011-x1xx (usually ports 63,191 or 0x3F, 0xBF, bit A7 of address indicates page out/in
+	if (machine.has_mf3 && (p & 0x0074) == 0x34)
+	{
+		machine.mf3.ff_nmi_pending = 0;
+		return;
+	}
 
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
 	if (machine.has_mf1 && (p & 0x0072) == 0x12)
+	{
 		machine.mf1.ff_nmi_pending = 0;
+		return;
+	}
 
 	// SpecDrum
 	//if (p == 0x00df)
@@ -741,6 +810,9 @@ void out(unsigned short p, unsigned char d)
 	//ULA port xxxx-xxxx-xxxx-xxx0
 	if ((p&0x0001)==0)
 	{
+		if (p != 254)
+			elog("%u %02X written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+
 		machine.border = d&0x7;
 		machine.ear = (unsigned char)!!(d&0x10);
 		machine.mic = (unsigned char)!!(d&0x8);
@@ -748,7 +820,7 @@ void out(unsigned short p, unsigned char d)
 		return;
 	}
 
-	elog("%u written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)p, (unsigned int)p);
+	elog("%u %02X written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
 }
 
 //---------------------------------------------------------------------------------------
@@ -991,12 +1063,17 @@ unsigned short emulate_next(void)
 		logout(sregs->pc, instr);
 	}*/
 
-	if (machine.has_if1 && (sregs->pc == 8 || sregs->pc == 0x1708))
-		page_interface1();
-	if (machine.has_mf1 && machine.mf1.ff_nmi_pending && sregs->pc == 0x66)
-		page_multiface1(1);
-	if (machine.has_mf128 && machine.mf128.ff_nmi_pending && sregs->pc == 0x66)
-		page_multiface128(1);
+	if (machine.has_shadow_roms)
+	{
+		if (machine.has_if1 && (sregs->pc == 8 || sregs->pc == 0x1708))
+			page_interface1();
+		if (machine.has_mf1 && machine.mf1.ff_nmi_pending && sregs->pc == 0x66)
+			page_multiface1(1);
+		if (machine.has_mf128 && machine.mf128.ff_nmi_pending && sregs->pc == 0x66)
+			page_multiface128(1);
+		if (machine.has_mf3 && machine.mf3.ff_nmi_pending && sregs->pc == 0x66)
+			page_multiface3(1);
+	}
 
 	i = get_imm8();
 

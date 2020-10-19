@@ -16,6 +16,7 @@
 #include "ay8912.h"
 #include "coverage.h"
 #include "dbgmem.h"
+#include "logger.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -72,9 +73,7 @@ void page_ram(int bank)
 
 void page_interface1(void)
 {
-	//char tmp[1000];
-	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
-	//OutputDebugString(tmp);
+	//elog("[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
 
 	if (machine.membank[0] == &machine.if1.bank)
 	{
@@ -94,11 +93,7 @@ void page_interface1(void)
 
 void page_multiface1(unsigned char in)
 {
-	//char tmp[1000];
-	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
-	//OutputDebugString(tmp);
-
-	//poke 8194 paging status - 0 paged in, other unpaged
+	//elog("[MF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
 
 	if (!in)
 	{
@@ -123,11 +118,7 @@ void page_multiface1(unsigned char in)
 
 void page_multiface128(unsigned char in)
 {
-	//char tmp[1000];
-	//sprintf_s(tmp, 1000, "[IF1 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
-	//OutputDebugString(tmp);
-
-	//poke 8194 paging status - 0 paged in, other unpaged
+	//elog("[MF128 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
 
 	if (!in)
 	{
@@ -150,6 +141,31 @@ void page_multiface128(unsigned char in)
 	}
 }
 
+void page_multiface3(unsigned char in)
+{
+	//elog("[MF3 ] PAGE %s %04X %u\n", machine.membank[0] != &machine.if1rombank ? "in from":"out  to", (unsigned int)regs.pc, (unsigned int)regs.pc);
+
+	if (!in)
+	{
+		if (machine.mf3.ff_paged_in)
+		{
+			//page out
+			machine.membank[0] = machine.mf3.prevbank;
+			machine.mf3.ff_paged_in = 0;
+		}
+	}
+	else
+	{
+		if (!machine.mf3.ff_paged_in)
+		{
+			//page in
+			machine.mf3.ff_paged_in = 1;
+			machine.mf3.prevbank = machine.membank[0];
+			machine.membank[0] = &machine.mf3.bank;
+		}
+	}
+}
+
 void multiface_nmi(void)
 {
 	if (machine.has_mf1)
@@ -161,6 +177,11 @@ void multiface_nmi(void)
 	{
 		machine.nmi = 1;
 		machine.mf128.ff_nmi_pending = 1;
+	}
+	if (machine.has_mf3)
+	{
+		machine.nmi = 1;
+		machine.mf3.ff_nmi_pending = 1;
 	}
 }
 

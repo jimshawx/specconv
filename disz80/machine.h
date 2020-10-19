@@ -115,11 +115,14 @@ typedef struct
 	char has_if1;
 	char has_mf1;
 	char has_mf128;
+	char has_mf3;
+	char has_shadow_roms;
 
 	INTERFACE1 if1;
 
 	MULTIFACE mf1;
 	MULTIFACE mf128;
+	MULTIFACE mf3;
 
 	char nmi;
 
@@ -160,4 +163,5 @@ void out(unsigned short p, unsigned char d);
 void page_interface1(void);
 void page_multiface1(unsigned char in);
 void page_multiface128(unsigned char in);
+void page_multiface3(unsigned char in);
 void multiface_nmi(void);
