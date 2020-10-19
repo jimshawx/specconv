@@ -25,4 +25,5 @@ void ula_init(int num_scanlines, int first_scanline, int scanline_cycle_count);
 void ula_reset_tick(void);
 void ula_tick(int tick, int drawing);
 void ula_out(unsigned char out);
+unsigned char ula_in();
 void ula_page(void);

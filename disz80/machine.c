@@ -541,9 +541,15 @@ unsigned char in(unsigned short p)
 		return kempston_keys;
 	}
 
-	//don't know what's supposed to be here, but Cobra/Renegade infinite loops waiting on this port to be < 0x3f
-	if (p == 0x28ff)
-		return 0;
+	//don't know what's supposed to be here, but Cobra/Renegade infinite loops waiting on this port to be <= 0x3f
+	//if (p == 0x28ff)
+	//	return 0;
+	//According to MAME source, these are reading the ULA floating-bus, which is 0xFF during borders and last attribute read by ULA otherwise
+	//https://github.com/mamedev/mame/blob/master/src/mame/drivers/spectrum.cpp
+	// 0x28ff	Arkanoid, Cobra, Renegade, Short Circuit, Terra Cresta
+	// 0x40ff	Sidewize
+	if (p == 0x28FF || p == 0x40FF)
+ 		return ula_in();
 
 	//if (machine.tape_playing)
 	//	*d &= ~((machine.ear^1)<<6);

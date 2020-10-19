@@ -13,6 +13,13 @@
 #include "emu.h"
 #include "dbgmem.h"
 
+#include "kubazip/zip.h"
+
+//--------------------------------------------------------------------------------------
+//
+//--------------------------------------------------------------------------------------
+static char *load_zip(char *fname);
+
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
@@ -857,6 +864,55 @@ void load_tap(char *fname)
 return;
 }
 
+static char is_known_ext(char *fname)
+{
+	char *ext = strrchr(fname, '.');
+	if (!ext) return 0;
+
+	ext++;
+
+	if (stricmp(ext, "tzx") == 0) return 1;
+	if (stricmp(ext, "tap") == 0) return 1;
+	if (stricmp(ext, "sna") == 0) return 1;
+	if (stricmp(ext, "z80") == 0) return 1;
+	if (stricmp(ext, "scr") == 0) return 1;
+	if (stricmp(ext, "sp") == 0) return 1;
+	if (stricmp(ext, "tzx") == 0) return 1;
+
+	return 0;
+}
+
+static char *load_zip(char *fname)
+{
+	struct zip_t *zip = zip_open(fname, 0, 'r');
+	static char tmpfile[L_tmpnam+5];
+	char *rv = NULL;
+
+	int index = 0;
+	while (zip_entry_openbyindex(zip, index++) == 0)
+	{
+		char *entryname = zip_entry_name(zip);
+		if (!zip_entry_isdir(zip) && is_known_ext(entryname))
+		{
+			char *dot = strrchr(entryname, '.');
+			rv = tmpnam(tmpfile);
+			if (rv && dot)
+			{
+				strcat(rv, dot);
+				zip_entry_fread(zip, tmpfile);
+			}
+			zip_entry_close(zip);
+			break;
+		}
+
+		zip_entry_close(zip);
+	}
+
+	zip_close(zip);
+
+	return rv;
+}
+
 static int tzx_loop_start;
 static int tzx_loop_count;
 static int tzx_call_start;
@@ -1594,34 +1650,45 @@ void load_scr(char *fname)
 //--------------------------------------------------------------------------------------
 int loadopts(char *fname)
 {
-	char *p;
-	p = strrchr(fname, '.');
+	if (!fname) return 0;
 
-	if (p)
+	char *p = strrchr(fname, '.');
+
+	if (!p) return 0;
+
+	//safety
+	memset(&start_regs, 0, sizeof(START_REGS));
+
+	if (!_stricmp(p, ".sna"))
+		load_sna(fname);
+	else if (!_stricmp(p, ".z80"))
+		load_z80(fname);
+	else if (!_stricmp(p, ".tzx"))
+		load_tzx(fname);
+	else if (!_stricmp(p, ".tap"))
+		load_tap(fname);
+	else if (!_stricmp(p, ".scr"))
 	{
-		//safety
-		memset(&start_regs, 0, sizeof(START_REGS));
-
-		if (!_stricmp(p, ".sna"))
-			load_sna(fname);
-		else if (!_stricmp(p, ".z80"))
-			load_z80(fname);
-		else if (!_stricmp(p, ".tzx"))
-			load_tzx(fname);
-		else if (!_stricmp(p, ".tap"))
-			load_tap(fname);
-		else if (!_stricmp(p, ".scr"))
-		{
-			load_scr(fname);
-			return 1;
-		}
-		else if (!_stricmp(p, ".sp"))
-			load_sp(fname);
-		else if (!_stricmp(p, ".zx"))
-			load_sp(fname);
-
-		assert(_CrtCheckMemory());
+		load_scr(fname);
+		return 1;
 	}
+	else if (!_stricmp(p, ".sp"))
+		load_sp(fname);
+	else if (!_stricmp(p, ".zx"))
+		load_sp(fname);
+	if (!_stricmp(p, ".zip"))
+	{
+		char *n = load_zip(fname);
+		int rv = 0;
+		if (n)
+		{
+			rv = loadopts(n);
+			unlink(n);
+		}
+		return rv;
+	}
+	assert(_CrtCheckMemory());
+
 	return 0;
 }
 
@@ -1646,7 +1713,7 @@ START_REGS *load(void)
 	ofn.lStructSize = sizeof(OPENFILENAME); 
 	ofn.hwndOwner = dis_window; 
 	ofn.hInstance = NULL;
-	ofn.lpstrFilter = "Snapshot Files\0*.SNA;*.Z80;*.SP;*.SCR\0"; 
+	ofn.lpstrFilter = "Snapshot Files\0*.SNA;*.Z80;*.SP;*.SCR;*.ZIP\0"; 
 	ofn.lpstrCustomFilter = NULL; 
 	ofn.nMaxCustFilter = 0; 
 	ofn.nFilterIndex = 0; 
@@ -1693,7 +1760,7 @@ int load_tape(void)
 	ofn.lStructSize = sizeof(OPENFILENAME); 
 	ofn.hwndOwner = dis_window; 
 	ofn.hInstance = NULL;
-	ofn.lpstrFilter = "Tape Files\0*.TZX;*.TAP\0"; 
+	ofn.lpstrFilter = "Tape Files\0*.TZX;*.TAP;*.ZIP\0"; 
 	ofn.lpstrCustomFilter = NULL; 
 	ofn.nMaxCustFilter = 0; 
 	ofn.nFilterIndex = 0; 
