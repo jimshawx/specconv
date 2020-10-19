@@ -804,14 +804,17 @@ void out(unsigned short p, unsigned char d)
 	}
 
 	// SpecDrum
-	//if (p == 0x00df)
-	//	specdrum_out(d);
+	if (p == 0x00df)
+	{
+		specdrum_out(d);
+		return;
+	}
 
 	//ULA port xxxx-xxxx-xxxx-xxx0
 	if ((p&0x0001)==0)
 	{
 		if (p != 254)
-			elog("%u %02X written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+			elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
 
 		machine.border = d&0x7;
 		machine.ear = (unsigned char)!!(d&0x10);
@@ -820,7 +823,7 @@ void out(unsigned short p, unsigned char d)
 		return;
 	}
 
-	elog("%u %02X written to unknown port %u %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+	elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
 }
 
 //---------------------------------------------------------------------------------------
