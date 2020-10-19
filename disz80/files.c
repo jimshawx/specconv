@@ -12,13 +12,14 @@
 #include "files.h"
 #include "emu.h"
 #include "dbgmem.h"
+#include "logger.h"
 
 #include "kubazip/zip.h"
 
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-static char *load_zip(char *fname);
+static char *load_zip(char *fname, int type);
 
 //--------------------------------------------------------------------------------------
 //
@@ -2074,7 +2075,7 @@ static void dmp(int elapsed)
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "data_pos %d\n", tape.data_pos);
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pulses_done %d\n", tape.pulses_done);
 	tptr += sprintf_s(tptr, tmp - tptr + 10000, "pulse_count %d\n", tape.pulse_count);
-	OutputDebugString(tmp);
+	elog(tmp);
 }
 
 
