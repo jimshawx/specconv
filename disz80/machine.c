@@ -734,6 +734,10 @@ void out(unsigned short p, unsigned char d)
 	if (machine.has_mf1 && (p & 0x0072) == 0x12)
 		machine.mf1.ff_nmi_pending = 0;
 
+	// SpecDrum
+	//if (p == 0x00df)
+	//	specdrum_out(d);
+
 	//ULA port xxxx-xxxx-xxxx-xxx0
 	if ((p&0x0001)==0)
 	{

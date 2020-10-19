@@ -12,6 +12,7 @@
 
 #include <crtdbg.h>
 #include "dbgmem.h"
+#include "logger.h"
 
 //in samples
 #define BUFFER_SIZE 8192
@@ -20,9 +21,10 @@ static IXAudio2 *xaudio;
 static IXAudio2MasteringVoice *xaudioMasteringVoice;
 static IXAudio2SourceVoice *xaudioSpeakerVoice;
 static IXAudio2SourceVoice *xaudioAYVoice;
+static IXAudio2SourceVoice *xaudioSpecDrumVoice;
 static XAUDIO2_BUFFER xaudioSpeakerBuffer = { 0 };
 static XAUDIO2_BUFFER xaudioAYBuffer = { 0 };
-
+static XAUDIO2_BUFFER xaudioSpecDrumBuffer = { 0 };
 static char sound_on = 1;
 
 static unsigned char clicks[BUFFER_SIZE*2];
@@ -31,13 +33,16 @@ static unsigned char *click_buffer = clicks;
 static signed short clicks2[BUFFER_SIZE*2];
 static signed short *click_buffer2 = clicks2;
 
-void __stdcall x_OnVoiceProcessingPassStart(IXAudio2VoiceCallback *pVoiceCallback, UINT32 BytesRequired) { pVoiceCallback; BytesRequired; /*OutputDebugString("OnVoiceProcessingPassStart\n");*/ }
-void __stdcall x_OnVoiceProcessingPassEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; /*OutputDebugString("OnVoiceProcessingPassEnd\n");*/ }
-void __stdcall x_OnStreamEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; OutputDebugString("OnStreamEnd\n"); }
-void __stdcall x_OnBufferStart(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferStart\n");*/ }
-void __stdcall x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*OutputDebugString("OnBufferEnd\n");*/ }
-void __stdcall x_OnLoopEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; OutputDebugString("OnLoopEnd\n"); }
-void __stdcall x_OnVoiceError(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext, HRESULT Error) { pVoiceCallback; pBufferContext; Error; OutputDebugString("OnVoiceError\n"); }
+static unsigned char specdrum[BUFFER_SIZE*2];
+static unsigned char *specdrum_buffer = specdrum;
+
+void __stdcall x_OnVoiceProcessingPassStart(IXAudio2VoiceCallback *pVoiceCallback, UINT32 BytesRequired) { pVoiceCallback; BytesRequired; /*elog("OnVoiceProcessingPassStart\n");*/ }
+void __stdcall x_OnVoiceProcessingPassEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; /*elog("OnVoiceProcessingPassEnd\n");*/ }
+void __stdcall x_OnStreamEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; elog("OnStreamEnd\n"); }
+void __stdcall x_OnBufferStart(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*elog("OnBufferStart\n");*/ }
+void __stdcall x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*elog("OnBufferEnd\n");*/ }
+void __stdcall x_OnLoopEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; elog("OnLoopEnd\n"); }
+void __stdcall x_OnVoiceError(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext, HRESULT Error) { pVoiceCallback; pBufferContext; Error; elog("OnVoiceError\n"); }
 
 static IXAudio2VoiceCallbackVtbl vtbl =
 {
@@ -107,9 +112,25 @@ void init_sound(void)
 	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioAYVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, NULL, NULL, NULL);
 	assert(err == S_OK);
 
+	//8bit stereo
+	wex.wBitsPerSample = 8;
+	wex.nSamplesPerSec = 20200;//173T States ~ 20231Hz
+	wex.nBlockAlign = (wex.nChannels * wex.wBitsPerSample) / 8;
+	wex.nAvgBytesPerSec = wex.nSamplesPerSec * wex.nBlockAlign;
+
+	xb = &xaudioSpecDrumBuffer;
+	xb->AudioBytes = BUFFER_SIZE * 2;
+	xb->pAudioData = (BYTE *)specdrum;
+	xb->PlayLength = BUFFER_SIZE;
+
+	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioSpecDrumVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, NULL, NULL, NULL);
+	assert(err == S_OK);
+
 	err = IXAudio2SourceVoice_Start(xaudioSpeakerVoice,0, XAUDIO2_COMMIT_NOW);
 	assert(err == S_OK);
 	err = IXAudio2SourceVoice_Start(xaudioAYVoice,0, XAUDIO2_COMMIT_NOW);
+	assert(err == S_OK);
+	err = IXAudio2SourceVoice_Start(xaudioSpecDrumVoice, 0, XAUDIO2_COMMIT_NOW);
 	assert(err == S_OK);
 }
 
@@ -117,13 +138,13 @@ void kill_sound(void)
 {
 	IXAudio2SourceVoice_DestroyVoice(xaudioSpeakerVoice);
 	IXAudio2SourceVoice_DestroyVoice(xaudioAYVoice);
+	IXAudio2SourceVoice_DestroyVoice(xaudioSpecDrumVoice);
 
 	IXAudio2MasteringVoice_DestroyVoice(xaudioMasteringVoice);
 	
 	IXAudio2_Release(xaudio);
 }
 
-#include <stdio.h>
 void add_click(unsigned char click)
 {
 	static unsigned long long calls = 0;
@@ -156,9 +177,7 @@ void add_click(unsigned char click)
 	{
 		XAUDIO2_VOICE_STATE xvs;
 		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice , &xvs, 0);
-		char tmp[1000];
-		sprintf_s(tmp, 1000, "SP Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls * 1000.0 / (double)(timeGetTime() - time), (double)calls * 1000.0 / (double)(timeGetTime() - time) / 44100.0);
-		//OutputDebugString(tmp);
+		//elog("SP Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls * 1000.0 / (double)(timeGetTime() - time), (double)calls * 1000.0 / (double)(timeGetTime() - time) / 44100.0);
 	}
 
 	if (click_buffer == clicks + BUFFER_SIZE)
@@ -174,16 +193,14 @@ void add_click(unsigned char click)
 		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 		if (xvs.BuffersQueued >= 2)
 		{
-			char tmp[1000];
-			//OutputDebugString("SP waiting...");
-			ULONG t = timeGetTime();
+			//elog("SP waiting...");
+			//ULONG t = timeGetTime();
 			do
 			{
 				YieldProcessor();
 				IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			} while (xvs.BuffersQueued >= 2);
-			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
-			//OutputDebugString(tmp);
+			//elog("%u\n", timeGetTime() - t);
 		}
 	}
 	else if (click_buffer == clicks + BUFFER_SIZE * 2)
@@ -199,16 +216,14 @@ void add_click(unsigned char click)
 		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 		if (xvs.BuffersQueued >= 2)
 		{
-			char tmp[1000];
-			//OutputDebugString("SP waiting...");
-			ULONG t = timeGetTime();
+			//elog("SP waiting...");
+			//ULONG t = timeGetTime();
 			do
 			{
 				YieldProcessor();
 				IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			} while (xvs.BuffersQueued >= 2);
-			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
-			//OutputDebugString(tmp);
+			//elog("%u\n", timeGetTime() - t);
 		}
 		click_buffer = clicks;
 	}
@@ -241,9 +256,7 @@ void send_ay_words(int a, int b, int c)
 	{
 		XAUDIO2_VOICE_STATE xvs;
 		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, 0);
-		char tmp[1000];
-		sprintf_s(tmp, 1000, "AY Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls*1000.0/ (double)(timeGetTime()-time), (double)calls * 1000.0 / (double)(timeGetTime() - time)/44100.0);
-		//OutputDebugString(tmp);
+		//elog("AY Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls*1000.0/ (double)(timeGetTime()-time), (double)calls * 1000.0 / (double)(timeGetTime() - time)/44100.0);
 	}
 
 	if (click_buffer2 == clicks2 + BUFFER_SIZE)
@@ -259,16 +272,14 @@ void send_ay_words(int a, int b, int c)
 		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 		if (xvs.BuffersQueued >= 2)
 		{
-			char tmp[1000];
-			//OutputDebugString("AY waiting...");
-			ULONG t = timeGetTime();
+			//elog("AY waiting...");
+			//ULONG t = timeGetTime();
 			do
 			{
 				YieldProcessor();
 				IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			} while (xvs.BuffersQueued >= 2);
-			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
-			//OutputDebugString(tmp);
+			//elog("%u\n", timeGetTime() - t);
 		}
 	}
 	else if (click_buffer2 == clicks2 + BUFFER_SIZE * 2)
@@ -284,19 +295,92 @@ void send_ay_words(int a, int b, int c)
 		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 		if (xvs.BuffersQueued >= 2)
 		{
-			char tmp[1000];
-			//OutputDebugString("AY waiting...");
-			ULONG t = timeGetTime();
+			//elog("AY waiting...");
+			//ULONG t = timeGetTime();
 			do
 			{
 				YieldProcessor();
 				IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
 			} while (xvs.BuffersQueued >= 2);
-			sprintf_s(tmp, 1000, "%u\n", timeGetTime() - t);
-			//OutputDebugString(tmp);
+			//elog("%u\n", timeGetTime() - t);
 		}
 
 		click_buffer2 = clicks2;
+	}
+}
+
+void specdrum_out(unsigned char value)
+{
+	static unsigned long long calls = 0;
+	static DWORD time = 0;
+	if (time == 0) time = timeGetTime();
+	calls++;
+
+	HRESULT err;
+
+	if (!sound_on)
+		return;
+
+	assert(specdrum_buffer < specdrum + BUFFER_SIZE * 2);
+	assert(specdrum_buffer >= specdrum);
+
+	//8bit unsigned is 0..255 with 128 as midpoint
+	*specdrum_buffer++ = value;
+	*specdrum_buffer++ = value;
+
+	if (specdrum_buffer == specdrum + BUFFER_SIZE || specdrum_buffer == specdrum + BUFFER_SIZE * 2)
+	{
+		XAUDIO2_VOICE_STATE xvs;
+		IXAudio2SourceVoice_GetState(xaudioSpecDrumVoice, &xvs, 0);
+		//elog("SpecDrum Q: %u S: %llu T: %u C: %llu R: %fsamples/s = %fseconds\n", xvs.BuffersQueued, xvs.SamplesPlayed, timeGetTime() - time, calls, (double)calls * 1000.0 / (double)(timeGetTime() - time), (double)calls * 1000.0 / (double)(timeGetTime() - time) / 44100.0);
+	}
+
+	if (specdrum_buffer == specdrum + BUFFER_SIZE)
+	{
+		xaudioSpecDrumBuffer.pAudioData = specdrum;
+		xaudioSpecDrumBuffer.PlayLength = BUFFER_SIZE / 2;
+		err = IXAudio2SourceVoice_SubmitSourceBuffer(xaudioSpecDrumVoice, &xaudioSpecDrumBuffer, NULL);
+		assert(err == S_OK);
+		err = IXAudio2SourceVoice_Start(xaudioSpecDrumVoice, 0, XAUDIO2_COMMIT_NOW);
+		assert(err == S_OK);
+
+		XAUDIO2_VOICE_STATE xvs;
+		IXAudio2SourceVoice_GetState(xaudioSpecDrumVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
+		{
+			//elog("SpecDrum waiting...");
+			//ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioSpecDrumVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			//elog("%u\n", timeGetTime() - t);
+		}
+	}
+	else if (specdrum_buffer == specdrum + BUFFER_SIZE * 2)
+	{
+		xaudioSpecDrumBuffer.pAudioData = specdrum + BUFFER_SIZE;
+		xaudioSpecDrumBuffer.PlayLength = BUFFER_SIZE / 2;
+		err = IXAudio2SourceVoice_SubmitSourceBuffer(xaudioSpecDrumVoice, &xaudioSpecDrumBuffer, NULL);
+		assert(err == S_OK);
+		err = IXAudio2SourceVoice_Start(xaudioSpecDrumVoice, 0, XAUDIO2_COMMIT_NOW);
+		assert(err == S_OK);
+
+		XAUDIO2_VOICE_STATE xvs;
+		IXAudio2SourceVoice_GetState(xaudioSpecDrumVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
+		{
+			//elog("SP waiting...");
+			//ULONG t = timeGetTime();
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioSpecDrumVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+			//elog("%u\n", timeGetTime() - t);
+		}
+		specdrum_buffer = specdrum;
 	}
 }
 

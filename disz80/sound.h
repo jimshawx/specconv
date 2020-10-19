@@ -14,5 +14,6 @@ void kill_sound(void);
 void add_click(unsigned char click);
 void send_byte(int a);
 void send_ay_words(int a, int b, int c);
+void specdrum_out(unsigned char b);
 void toggle_sound(void);
 int is_sound_on(void);

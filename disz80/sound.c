@@ -344,6 +344,8 @@ void send_byte(int a)
 	unlock_clickbuffer();
 }
 
+void specdrum_out(unsigned char v) { v; }
+
 void toggle_sound(void)
 {
 	sound_on ^= 1;
