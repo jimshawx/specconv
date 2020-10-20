@@ -25,6 +25,7 @@
 #define IDD_DATABASE                    128
 #define IDD_CREATEDABASE                130
 #define IDD_DATABASE_CREATE             130
+#define IDD_LABELNAME                   132
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -113,6 +114,9 @@
 #define IDC_OFFSETSLIDER                1088
 #define IDC_SCROLLBAR1                  1089
 #define IDC_OFFSETSCROLL                1089
+#define IDC_LABELEDIT                   1090
+#define IDC_CREATELABEL                 1091
+#define IDC_CANCELCREATELABEL           1092
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -156,9 +160,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        132
+#define _APS_NEXT_RESOURCE_VALUE        134
 #define _APS_NEXT_COMMAND_VALUE         40041
-#define _APS_NEXT_CONTROL_VALUE         1090
+#define _APS_NEXT_CONTROL_VALUE         1093
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

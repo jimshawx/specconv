@@ -706,6 +706,62 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 	}
 	return 0;
 }
+
+#define MAX_LABEL_NAME_LEN 32
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK LabelDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			SetFocus(GetDlgItem(hwndDlg, IDC_LABELEDIT));
+		}
+		return 0;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_CREATELABEL:
+				{
+					char labelname[MAX_LABEL_NAME_LEN];
+					SendDlgItemMessage(hwndDlg, IDC_LABELEDIT, WM_GETTEXT, MAX_LABEL_NAME_LEN, (LPARAM)labelname);
+
+					make_label(labelname, MANUAL, get_regs()->pc);
+
+					update_display();
+
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+
+				case IDC_CANCELCREATELABEL:
+				{
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+			}
+			break;
+
+		case WM_CLOSE:
+			EndDialog(hwndDlg, 0);
+			return 0;
+	}
+	return 0;
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -1721,6 +1777,32 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 
 	switch (uMsg)
 	{
+		case WM_KEYDOWN:
+			switch (wParam)
+			{
+				case 'N':
+					DialogBox(dis_instance, (LPCTSTR)IDD_LABELNAME, hwndDlg, (DLGPROC)LabelDialogProc);
+					break;
+
+				case 'D':
+					{
+					unsigned int address = get_regs()->pc;
+					char tmp[100];
+					int target, type;
+					make_data(address, MANUAL, DAsm(tmp, address, &target, &type));
+					update_display();
+					}
+					break;
+
+				case 'C':
+					{
+					unsigned int address = get_regs()->pc;
+					make_code(address, MANUAL);
+					update_display();
+					}
+					break;
+			}
+			break;
 		/*
 		case WM_KEYDOWN:
 			switch (wParam)
@@ -2005,6 +2087,7 @@ LRESULT CALLBACK DialogProc(
 				case IDC_DISASSEMBLE:
 					//disassemble_plain();
 					disassemble_advanced();
+					disview_skip_to_pc();
 					break;
 
 				case IDC_SOUND:
@@ -2165,6 +2248,7 @@ void update_fpstack_view(void)
 void update_disassembly_view(void)
 {
 	//scroll text window
+	disassemble_advanced();
 	disview_skip_to_pc();
 }
 

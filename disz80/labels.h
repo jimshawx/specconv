@@ -13,3 +13,7 @@ typedef enum
 } LABEL_TYPE;
 
 void format_label(char *dst, size_t len, unsigned short address, LABEL_TYPE type);
+
+void make_label(const char *labelname, ZX_SOURCE source, unsigned short address);
+void make_code(ZX_SOURCE source, unsigned short address);
+void make_data(ZX_SOURCE source, unsigned short address, int size);

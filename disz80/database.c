@@ -422,12 +422,12 @@ DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 	SEARCH_EXECUTE(LABEL_map_in);
 }
 
-void delete_ZXLABEL(sqlite3 *db, int id)
+int delete_ZXLABEL(sqlite3 *db, int id)
 {
 	sqlite3_stmt *stmt;
 	sqlite3_prepare_v2(db, "delete from zxlabel where id = ?;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, id);
-	execstatement(db, stmt);
+	return execstatement(db, stmt);
 }
 
 //---------------------------------------------------------------------------------------
@@ -492,6 +492,29 @@ DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
+
+int delete_ZXTYPE(sqlite3 *db, int id)
+{
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "delete from zxtype where id = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, id);
+	return execstatement(db, stmt);
+}
+
+int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
+{
+	int err;
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "update zxtype set (time, type, address, size, dbid, source, structid) = (julianday('now'),?,?,?,?,?,?) where id = ?;", -1, &stmt, NULL);
+	TYPE_map_out(zx, stmt);
+	sqlite3_bind_int(stmt, 7, zx->id);
+	err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE)
+		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
+	sqlite3_finalize(stmt);
+	return (err == SQLITE_DONE) ? zx->id : -1;
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------

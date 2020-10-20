@@ -26,13 +26,15 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name);
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid);
 void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count);
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
-void delete_ZXLABEL(sqlite3 *db, int id);
+int delete_ZXLABEL(sqlite3 *db, int id);
 
 //---------------------------------------------------------------------------------------
 
 DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid);
 void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count);
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
+int delete_ZXTYPE(sqlite3 *db, int id);
+int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
 
 //---------------------------------------------------------------------------------------
 DB_RES *search_ZXSETTING(sqlite3 *db);

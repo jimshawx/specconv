@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "labels.h"
 #include "daos.h"
+#include "labels.h"
 #include "logger.h"
 #include "dbgmem.h"
 #include "basic.h"
@@ -1406,4 +1406,159 @@ void format_label(char *dst, size_t len, unsigned short address, LABEL_TYPE type
 			}
 			break;
 	}
+}
+
+
+void make_label(const char *labelname, ZX_SOURCE source, unsigned short address)
+{
+	ZX_LABEL label = { 0 };
+	label.name = (char *)labelname;
+	label.source = source;
+	label.address = address;
+	save_label(&label);
+
+	dedupe();
+}
+
+void make_code(ZX_SOURCE source, unsigned short address)
+{
+	DB_RES *typeres = search_types();
+	ZX_TYPE *type = typeres->rows;
+	int count = typeres->count;
+
+	ZX_TYPE *prev_type = NULL;
+	ZX_TYPE *curr_type = NULL;
+	ZX_TYPE *next_type = NULL;
+
+	if (count)
+	{
+		while (count-- && type->address < address)
+			prev_type = type++;
+
+		if (count-- && type->address == address)
+			curr_type = type++;
+
+		if (count--)
+			next_type = type;
+	}
+
+	//between address and the next type is code
+	//if the prev type is code, join it up, else shrink it
+	//if the next type is code, join it up
+
+	ZX_TYPE new_type = { 0 };
+	new_type.address = address;
+	new_type.type = CODE;
+	new_type.source = source;
+	if (next_type)
+	{
+		if (next_type->type == CODE)
+		{
+			new_type.size = next_type->address + next_type->size - address;
+			delete_type(next_type);
+		}
+		else
+		{
+			new_type.size = next_type->address - address;
+		}
+		//done with next type
+		next_type = NULL;
+	}
+	else
+	{
+		new_type.size = 65536 - address;
+	}
+
+	if (curr_type)
+		delete_type(curr_type);
+	curr_type = &new_type;
+
+	if (prev_type)
+	{
+		//if previous type is code and it overlaps...
+		if (prev_type->type == CODE && prev_type->address+prev_type->size > address)
+		{
+			prev_type->size += curr_type->size;
+			prev_type->source = source;
+			update_type(prev_type);
+		}
+		//if previous type isn't code and it overlaps...
+		else if (prev_type->type != CODE && prev_type->address+prev_type->size > address)
+		{
+			prev_type->size = curr_type->address - prev_type->address;
+			prev_type->source = source;
+			update_type(prev_type);
+			save_type(curr_type);
+		}
+		else
+		{
+			save_type(curr_type);
+		}
+	}
+
+	free_result(typeres);
+}
+
+void make_data(ZX_SOURCE source, unsigned short address, int size)
+{
+	//address->address+size is data
+	//if existing area is code, split it up
+	//if neighbouring area is data, join it up
+	DB_RES *typeres = search_types();
+	ZX_TYPE *type = typeres->rows;
+	int count = typeres->count;
+
+	ZX_TYPE *prev_type = NULL;
+	ZX_TYPE *curr_type = NULL;
+	ZX_TYPE *next_type = NULL;
+
+	if (count)
+	{
+		while (count-- && type->address < address)
+			prev_type = type++;
+
+		if (count-- && type->address == address)
+			curr_type = type++;
+
+		if (count--)
+			next_type = type;
+	}
+
+	ZX_TYPE new_type = { 0 };
+	new_type.address = address;
+	new_type.type = DEFB;
+	new_type.size = size;
+	new_type.source = source;
+	if (next_type && next_type->address == address+size && next_type->type == DEFB)
+	{
+		new_type.size = next_type->address + next_type->size - address;
+		delete_type(next_type);
+	}
+
+	if (curr_type)
+		delete_type(curr_type);
+	curr_type = &new_type;
+
+	if (prev_type)
+	{
+		if (prev_type->type == DEFB && prev_type->address + prev_type->size >= address)
+		{
+			prev_type->size += curr_type->size;
+			prev_type->source = source;
+			update_type(prev_type);
+		}
+		else if (prev_type->type != DEFB && prev_type->address + prev_type->size >= address)
+		{
+			prev_type->size = curr_type->address - prev_type->address;
+			prev_type->source = source;
+			update_type(prev_type);
+			save_type(curr_type);
+		}
+		else
+		{
+			save_type(curr_type);
+		}
+	}
+
+	free_result(typeres);
 }

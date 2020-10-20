@@ -87,6 +87,8 @@ DB_RES *search_databases(void);
 DB_RES *search_labels(void);
 int get_label_by_name(char *name, ZX_LABEL *zx);
 DB_RES *search_types(void);
+int delete_type(ZX_TYPE *type);
+int update_type(ZX_TYPE *type);
 DB_RES *search_settings(char *name);
 int save_or_update_setting(ZX_SETTING *setting);
 void delete_label(ZX_LABEL *label);

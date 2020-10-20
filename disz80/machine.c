@@ -26,6 +26,11 @@ static void screen_update(void);
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+extern int DAsm(char *instr, unsigned short address, int *code, int *loc);
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 FASTSCREEN fast_screen = FS_ULA;
 MACHINE machine = { 0 };
 //extern REG_PACK regs;
@@ -461,8 +466,8 @@ unsigned char in(unsigned short p)
 	d = 0xff;
 
 	//MF3
-	if (p == 0x7f3f) elog("7F3F %d\n", d);
-	if (p == 0x1f3f) elog("1F3F %d\n", d);
+	if (p == 0x7f3f) elog("7F3F %02xh (%d)\n", d, d);
+	if (p == 0x1f3f) elog("1F3F %02Xh (%d)\n", d);
 
 	//other devices have priority over ULA
 
@@ -780,6 +785,7 @@ void out(unsigned short p, unsigned char d)
 	//IF1 microdrive
 	if (machine.has_if1)
 	{
+		//https://worldofspectrum.org/faq/reference/48kreference.htm#PortE7
 		if (p == 231)//0xE7
 			return;
 		if (p == 239)//0xEF
@@ -819,7 +825,7 @@ void out(unsigned short p, unsigned char d)
 	//ULA port xxxx-xxxx-xxxx-xxx0
 	if ((p&0x0001)==0)
 	{
-		if (p != 254)
+		if ((p&0xff) != 254)
 			elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
 
 		machine.border = d&0x7;
@@ -1051,6 +1057,8 @@ static void closelogout(void)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+static char instruction_log = 0;
+
 unsigned short emulate_next(void)
 {
 	unsigned char i;
@@ -1065,12 +1073,15 @@ unsigned short emulate_next(void)
 
 	pc_trace(sregs->pc);
 
-	/*{
+	//instruction_log = (sregs->pc >= 0xc000 && sregs->pc < 0xc0de);
+
+	if (instruction_log)
+	{
 		int code, loc;
 		char instr[256];
-		DAsm(instr, sregs->pc, &code, &loc,0);
-		logout(sregs->pc, instr);
-	}*/
+		DAsm(instr, sregs->pc, &code, &loc);
+		elog("%04X %s", sregs->pc, instr);
+	}
 
 	if (machine.has_shadow_roms)
 	{
@@ -1162,6 +1173,9 @@ unsigned short emulate_next(void)
 	}
 
 	machine.cycle += cycles_used;
+
+	if (instruction_log)
+		elog(" %d\n", cycles_used);
 
 return sregs->pc;
 }

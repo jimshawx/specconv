@@ -865,19 +865,19 @@ void load_tap(char *fname)
 return;
 }
 
-static char is_known_ext(char *fname, int type)
+static char is_known_ext(const char *fname, int type)
 {
 	char *ext = strrchr(fname, '.');
 	if (!ext) return 0;
 
 	ext++;
 
-	if (type == 0 && stricmp(ext, "tzx") == 0) return 1;
-	if (type == 0 && stricmp(ext, "tap") == 0) return 1;
-	if (type == 1 && stricmp(ext, "sna") == 0) return 1;
-	if (type == 1 && stricmp(ext, "z80") == 0) return 1;
-	if (type == 1 && stricmp(ext, "scr") == 0) return 1;
-	if (type == 1 && stricmp(ext, "sp") == 0) return 1;
+	if (type == 0 && _stricmp(ext, "tzx") == 0) return 1;
+	if (type == 0 && _stricmp(ext, "tap") == 0) return 1;
+	if (type == 1 && _stricmp(ext, "sna") == 0) return 1;
+	if (type == 1 && _stricmp(ext, "z80") == 0) return 1;
+	if (type == 1 && _stricmp(ext, "scr") == 0) return 1;
+	if (type == 1 && _stricmp(ext, "sp") == 0) return 1;
 
 	return 0;
 }
@@ -886,19 +886,19 @@ static char *load_zip(char *fname, int type)
 {
 	struct zip_t *zip = zip_open(fname, 0, 'r');
 	static char tmpfile[L_tmpnam+5];
-	char *rv = NULL;
+	errno_t rv = 0;
 
 	int index = 0;
 	while (zip_entry_openbyindex(zip, index++) == 0)
 	{
-		char *entryname = zip_entry_name(zip);
+		const char *entryname = zip_entry_name(zip);
 		if (!zip_entry_isdir(zip) && is_known_ext(entryname, type))
 		{
 			char *dot = strrchr(entryname, '.');
-			rv = tmpnam(tmpfile);
+			rv = tmpnam_s(tmpfile, L_tmpnam+5);
 			if (rv && dot)
 			{
-				strcat(rv, dot);
+				strcat_s(tmpfile, L_tmpnam + 5, dot);
 				zip_entry_fread(zip, tmpfile);
 			}
 			zip_entry_close(zip);
@@ -910,7 +910,7 @@ static char *load_zip(char *fname, int type)
 
 	zip_close(zip);
 
-	return rv;
+	return rv==0?tmpfile:NULL;
 }
 
 static int tzx_loop_start;
@@ -1683,7 +1683,7 @@ int loadopts(char *fname, int type)
 		if (n)
 		{
 			rv = loadopts(n, type);
-			unlink(n);
+			_unlink(n);
 		}
 		return rv;
 	}

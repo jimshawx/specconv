@@ -86,6 +86,16 @@ int save_type(ZX_TYPE *zx)
 	return save_ZXTYPE(database, zx);
 }
 
+int delete_type(ZX_TYPE *zx)
+{
+	return delete_ZXTYPE(database, zx->id);
+}
+
+int update_type(ZX_TYPE *zx)
+{
+	return update_ZXTYPE(database, zx);
+}
+
 int save_or_update_setting(ZX_SETTING *setting)
 {
 	return save_or_update_ZXSETTING(database, setting);
