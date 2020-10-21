@@ -634,6 +634,13 @@ void disview_apply_coverage(void)
 	}
 }
 
+void disview_refresh(void)
+{
+	disview_close();
+	labelres = search_labels();
+	typeres = search_types();
+}
+
 void disview_get_labels(void)
 {
 	SendDlgItemMessage(dis_dialog, IDC_LABELS, LB_RESETCONTENT, 0, 0);
@@ -811,6 +818,8 @@ void disassemble_advanced(void)
 	}
 
 	gen_rom_labels();
+
+	disview_refresh();
 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *finallabel = label + labelres->count;

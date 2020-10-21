@@ -82,7 +82,8 @@ void apply_coverage(void)
 			zx.size = scan-pc+1;
 			zx.source = COVERAGE;
 			zx.type = CODE;
-			save_type(&zx);
+			//save_type(&zx);
+			make_code_with_size(zx.source, zx.address, zx.size);
 
 			pc += zx.size;
 		}
@@ -96,8 +97,9 @@ void apply_coverage(void)
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc + 1;
 			zx.source = COVERAGE;
-			zx.type = CODE;
-			save_type(&zx);
+			zx.type = DEFB;
+			//save_type(&zx);
+			make_data(zx.source, zx.address, zx.size);
 
 			pc += zx.size;
 		}
@@ -107,7 +109,12 @@ void apply_coverage(void)
 		}
 	}
 
-	for (int i = 0; i < 65536; i++)
+	bulk_insert_end();
+
+	bulk_insert_begin();
+
+	//no point doing the ROM or the screen
+	for (int i = 16384; i < 65536; i++)
 	{
 		ZX_LABEL zx;
 
@@ -124,7 +131,8 @@ void apply_coverage(void)
 			zx.address = (unsigned short)i;
 			zx.name = label;
 			zx.source = COVERAGE;
-			save_label(&zx);
+			//save_label(&zx);
+			make_label(zx.name, zx.source, zx.address);
 		}
 	}
 

@@ -34,6 +34,8 @@
 #include "logger.h"
 #include "settings.h"
 #include "gfxview.h"
+#include "labels.h"
+#include "dasm.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -1786,18 +1788,28 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 
 				case 'D':
 					{
-					unsigned int address = get_regs()->pc;
+					int start = 0, end = 0;
+					int line;
+					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+					elog("D %d %d\n", start, end);
+					unsigned short address = get_pc_at_line(line);
 					char tmp[100];
-					int target, type;
-					make_data(address, MANUAL, DAsm(tmp, address, &target, &type));
+					int target; M_TYPE type;
+					make_data(MANUAL, address, DAsm(tmp, address, &type, &target));
 					update_display();
 					}
 					break;
 
 				case 'C':
 					{
-					unsigned int address = get_regs()->pc;
-					make_code(address, MANUAL);
+					int start = 0, end = 0;
+					int line;
+					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+					elog("C %d %d\n", start, end);
+					unsigned short address = get_pc_at_line(line);
+					make_code(MANUAL, address);
 					update_display();
 					}
 					break;
@@ -2411,6 +2423,8 @@ return working_directory;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+void typetest();
+
 int WINAPI WinMain(
 	_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
@@ -2447,6 +2461,8 @@ int WINAPI WinMain(
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 	CreateDirectory("databases", NULL);
 	daos_init();
+
+	typetest();
 
 	dis_instance = hInstance;
 
@@ -2499,7 +2515,6 @@ int WINAPI WinMain(
 	rect.bottom=256;
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
 	coverage_window = CreateWindowEx(ex_style, coverage_class, "Coverage", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
-
 
 	reg_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_REGISTERS, dis_window, (DLGPROC)RegDialogProc);
 	mem_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_MEMORY, dis_window, (DLGPROC)MemDialogProc);

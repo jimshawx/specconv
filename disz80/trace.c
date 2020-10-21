@@ -155,19 +155,27 @@ void start_pc_trace(unsigned short pc)
 		zxt.address = nodes[i]->start;
 		zxt.size = nodes[i]->end - nodes[i]->start;
 		zxt.source = PCTRACE;
-		save_type(&zxt);
+		if (zxt.address >= 16384)
+		{
+			//save_type(&zxt);
+			make_code_with_size(zxt.source, zxt.address, zxt.size);
+		}
 
 		char name[100];
 		if (nodes[i]->branchtype == BT_CALL)
 			format_label(name, 100, nodes[i]->start, LBL_SUB);
 		else
 			format_label(name, 100, nodes[i]->start, LBL_JUMP);
-		
+
 		ZX_LABEL zxl = { 0 };
 		zxl.address = nodes[i]->start;
 		zxl.name = name;
 		zxl.source = PCTRACE;
-		save_label(&zxl);
+		if (zxl.address >= 16384)
+		{
+			//save_label(&zxl);
+			make_label(zxl.name, zxl.source, zxl.address);
+		}
 	}
 
 	bulk_insert_end();

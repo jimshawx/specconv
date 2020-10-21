@@ -101,6 +101,11 @@ int save_or_update_setting(ZX_SETTING *setting)
 	return save_or_update_ZXSETTING(database, setting);
 }
 
+DB_RES *search_types_neighbour(unsigned int address)
+{
+	return search_ZXTYPE_neighbours(database, databaseid, address);
+}
+
 void free_result(DB_RES *res)
 {
 	db_free(res);
@@ -109,6 +114,9 @@ void free_result(DB_RES *res)
 int open_db(char *name)
 {
 	databaseid = get_ZXDB_id_by_name(database, name);
+
+	dedupe();
+
 	return databaseid;
 }
 

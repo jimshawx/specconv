@@ -87,6 +87,7 @@ DB_RES *search_databases(void);
 DB_RES *search_labels(void);
 int get_label_by_name(char *name, ZX_LABEL *zx);
 DB_RES *search_types(void);
+DB_RES *search_types_neighbour(unsigned int address);
 int delete_type(ZX_TYPE *type);
 int update_type(ZX_TYPE *type);
 DB_RES *search_settings(char *name);
