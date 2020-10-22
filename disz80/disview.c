@@ -1124,8 +1124,17 @@ void disassemble_advanced(void)
 		line++;
 	}
 
+	//where is the cursor
+	int start = 0, end = 0;
+	int currline;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+	currline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
 	
+	//put us back where we were
+	scroll_to_line(currline);
+
 	free(output);
 }
 

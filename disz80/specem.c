@@ -176,6 +176,13 @@ void unset_wait_cursor()
 	SetCursor(old_cursor);
 }
 
+int get_current_line()
+{
+	int start = 0, end = 0;
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+	return (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -736,11 +743,7 @@ LRESULT CALLBACK LabelDialogProc(
 			{
 				case IDC_CREATELABEL:
 				{
-					int start = 0, end = 0;
-					int line;
-					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
-					elog("C %d %d\n", start, end);
+					int line = get_current_line();
 					unsigned short address = get_pc_at_line(line);
 
 					char labelname[MAX_LABEL_NAME_LEN];
@@ -769,6 +772,28 @@ LRESULT CALLBACK LabelDialogProc(
 			return 0;
 	}
 	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void make_current_line_data(void)
+{
+	int line = get_current_line();
+	unsigned short address = get_pc_at_line(line);
+	char tmp[100];
+	int target; M_TYPE type;
+	make_data(MANUAL, address, DAsm(tmp, address, &type, &target));
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void make_current_line_code(void)
+{
+	int line = get_current_line();
+	unsigned short address = get_pc_at_line(line);
+	make_code(MANUAL, address);
 }
 
 //---------------------------------------------------------------------------------------
@@ -993,10 +1018,7 @@ LRESULT CALLBACK WindowProc(
 					//popup menu
 					case ID_POPUP_BREAKPOINT:
 						{
-						int start=0, end=0;
-						int line;
-						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+						int line = get_current_line();
 
 						if (toggle_breakpoint(get_pc_at_line(line))==0)
 							set_breakpoint(get_pc_at_line(line));
@@ -1016,6 +1038,22 @@ LRESULT CALLBACK WindowProc(
 						}
 						break;
 
+					case ID_POPUP_NAME:
+						DialogBox(dis_instance, (LPCTSTR)IDD_LABELNAME, hwnd, (DLGPROC)LabelDialogProc);
+						break;
+
+					case ID_POPUP_DATA:
+						make_current_line_data();
+						update_display();
+						break;
+
+					case ID_POPUP_CODE:
+						make_current_line_code();
+						update_display();
+						break;
+
+					case ID_POPUP_UNDEFINE:
+						break;
 				}
 			}
 			break;
@@ -1794,31 +1832,13 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 					break;
 
 				case 'D':
-					{
-					int start = 0, end = 0;
-					int line;
-					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
-					elog("D %d %d\n", start, end);
-					unsigned short address = get_pc_at_line(line);
-					char tmp[100];
-					int target; M_TYPE type;
-					make_data(MANUAL, address, DAsm(tmp, address, &type, &target));
+					make_current_line_data();
 					update_display();
-					}
 					break;
 
 				case 'C':
-					{
-					int start = 0, end = 0;
-					int line;
-					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
-					elog("C %d %d\n", start, end);
-					unsigned short address = get_pc_at_line(line);
-					make_code(MANUAL, address);
+					make_current_line_code();
 					update_display();
-					}
 					break;
 			}
 			break;
@@ -1840,11 +1860,13 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 		*/
 		case WM_RBUTTONDOWN:
 			{
+			//select the line where the right mouse was clicked
+			SendMessage(hwndDlg, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
+
 			POINT p;
 			p.x = LOWORD(lParam);
 			p.y = HIWORD(lParam);
 			ClientToScreen(hwndDlg, &p);
-			//SendMessage(NULL, WM_LBUTTONDOWN, MK_LBUTTON, (p.y<<16)|p.x);
 			TrackPopupMenu(GetSubMenu(popup_menu,0), TPM_CENTERALIGN|TPM_TOPALIGN|TPM_RIGHTBUTTON, p.x, p.y, 0, dis_window, NULL);
 			}
 			break;
@@ -1981,6 +2003,7 @@ LRESULT CALLBACK DialogProc(
 					{
 						emulating = EMU_STOP;
 						update_display();
+						disview_skip_to_pc();
 					}
 					break;
 
@@ -2268,7 +2291,7 @@ void update_disassembly_view(void)
 {
 	//scroll text window
 	disassemble_advanced();
-	disview_skip_to_pc();
+	//disview_skip_to_pc();
 }
 
 void update_coverage_view(void)
@@ -2626,6 +2649,7 @@ int WINAPI WinMain(
 				{
 					emulating = EMU_STOP;
 					update_display();
+					disview_skip_to_pc();
 					break;
 				}
 			}
@@ -2634,6 +2658,7 @@ int WINAPI WinMain(
 		{
 			emulate_next();
 			update_display();
+			disview_skip_to_pc();
 			emulating = EMU_STOP;
 		}
 

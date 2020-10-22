@@ -91,8 +91,12 @@ IDR_POPUP MENU
 BEGIN
     POPUP "Popup"
     BEGIN
-        MENUITEM "Toggle Breakpoint",           ID_POPUP_BREAKPOINT
-        MENUITEM "Move PC",                     ID_POPUP_SETPC
+        MENUITEM "Toggle &Breakpoint",          ID_POPUP_BREAKPOINT
+        MENUITEM "&Move PC",                    ID_POPUP_SETPC
+        MENUITEM "&Name",                       ID_POPUP_NAME
+        MENUITEM "&Data",                       ID_POPUP_DATA
+        MENUITEM "&Code",                       ID_POPUP_CODE
+        MENUITEM "&Undefine",                   ID_POPUP_UNDEFINE
     END
 END
 

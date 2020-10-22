@@ -1263,6 +1263,7 @@ unsigned short emulate_next(void)
 			machine.line_timer = machine.line_length;
 			machine.frame_cycle = 0;
 			ula_reset_tick();
+			cycles_used += 28;//todo: without this, we are not synching with the frame correctly, why is that?
 			//todo: ula should be driving this, not the other way around
 		}
 		interrupt();

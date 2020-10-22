@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <assert.h>
+#include <ctype.h>
 
 #include "daos.h"
 #include "labels.h"
@@ -1463,6 +1464,15 @@ void format_label(char *dst, size_t len, unsigned short address, LABEL_TYPE type
 	}
 }
 
+static char is_null_or_whitespace(const char *s)
+{
+	if (s == NULL) return 1;
+
+	while (*s != '\0')
+		if (!isspace(*s++)) return 0;
+	return 1;
+}
+
 void make_label(const char *labelname, ZX_SOURCE source, unsigned short address)
 {
 	DB_RES *labelres = search_labels();
@@ -1481,6 +1491,9 @@ void make_label(const char *labelname, ZX_SOURCE source, unsigned short address)
 		labels++;
 	}
 	free_result(labelres);
+
+	if (is_null_or_whitespace(labelname))
+		return;
 
 	ZX_LABEL label = { 0 };
 	label.name = (char *)labelname;
@@ -1755,6 +1768,7 @@ static void get_neighbours(unsigned int address)
 		type++;
 	}
 
+	dump_ranges();
 	validate_ranges("after loading");
 
 	free_result(typeres);

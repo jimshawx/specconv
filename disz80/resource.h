@@ -155,13 +155,18 @@
 #define ID_VIEW_GFX                     40037
 #define ID_VIEW_STATS                   40039
 #define IDC_PICCY                       40040
+#define ID_POPUP_NAME                   40041
+#define ID_POPUP_DATE                   40042
+#define ID_POPUP_CODE                   40043
+#define ID_POPUP_UNDEFINE               40044
+#define ID_POPUP_DATA                   40045
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        134
-#define _APS_NEXT_COMMAND_VALUE         40041
+#define _APS_NEXT_COMMAND_VALUE         40046
 #define _APS_NEXT_CONTROL_VALUE         1093
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
