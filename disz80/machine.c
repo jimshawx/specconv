@@ -1057,6 +1057,124 @@ static void closelogout(void)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+
+/*
+unsigned short get_cycle_counts()
+{
+	REG_PACK *sregs;
+
+	sregs = get_regs();
+	elog("static const int mnemtime[256]=\n{\n");
+	unsigned short pc = sregs->pc;
+	for (int c = 0; c < 256; c++)
+	{
+		sregs->pc = pc;
+		sregs->b.f = 0;
+		sregs->w.bc = 0xfe;
+		poke_fast(pc, c);
+
+		cycles_used = 0;
+		unsigned char i = get_imm8();
+
+		execute(i);
+
+		elog("%d ,", cycles_used);
+		if (((c+1) % 8) == 0) elog("\n");
+	}
+	elog("};\n\n");
+
+	elog("// CB prefix\n");
+	elog("static const int mnemtimeCB[256]=\n{\n");
+	for (int c = 0; c < 256; c++)
+	{
+		sregs->pc = pc;
+		sregs->b.f = 0;
+		sregs->w.bc = 0xfe;
+		poke_fast(pc, 0xcb);
+		poke_fast(pc+1, c);
+
+		cycles_used = 0;
+		unsigned char i = get_imm8();
+
+		execute(i);
+
+		elog("%d ,", cycles_used);
+		if (((c + 1) % 8) == 0) elog("\n");
+	}
+	elog("};\n\n");
+
+	elog("// DD/FD prefix (IX/IY instead of HL)\n");
+	elog("static const int mnemtimeXX[256]=\n{\n");
+	for (int c = 0; c < 256; c++)
+	{
+		sregs->pc = pc;
+		sregs->b.f = 0;
+		sregs->w.bc = 0xfe;
+		poke_fast(pc, 0xdd);
+		poke_fast(pc + 1, c);
+
+		cycles_used = 0;
+		unsigned char i = get_imm8();
+
+		execute(i);
+
+		elog("%d ,", cycles_used);
+		if (((c + 1) % 8) == 0) elog("\n");
+	}
+	elog("};\n\n");
+
+	elog("// ED prefix\n");
+	elog("static const int mnemtimeED[256]=\n{\n");
+	for (int c = 0; c < 256; c++)
+	{
+		sregs->pc = pc;
+		sregs->b.f = 0;
+		sregs->w.bc = 0xfe;
+		poke_fast(pc, 0xed);
+		poke_fast(pc + 1, c);
+
+		cycles_used = 0;
+		unsigned char i = get_imm8();
+
+		execute(i);
+
+		elog("%d ,", cycles_used);
+		if (((c + 1) % 8) == 0) elog("\n");
+	}
+	elog("};\n\n");
+
+	elog("// DD CB / FD CB prefix\n");
+	elog("static const int mnemtimeXXCB[256]=\n{\n");
+	for (int c = 0; c < 256; c++)
+	{
+		sregs->pc = pc;
+		sregs->b.f = 0;
+		sregs->w.bc = 0xfe;
+		poke_fast(pc, 0xdd);
+		poke_fast(pc+1, 0xcb);
+		poke_fast(pc + 2, 1);//d
+		poke_fast(pc + 3, c);
+
+		cycles_used = 0;
+		unsigned char i = get_imm8();
+
+		execute(i);
+
+		elog("%d ,", cycles_used);
+		if (((c + 1) % 8) == 0) elog("\n");
+	}
+	elog("};\n\n");
+
+	exit(0);
+
+	return sregs->pc;
+}
+*/
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+
 static char instruction_log = 0;
 
 unsigned short emulate_next(void)

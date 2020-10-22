@@ -52,14 +52,50 @@ static const char * const mnemonics[256] =
 	"xor b", "xor c", "xor d", "xor e", "xor h", "xor l", "xor (hl)", "xor a",
 	"or b", "or c", "or d", "or e", "or h", "or l", "or (hl)", "or a",
 	"cp b", "cp c", "cp d", "cp e", "cp h", "cp l", "cp (hl)", "cp a",
-	"ret nz", "pop bc", "jp nz,#", "jp #", "call nz,#", "push bc", "add *", "rst 00h",
-	"ret z", "ret", "jp z,#", "pfx_cb", "call z,#", "call #", "adc *", "rst 08h",
+	"ret nz", "pop bc", "jp nz,#", "jp #",      "call nz,#", "push bc", "add *", "rst 00h",
+	"ret z",  "ret",    "jp z,#",  "pfx_cb",    "call z,#", "call #", "adc *", "rst 08h",
 	"ret nc", "pop de", "jp nc,#", "out a,(*)", "call nc,#", "push de", "sub *", "rst 10h",
-	"ret c", "exx", "jp c,#", "in a,(*)", "call c,#", "pfx_dd", "sbc *", "rst 18h",
-	"ret po", "pop hl", "jp po,#", "ex hl,(sp)", "call po,#", "push hl", "and *", "rst 20h",
-	"ret pe", "jp (hl)", "jp pe,#", "ex de,hl", "call pe,#", "pfx_ed", "xor *", "rst 28h",
-	"ret p", "pop af", "jp p,#", "di", "call p,#", "push af", "or *", "rst 30h",
-	"ret m", "ld sp,hl", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *", "rst 38h"
+	"ret c",  "exx",    "jp c,#",  "in a,(*)",  "call c,#", "pfx_dd", "sbc *", "rst 18h",
+	"ret po", "pop hl", "jp po,#", "ex hl,(sp)","call po,#", "push hl", "and *", "rst 20h",
+	"ret pe", "jp (hl)","jp pe,#", "ex de,hl",  "call pe,#", "pfx_ed", "xor *", "rst 28h",
+	"ret p",  "pop af",  "jp p,#", "di",        "call p,#", "push af", "or *", "rst 30h",
+	"ret m",  "ld sp,hl","jp m,#", "ei",        "call m,#", "pfx_fd", "cp *", "rst 38h"
+};
+
+static const int mnemtime[256] =
+{
+	4 ,10 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	4 ,11 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	(13<<8)|8, 10 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	12 ,11 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	(12<<8)|7, 10 ,16 ,6 ,4 ,4 ,7 ,4 ,
+	(12<<8)|7, 11 ,16 ,6 ,4 ,4 ,7 ,4 ,
+	(12<<8)|7, 10 ,13 ,6 ,11 ,11 ,10 ,4 ,
+	(12<<8)|7, 11 ,13 ,6 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	7 ,7 ,7 ,7 ,7 ,7 ,4 ,7 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,4 ,4 ,7 ,4 ,
+	(11<<8)|5 ,10 ,10 ,10  ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,8   ,(17<<8)|10 ,17 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 , 11 ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,4  ,10 ,11  ,(17<<8)|10 ,4  ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,19  ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,4  ,10 ,4   ,(17<<8)|10 ,4  ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,4   ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,6  ,10 ,4   ,(17<<8)|10 ,4  ,7 ,11 ,
 };
 
 //#define M_CDST 1
@@ -70,7 +106,7 @@ static const char * const mnemonics[256] =
 //#define M_DSRCR 32
 //#define M_CDSTS 64
 
-static const int mnemtype[256]=
+static const M_TYPE mnemtype[256]=
 {
 	/* nop */		0,0,0,0,0,0,0,0,
 	/* ex af,af' */	0,0,0,0,0,0,0,0,
@@ -106,6 +142,7 @@ static const int mnemtype[256]=
 	/* ret m */		0,0,M_CDST,0,M_CDSTS,0,0,0,
 };
 
+// CB prefix
 static const char * const mnemonicsCB[256] = 
 {
 	"rlc b", "rlc c", "rlc d", "rlc e", "rlc h", "rlc l", "rlc (hl)", "rlc a",
@@ -142,112 +179,138 @@ static const char * const mnemonicsCB[256] =
 	"set 7,b", "set 7,c", "set 7,d", "set 7,e", "set 7,h", "set 7,l", "set 7,(hl)", "set 7,a"
 };
 
-static const int mnemtypeCB[256]= {0};
+static const int mnemtimeCB[256] =
+{
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,12 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
+};
 
+static const M_TYPE mnemtypeCB[256]= {0};
+
+// ED prefix
 static const char * const mnemonicsED[256] = 
 {
-	"edh,00h", "edh,01h", "edh,02h", "edh,03h",
-	"edh,04h", "edh,05h", "edh,06h", "edh,07h",
-	"edh,08h", "edh,09h", "edh,0ah", "edh,0bh",
-	"edh,0ch", "edh,0dh", "edh,0eh", "edh,0fh",
-	"edh,10h", "edh,11h", "edh,12h", "edh,13h",
-	"edh,14h", "edh,15h", "edh,16h", "edh,17h",
-	"edh,18h", "edh,19h", "edh,1ah", "edh,1bh",
-	"edh,1ch", "edh,1dh", "edh,1eh", "edh,1fh",
-	"edh,20h", "edh,21h", "edh,22h", "edh,23h",
-	"edh,24h", "edh,25h", "edh,26h", "edh,27h",
-	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",
-	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
-	"edh,30h", "edh,31h", "edh,32h", "edh,33h",
-	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
-	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",
-	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
-	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (#),bc",
-	"neg", "retn", "im 0", "ld i,a",
-	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(#)",
-	"edh,4ch", "reti", "edh,4eh", "ld r,a",
-	"in d,(c)", "out (c),d", "sbc hl,de", "ld (#),de",
-	"edh,54h", "edh,55h", "im 1", "ld a,i",
-	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(#)",
-	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
-	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (#),hl",
-	"edh,64h", "edh,65h", "edh,66h", "rrd",
-	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(#)",
-	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
-	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (#),sp",
-	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
-	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(#)",
-	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
-	"edh,80h", "edh,81h", "edh,82h", "edh,83h",
-	"edh,84h", "edh,85h", "edh,86h", "edh,87h",
-	"edh,88h", "edh,89h", "edh,8ah", "edh,8bh",
-	"edh,8ch", "edh,8dh", "edh,8eh", "edh,8fh",
-	"edh,90h", "edh,91h", "edh,92h", "edh,93h",
-	"edh,94h", "edh,95h", "edh,96h", "edh,97h",
-	"edh,98h", "edh,99h", "edh,9ah", "edh,9bh",
-	"edh,9ch", "edh,9dh", "edh,9eh", "edh,9fh",
-	"ldi", "cpi", "ini", "outi",
-	"edh,a4h", "edh,a5h", "edh,a6h", "edh,a7h",
-	"ldd", "cpd", "ind", "outd",
-	"edh,ach", "edh,adh", "edh,aeh", "edh,afh",
-	"ldir", "cpir", "inir", "otir",
-	"edh,b4h", "edh,b5h", "edh,b6h", "edh,b7h",
-	"lddr", "cpdr", "indr", "otdr",
-	"edh,bch", "edh,bdh", "edh,beh", "edh,bfh",
-	"edh,c0h", "edh,c1h", "edh,c2h", "edh,c3h",
-	"edh,c4h", "edh,c5h", "edh,c6h", "edh,c7h",
-	"edh,c8h", "edh,c9h", "edh,cah", "edh,cbh",
-	"edh,cch", "edh,cdh", "edh,ceh", "edh,cfh",
-	"edh,d0h", "edh,d1h", "edh,d2h", "edh,d3h",
-	"edh,d4h", "edh,d5h", "edh,d6h", "edh,d7h",
-	"edh,d8h", "edh,d9h", "edh,dah", "edh,dbh",
-	"edh,dch", "edh,ddh", "edh,deh", "edh,dfh",
-	"edh,e0h", "edh,e1h", "edh,e2h", "edh,e3h",
-	"edh,e4h", "edh,e5h", "edh,e6h", "edh,e7h",
-	"edh,e8h", "edh,e9h", "edh,eah", "edh,ebh",
-	"edh,ech", "edh,edh", "edh,eeh", "edh,efh",
-	"edh,f0h", "edh,f1h", "edh,f2h", "edh,f3h",
-	"edh,f4h", "edh,f5h", "edh,f6h", "edh,f7h",
-	"edh,f8h", "edh,f9h", "edh,fah", "edh,fbh",
-	"edh,fch", "edh,fdh", "edh,feh", "edh,ffh"
+	"edh,00h", "edh,01h", "edh,02h", "edh,03h",	"edh,04h", "edh,05h", "edh,06h", "edh,07h",
+	"edh,08h", "edh,09h", "edh,0ah", "edh,0bh",	"edh,0ch", "edh,0dh", "edh,0eh", "edh,0fh",
+	"edh,10h", "edh,11h", "edh,12h", "edh,13h",	"edh,14h", "edh,15h", "edh,16h", "edh,17h",
+	"edh,18h", "edh,19h", "edh,1ah", "edh,1bh",	"edh,1ch", "edh,1dh", "edh,1eh", "edh,1fh",
+	"edh,20h", "edh,21h", "edh,22h", "edh,23h",	"edh,24h", "edh,25h", "edh,26h", "edh,27h",
+	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
+	"edh,30h", "edh,31h", "edh,32h", "edh,33h",	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
+	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
+	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (#),bc",	"neg", "retn", "im 0", "ld i,a",
+	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(#)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
+	"in d,(c)", "out (c),d", "sbc hl,de", "ld (#),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
+	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(#)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
+	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (#),hl",	"edh,64h", "edh,65h", "edh,66h", "rrd",
+	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(#)",	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
+	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (#),sp",	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
+	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(#)",	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
+	"edh,80h", "edh,81h", "edh,82h", "edh,83h",	"edh,84h", "edh,85h", "edh,86h", "edh,87h",
+	"edh,88h", "edh,89h", "edh,8ah", "edh,8bh",	"edh,8ch", "edh,8dh", "edh,8eh", "edh,8fh",
+	"edh,90h", "edh,91h", "edh,92h", "edh,93h",	"edh,94h", "edh,95h", "edh,96h", "edh,97h",
+	"edh,98h", "edh,99h", "edh,9ah", "edh,9bh",	"edh,9ch", "edh,9dh", "edh,9eh", "edh,9fh",
+	"ldi", "cpi", "ini", "outi",	"edh,a4h", "edh,a5h", "edh,a6h", "edh,a7h",
+	"ldd", "cpd", "ind", "outd",	"edh,ach", "edh,adh", "edh,aeh", "edh,afh",
+	"ldir", "cpir", "inir", "otir",	"edh,b4h", "edh,b5h", "edh,b6h", "edh,b7h",
+	"lddr", "cpdr", "indr", "otdr",	"edh,bch", "edh,bdh", "edh,beh", "edh,bfh",
+	"edh,c0h", "edh,c1h", "edh,c2h", "edh,c3h",	"edh,c4h", "edh,c5h", "edh,c6h", "edh,c7h",
+	"edh,c8h", "edh,c9h", "edh,cah", "edh,cbh",	"edh,cch", "edh,cdh", "edh,ceh", "edh,cfh",
+	"edh,d0h", "edh,d1h", "edh,d2h", "edh,d3h",	"edh,d4h", "edh,d5h", "edh,d6h", "edh,d7h",
+	"edh,d8h", "edh,d9h", "edh,dah", "edh,dbh",	"edh,dch", "edh,ddh", "edh,deh", "edh,dfh",
+	"edh,e0h", "edh,e1h", "edh,e2h", "edh,e3h",	"edh,e4h", "edh,e5h", "edh,e6h", "edh,e7h",
+	"edh,e8h", "edh,e9h", "edh,eah", "edh,ebh",	"edh,ech", "edh,edh", "edh,eeh", "edh,efh",
+	"edh,f0h", "edh,f1h", "edh,f2h", "edh,f3h",	"edh,f4h", "edh,f5h", "edh,f6h", "edh,f7h",
+	"edh,f8h", "edh,f9h", "edh,fah", "edh,fbh",	"edh,fch", "edh,fdh", "edh,feh", "edh,ffh"
 };
 
-static const int mnemtypeED[256]=
+static const int mnemtimeED[256] =
 {
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	0,0,0,0,
-	/* in b,(c) */	0,0,0,M_DDSTW,
-	/* neg */		0,0,0,0,
-	/* in c,(c) */	0,0,0,M_DSRCW,
-	/* db */		0,0,0,0,
-	/* in d,(c) */	0,0,0,M_DDSTW,
-	/* db */		0,0,0,0,
-	/* in e,(c) */	0,0,0,M_DSRCW,
-	/* db */		0,0,0,0,
-	/* in h,(c) */	0,0,0,M_DDSTW,
-	/* db */		0,0,0,0,
-	/* in l,(c) */	0,0,0,M_DSRCW,
-	/* db */		0,0,0,0,
-	/* in f,(c) */	0,0,0,M_DDSTW,
-	/* db */		0,0,0,0,
-	/* in a,(c) */	0,0,0,M_DSRCW,
-	0,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,9 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,9 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,9 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,9 ,
+	12 ,12 ,15 ,16 ,8 ,14 ,8 ,18 ,
+	12 ,12 ,15 ,16 ,8 ,14 ,8 ,18 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,8 ,
+	12 ,12 ,15 ,20 ,8 ,14 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	16 ,16 ,16 ,16 ,8 ,8 ,8 ,8 ,
+	16 ,16 ,16 ,16 ,8 ,8 ,8 ,8 ,
+	21 ,21 ,21 ,21 ,8 ,8 ,8 ,8 ,
+	21 ,21 ,21 ,21 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
 };
 
+static const M_TYPE mnemtypeED[256]=
+{
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	0,0,0,0,	0,0,0,0,
+	/* in b,(c) */	0,0,0,M_DDSTW,	/* neg */		0,0,0,0,
+	/* in c,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
+	/* in d,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
+	/* in e,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
+	/* in h,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
+	/* in l,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
+	/* in f,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
+	/* in a,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
+};
+
+// DD/FD prefix (IX/IY instead of HL)
 static const char * const mnemonicsXX[256] = 
 {
 	"nop", "ld bc,#", "ld (bc),a", "inc bc", "inc b", "dec b", "ld b,*", "rlca",
@@ -284,7 +347,45 @@ static const char * const mnemonicsXX[256] =
 	"ret m", "ld sp,i%", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *", "rst 38h"
 };
 
-static const int mnemtypeXX[256]=
+//todo: those instructions dropping back where ix/iy not used are short by 4 cycles in the emulation (and here)
+// DD/FD prefix (IX/IY instead of HL)
+static const int mnemtimeXX[256] =
+{
+	4 ,10 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	4 ,15 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	(13<<8)|8 ,10 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	12 ,15 ,7 ,6 ,4 ,4 ,7 ,4 ,
+	(12<<8)|7 ,14 ,20 ,10 ,8 ,8 ,8 ,4 ,
+	(12<<8)|7 ,15 ,20 ,10 ,8 ,8 ,11 ,4 ,
+	(12<<8)|7 ,10 ,13 ,6 ,23 ,23 ,19 ,4 ,
+	(12<<8)|7 ,15 ,13 ,6 ,4 ,4 ,7 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	8 ,8 ,8 ,8 ,8 ,8 ,19 ,8 ,
+	9 ,9 ,9 ,9 ,8 ,8 ,19 ,8 ,
+	19 ,19 ,19 ,19 ,19 ,19 ,4 ,19 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	4 ,4 ,4 ,4 ,8 ,8 ,19 ,4 ,
+	(11<<8)|5 ,10 ,10 ,10 ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,16 ,(17<<8)|10 ,17 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,11 ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,4  ,10 ,11 ,(17<<8)|10 ,10 ,7 ,11 ,
+	(11<<8)|5 ,14 ,10 ,23 ,(17<<8)|10 ,15 ,7 ,11 ,
+	(11<<8)|5 ,8  ,10 ,4  ,(17<<8)|10 ,8 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,4  ,(17<<8)|10 ,11 ,7 ,11 ,
+	(11<<8)|5 ,10 ,10 ,4  ,(17<<8)|10 ,10 ,7 ,11 ,
+};
+
+static const M_TYPE mnemtypeXX[256]=
 {
 /* nop */			0,0,0,0,0,0,0,0,
 /* ex af,af */		0,0,0,0,0,0,0,0,
@@ -320,6 +421,7 @@ static const int mnemtypeXX[256]=
 /* ret m */			0,0,M_CDST,0,M_CDSTS,0,0,0,
 };
 
+// DD CB / FD CB prefix
 static const char * const mnemonicsXXCB[256] = 
 {
 	"rlc (i%^),b", "rlc (i%^),c", "rlc (i%^),d", "rlc (i%^),e", "rlc (i%^),h", "rlc (i%^),l", "rlc (i%@)", "rlc (i%^),a",
@@ -356,7 +458,44 @@ static const char * const mnemonicsXXCB[256] =
 	"set 7,(i%^),b", "set 7,(i%^),c", "set 7,(i%^),d", "set 7,(i%^),e", "set 7,(i%^),h", "set 7,(i%^),l", "set 7,(i%@)", "set 7,(i%^),a"
 };
 
-static const int mnemtypeXCB[256]= {0};
+// DD CB / FD CB prefix
+static const int mnemtimeXXCB[256] =
+{
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,20 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
+};
+
+static const M_TYPE mnemtypeXCB[256]= {0};
 
 const char *const *mnemtab[7] =
 {

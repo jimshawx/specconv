@@ -2515,6 +2515,8 @@ static void pfx_cb(void)
 		r2 = NULL;
 	}
 
+	if (r2) cycles_used += 7;
+
 	switch (i>>6)
 	{
 		case 0://rlc etc
