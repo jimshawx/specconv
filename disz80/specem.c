@@ -736,10 +736,17 @@ LRESULT CALLBACK LabelDialogProc(
 			{
 				case IDC_CREATELABEL:
 				{
+					int start = 0, end = 0;
+					int line;
+					SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
+					line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+					elog("C %d %d\n", start, end);
+					unsigned short address = get_pc_at_line(line);
+
 					char labelname[MAX_LABEL_NAME_LEN];
 					SendDlgItemMessage(hwndDlg, IDC_LABELEDIT, WM_GETTEXT, MAX_LABEL_NAME_LEN, (LPARAM)labelname);
 
-					make_label(labelname, MANUAL, get_regs()->pc);
+					make_label(labelname, MANUAL, address);
 
 					update_display();
 

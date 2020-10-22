@@ -1550,10 +1550,10 @@ OVERLAP_TYPE overlap(TYPE_RANGE *A, int Bstart, int Bend)
 	if (Bstart <= A->start && Bend >= A->end) return OVERLAP_ALL_A_IN_B;
 
 	//start of B in A
-	if (A->start < Bstart && A->end > Bstart) return OVERLAP_B_STARTS_IN_A;
+	if (A->start <= Bstart && A->end >= Bstart) return OVERLAP_B_STARTS_IN_A;
 
 	//end of B in A
-	if (A->start < Bend && A->end > Bend) return OVERLAP_B_ENDS_IN_A;
+	if (A->start <= Bend && A->end >= Bend) return OVERLAP_B_ENDS_IN_A;
 
 	return OVERLAP_NONE;
 }
@@ -1674,6 +1674,10 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 
 	validate_ranges("after split");
 
+	//todo:
+	// now fix any odd sized DEFW by following even length DEFW with a single length DEFB
+
+
 	{
 	//now there's a gap for the new range to slot in
 	int i = 0;
@@ -1738,6 +1742,8 @@ static void get_neighbours(unsigned int address)
 {
 	DB_RES *typeres = search_types_neighbour(address);
 	ZX_TYPE *type = typeres->rows;
+
+	memset(ranges, 0, sizeof ranges);
 
 	n_ranges = 0;
 	while (typeres->count--)

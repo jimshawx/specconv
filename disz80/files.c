@@ -886,7 +886,7 @@ static char *load_zip(char *fname, int type)
 {
 	struct zip_t *zip = zip_open(fname, 0, 'r');
 	static char tmpfile[L_tmpnam+5];
-	errno_t rv = 0;
+	errno_t rv = -1;
 
 	int index = 0;
 	while (zip_entry_openbyindex(zip, index++) == 0)
@@ -896,7 +896,7 @@ static char *load_zip(char *fname, int type)
 		{
 			char *dot = strrchr(entryname, '.');
 			rv = tmpnam_s(tmpfile, L_tmpnam+5);
-			if (rv && dot)
+			if (rv == 0 && dot)
 			{
 				strcat_s(tmpfile, L_tmpnam + 5, dot);
 				zip_entry_fread(zip, tmpfile);
