@@ -1953,54 +1953,6 @@ LRESULT CALLBACK DialogProc(
 					quit = 1;
 					break;
 
-				case IDC_CODE:
-					get_name();
-					tag(TYP_CODE);
-					break;
-
-				case IDC_DATAB:
-					get_name();
-					tag(TYP_DATAB);
-					break;
-
-				case IDC_DATAW:
-					get_name();
-					tag(TYP_DATAW);
-					break;
-
-				case IDC_ARRAYB:
-					get_name();
-					tag(TYP_ARRAYB);
-					break;
-
-				case IDC_ARRAYW:
-					get_name();
-					tag(TYP_ARRAYW);
-					break;
-
-				case IDC_SCREEN:
-					get_name();
-					//gfx_dialog(0,1,1);
-					tag(TYP_SCREEN);
-					break;
-
-				case IDC_SPRITE:
-					get_name();
-					//gfx_dialog(0,1,1);
-					tag(TYP_SPRITE);
-					break;
-
-				case IDC_CHAR:
-					get_name();
-					//gfx_dialog(0,1,1);
-					tag(TYP_CHAR);
-					break;
-
-				case IDC_ASCIIZ:
-					get_name();
-					tag(TYP_ASCIIZ);
-					break;
-
 				case IDC_GO:
 					{
 						update_display();

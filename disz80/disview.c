@@ -576,16 +576,6 @@ void disassemble_plain(void)
 	freebuffer();
 }
 
-void get_name(void)
-{
-}
-
-void tag(int type)
-{
-	type;
-}
-
-
 static DB_RES *labelres = NULL;
 static DB_RES *typeres = NULL;
 static char db_loaded = 0;

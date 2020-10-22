@@ -65,9 +65,6 @@ typedef enum
 	M_CDSTS=64,
 } M_TYPE;
 
-void get_name(void);
-void tag(int type);
-
 void disassemble_plain(void);
 void disassemble_advanced(void);
 unsigned short find_next_pc(void);
