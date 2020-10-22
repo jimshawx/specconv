@@ -15,6 +15,7 @@
 #include "disview.h"
 #include "emu.h"
 #include "dbgmem.h"
+#include "dasm.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -278,8 +279,8 @@ static const int mnemtimeED[256] =
 	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
 	16 ,16 ,16 ,16 ,8 ,8 ,8 ,8 ,
 	16 ,16 ,16 ,16 ,8 ,8 ,8 ,8 ,
-	21 ,21 ,21 ,21 ,8 ,8 ,8 ,8 ,
-	21 ,21 ,21 ,21 ,8 ,8 ,8 ,8 ,
+	(21<<8)|16 ,(21<<8)|16 ,(21<<8)|16 ,(21<<8)|16 ,8 ,8 ,8 ,8 ,
+	(21<<8)|16 ,(21<<8)|16 ,(21<<8)|16 ,(21<<8)|16 ,8 ,8 ,8 ,8 ,
 	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
 	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
 	8 ,8 ,8 ,8 ,8 ,8 ,8 ,8 ,
@@ -307,7 +308,8 @@ static const M_TYPE mnemtypeED[256]=
 	/* in h,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
 	/* in l,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
 	/* in f,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
-	/* in a,(c) */	0,0,0,M_DSRCW,	/* db */		0,0,0,0,
+	/* in a,(c) */	0,0,0,M_DSRCW,
+	0
 };
 
 // DD/FD prefix (IX/IY instead of HL)
@@ -347,7 +349,7 @@ static const char * const mnemonicsXX[256] =
 	"ret m", "ld sp,i%", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *", "rst 38h"
 };
 
-//todo: those instructions dropping back where ix/iy not used are short by 4 cycles in the emulation (and here)
+// todo: those instructions dropping back where ix/iy not used are short by 4 cycles in the emulation (and here)
 // DD/FD prefix (IX/IY instead of HL)
 static const int mnemtimeXX[256] =
 {
@@ -519,7 +521,7 @@ const char *const *mnemtab[7] =
 //---------------------------------------------------------------------------------------
 // Disassemble a single instruction and return the number of bytes consumed.
 //---------------------------------------------------------------------------------------
-int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
+static int DAsm2(unsigned short address, DASM_RES *res)
 {
 	char R[128], H[100];
 	char C;
@@ -533,6 +535,10 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 	J = 0;
 	offset = 0;
 
+	char *instr = &res->instr;
+	int *loc = &res->target;
+	M_TYPE *code = &res->type;
+
 	unsigned char ins = peek_fast(address++);
 
 	switch(ins)
@@ -541,12 +547,14 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 			ins = peek_fast(address++);
 			*code = mnemtypeCB[ins];
 			T = mnemonicsCB[ins];
+			res->cycles = mnemtimeCB[ins];
 			break;
 
 		case 0xED:
 			ins = peek_fast(address++);
 			*code = mnemtypeED[ins];
 			T = mnemonicsED[ins];
+			res->cycles = mnemtimeED[ins];
 			break;
 
 		case 0xDD:
@@ -559,6 +567,7 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 			{
 				*code = mnemtypeXX[ins];
 				T = mnemonicsXX[ins];
+				res->cycles = mnemtimeXX[ins];
 			}
 			else
 			{
@@ -567,12 +576,14 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 				J = 1;
 				*code = mnemtypeXCB[ins];
 				T = mnemonicsXXCB[ins];
+				res->cycles = mnemtimeXXCB[ins];
 			}
 			break;
 
 		default:
 			*code = mnemtype[ins];
 			T = mnemonics[ins];
+			res->cycles = mnemtime[ins];
 	}
 
 	// ix/iy+dd
@@ -639,5 +650,27 @@ int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 
 	return address-start_address;
 }
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
+{
+	DASM_RES res;
+	int r = DAsm2(address, &res);
+	strcpy(instr, &res.instr);
+	*code = res.type;
+	*loc = res.target;
+	return r;
+}
 #pragma warning(pop)
 
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int DAsmEx(unsigned short address, DASM_RES *res)
+{
+	static DASM_RES null_res;
+	if (res == NULL) res = &null_res;
+	return DAsm2(address, res);
+}

@@ -28,6 +28,8 @@ extern HWND dis_dialog;
 #include "coverage.h"
 #include "trace.h"
 
+int get_breakpoint_status(unsigned short pc);
+
 static ASM_ENTRY entries[65536];
 
 //pc_entry contains the pc for each line number
@@ -839,6 +841,8 @@ void disassemble_advanced(void)
 		char *xrefs;
 		char *comment;
 		char *autocomment;
+		char *cycles;
+		char *breakpoint;
 	} row = { 0 };
 
 	static ZX_TYPE *types[65536];
@@ -886,8 +890,7 @@ void disassemble_advanced(void)
 	pc = 0;
 	while (pc < 65536)
 	{
-		char asm[100];
-		M_TYPE type;
+		DASM_RES asm;
 		int target;
 
 		static ZX_TYPE builtin_defc_type = { 0 };
@@ -912,8 +915,10 @@ void disassemble_advanced(void)
 			}
 		}
 
-		int size = DAsm(asm, (unsigned short)pc, &type, &target);
-		switch (type)
+		int size = DAsmEx((unsigned short)pc, &asm);
+		target = asm.target;
+
+		switch (asm.type)
 		{
 			//code dest (absolute) jump (jp)
 			case M_CDST:
@@ -968,15 +973,22 @@ void disassemble_advanced(void)
 
 		if (types[pc]->type == CODE)
 		{
-			//asm
-			static char asm[256];
-			M_TYPE type;//extended code
-			int target;//target of jump/call
-			size = DAsm(asm, (unsigned short)pc, &type, &target);
-			row.asm = asm;
+			DASM_RES asm;
+
+			size = DAsmEx((unsigned short)pc, &asm);
+			row.asm = asm.instr;
+
+			//cycles
+			static char cyc[8];
+			if (asm.cycles & 0xff00) sprintf_s(cyc, 8, "%2d/%d", asm.cycles & 0xff, asm.cycles >> 8);
+			else sprintf_s(cyc, 8, "%2d", asm.cycles);
+			row.cycles = cyc;
 
 			//autocomment
 			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = (get_breakpoint_status((unsigned short)pc) & 1) ? "*" : " ";
 		}
 		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{
@@ -985,6 +997,9 @@ void disassemble_advanced(void)
 			unsigned char b = peek_fast((unsigned short)pc);
 			sprintf_s(defb, 100, "defb %02Xh", b);
 			row.asm = defb;
+
+			//cycles
+			row.cycles = NULL;
 
 			//autocomment
 			static char autoc[100];
@@ -1002,6 +1017,9 @@ void disassemble_advanced(void)
 				row.autocomment = NULL;
 			}
 
+			//breakpoint
+			row.breakpoint = NULL;
+
 			size = 1;
 		}
 		else if (types[pc]->type == DEFC)
@@ -1012,8 +1030,14 @@ void disassemble_advanced(void)
 			sprintf_s(defb, 100, "defb %02Xh,%s", b, get_calculator_label(b));
 			row.asm = defb;
 
+			//cycles
+			row.cycles = NULL;
+
 			//autocomment
 			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = NULL;
 
 			size = 1;
 		}
@@ -1025,8 +1049,14 @@ void disassemble_advanced(void)
 			sprintf_s(defw, 100, "defw %04Xh", b);
 			row.asm = defw;
 
+			//cycles
+			row.cycles = NULL;
+
 			//autocomment
 			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = NULL;
 
 			size = 2;
 		}
@@ -1038,8 +1068,14 @@ void disassemble_advanced(void)
 			sprintf_s(defw, 100, "defw %s", pc_to_label(b, 0, 0));
 			row.asm = defw;
 
+			//cycles
+			row.cycles = NULL;
+
 			//autocomment
 			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = NULL;
 
 			size = 2;
 		}
@@ -1050,12 +1086,19 @@ void disassemble_advanced(void)
 			while (defb < 65536 && types[defb++] == curr_type)
 				size++;
 
+			//asm
 			static char defs[100];
 			sprintf_s(defs, 100, "defs %d", size);
 			row.asm = defs;
 
+			//cycles
+			row.cycles = NULL;
+
 			//autocomment
 			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = NULL;
 		}
 		else
 		{
@@ -1108,7 +1151,7 @@ void disassemble_advanced(void)
 		//comment
 		row.comment = NULL;
 
-		t += sprintf_s(t, 1000, "%04X %-15s %-20s ; %-5s %s %s", row.address, row.label ? row.label : "", row.asm, row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
+		t += sprintf_s(t, 1000, "%1s%04X %-15s %-20s ; %s %-5s %s %s", row.breakpoint?row.breakpoint:" ", row.address, row.label ? row.label : "", row.asm, row.cycles?row.cycles:"", row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
 		t += sprintf_s(t, 1000, "\r\n");
 
 		//ui
@@ -1126,13 +1169,13 @@ void disassemble_advanced(void)
 
 	//where is the cursor
 	int start = 0, end = 0;
-	int currline;
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-	currline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+	int linepc = get_pc_at_line((int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0));
 
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
 	
 	//put us back where we were
+	int currline = get_line_at_pc(linepc);
 	scroll_to_line(currline);
 
 	free(output);

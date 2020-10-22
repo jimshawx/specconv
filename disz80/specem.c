@@ -781,9 +781,7 @@ static void make_current_line_data(void)
 {
 	int line = get_current_line();
 	unsigned short address = get_pc_at_line(line);
-	char tmp[100];
-	int target; M_TYPE type;
-	make_data(MANUAL, address, DAsm(tmp, address, &type, &target));
+	make_data(MANUAL, address, DAsmEx(address, NULL));
 }
 
 //---------------------------------------------------------------------------------------
@@ -1023,6 +1021,7 @@ LRESULT CALLBACK WindowProc(
 						if (toggle_breakpoint(get_pc_at_line(line))==0)
 							set_breakpoint(get_pc_at_line(line));
 						}
+						update_display();
 						break;
 
 					case ID_POPUP_SETPC:
@@ -1723,6 +1722,19 @@ void set_temp_breakpoint(unsigned short pc)
 	breakpoints[n_breakpoints].pc = pc;
 	breakpoints[n_breakpoints].flags = BP_ACTIVE|BP_TEMP;
 	n_breakpoints++;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int get_breakpoint_status(unsigned short pc)
+{
+	for (int i = 0; i < n_breakpoints; i++)
+	{
+		if (breakpoints[i].pc == pc)
+			return breakpoints[i].flags;
+	}
+	return 0;
 }
 
 //---------------------------------------------------------------------------------------
