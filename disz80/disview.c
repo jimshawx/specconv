@@ -816,7 +816,7 @@ void disassemble_advanced(void)
 	//where is the cursor?
 	int start = 0, end = 0;
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
-	int linepc = get_pc_at_line((int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0));
+	unsigned short linepc = get_pc_at_line((int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0));
 
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *finallabel = label + labelres->count;

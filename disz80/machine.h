@@ -78,7 +78,7 @@ typedef struct
 	unsigned char border;
 	unsigned char mic;
 	unsigned char ear;
-	unsigned long long  cycle;
+	unsigned long long cycle;
 
 	int cpu_hz;
 

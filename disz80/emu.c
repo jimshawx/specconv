@@ -17,6 +17,7 @@
 #include "coverage.h"
 #include "dbgmem.h"
 #include "logger.h"
+#include "loaders.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -2774,6 +2775,9 @@ static void inai8(void)
 	regs.memptr = ep+1;
 	regs.b.a = in(ep);
 
+	if ((ep & 0x00ff) == 0xfe)
+		detect_loader(regs.pc-2);
+
 	/*regs.b.f &= FLAGS_CF;
 	regs.b.f |= regs.b.a&(FLAGS_XF|FLAGS_YF|FLAGS_SF);
 	regs.b.f |= parity[regs.b.a];*/
@@ -2952,7 +2956,11 @@ static void pfx_ed(void)
 
 	do_stats(CS_ED, i);
 
-	if (i >= 64 && i < 128)
+	if (i < 64)
+	{
+		run_hotpatch(i);
+	}
+	else if (i >= 64 && i < 128)
 	{
 		i-=64;
 		switch (i&7)
