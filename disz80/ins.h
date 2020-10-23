@@ -262,6 +262,7 @@ static const void (* const jump_tab[256])(void)=
 	rst_38h,     
 };
 
+//DD / FD prefix
 static const void (* const ixiyjump_tab[256])(void)=
 {
 	nop,        

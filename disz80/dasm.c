@@ -24,7 +24,8 @@
 // % - IX or IY
 // * - immediate byte
 // @ - immediate byte offset
-// # - immediate word
+// # - immediate word (load)
+// & - immediate word (call/jump)
 // ^ - immediate byte offset from IX/IY
 
 static const char * const mnemonics[256] = 
@@ -53,14 +54,14 @@ static const char * const mnemonics[256] =
 	"xor b", "xor c", "xor d", "xor e", "xor h", "xor l", "xor (hl)", "xor a",
 	"or b", "or c", "or d", "or e", "or h", "or l", "or (hl)", "or a",
 	"cp b", "cp c", "cp d", "cp e", "cp h", "cp l", "cp (hl)", "cp a",
-	"ret nz", "pop bc", "jp nz,#", "jp #",      "call nz,#", "push bc", "add *", "rst 00h",
-	"ret z",  "ret",    "jp z,#",  "pfx_cb",    "call z,#", "call #", "adc *", "rst 08h",
-	"ret nc", "pop de", "jp nc,#", "out a,(*)", "call nc,#", "push de", "sub *", "rst 10h",
-	"ret c",  "exx",    "jp c,#",  "in a,(*)",  "call c,#", "pfx_dd", "sbc *", "rst 18h",
-	"ret po", "pop hl", "jp po,#", "ex hl,(sp)","call po,#", "push hl", "and *", "rst 20h",
-	"ret pe", "jp (hl)","jp pe,#", "ex de,hl",  "call pe,#", "pfx_ed", "xor *", "rst 28h",
-	"ret p",  "pop af",  "jp p,#", "di",        "call p,#", "push af", "or *", "rst 30h",
-	"ret m",  "ld sp,hl","jp m,#", "ei",        "call m,#", "pfx_fd", "cp *", "rst 38h"
+	"ret nz", "pop bc", "jp nz,&", "jp &",      "call nz,&", "push bc", "add *", "rst 00h",
+	"ret z",  "ret",    "jp z,&",  "pfx_cb",    "call z,&", "call &", "adc *", "rst 08h",
+	"ret nc", "pop de", "jp nc,&", "out a,(*)", "call nc,&", "push de", "sub *", "rst 10h",
+	"ret c",  "exx",    "jp c,&",  "in a,(*)",  "call c,&", "pfx_dd", "sbc *", "rst 18h",
+	"ret po", "pop hl", "jp po,&", "ex hl,(sp)","call po,&", "push hl", "and *", "rst 20h",
+	"ret pe", "jp (hl)","jp pe,&", "ex de,hl",  "call pe,&", "pfx_ed", "xor *", "rst 28h",
+	"ret p",  "pop af",  "jp p,&", "di",        "call p,&", "push af", "or *", "rst 30h",
+	"ret m",  "ld sp,hl","jp m,&", "ei",        "call m,&", "pfx_fd", "cp *", "rst 38h"
 };
 
 static const int mnemtime[256] =
@@ -339,14 +340,14 @@ static const char * const mnemonicsXX[256] =
 	"xor b", "xor c", "xor d", "xor e", "xor i%h", "xor i%l", "xor (i%+^)", "xor a",
 	"or b", "or c", "or d", "or e", "or i%h", "or i%l", "or (i%+^)", "or a",
 	"cp b", "cp c", "cp d", "cp e", "cp i%h", "cp i%l", "cp (i%+^)", "cp a",
-	"ret nz", "pop bc", "jp nz,#", "jp #", "call nz,#", "push bc", "add *", "rst 00h",
-	"ret z", "ret", "jp z,#", "pfx_cb", "call z,#", "call #", "adc *", "rst 08h",
-	"ret nc", "pop de", "jp nc,#", "out a,(*)", "call nc,#", "push de", "sub *", "rst 10h",
-	"ret c", "exx", "jp c,#", "in a,(*)", "call c,#", "pfx_dd", "sbc *", "rst 18h",
-	"ret po", "pop i%", "jp po,#", "ex i%,(sp)", "call po,#", "push i%", "and *", "rst 20h",
-	"ret pe", "ld pc,i%", "jp pe,#", "ex de,i%", "call pe,#", "pfx_ed", "xor *", "rst 28h",
-	"ret p", "pop af", "jp p,#", "di", "call p,#", "push af", "or *", "rst 30h",
-	"ret m", "ld sp,i%", "jp m,#", "ei", "call m,#", "pfx_fd", "cp *", "rst 38h"
+	"ret nz", "pop bc", "jp nz,&", "jp &", "call nz,&", "push bc", "add *", "rst 00h",
+	"ret z", "ret", "jp z,&", "pfx_cb", "call z,&", "call &", "adc *", "rst 08h",
+	"ret nc", "pop de", "jp nc,&", "out a,(*)", "call nc,&", "push de", "sub *", "rst 10h",
+	"ret c", "exx", "jp c,&", "in a,(*)", "call c,&", "pfx_dd", "sbc *", "rst 18h",
+	"ret po", "pop i%", "jp po,&", "ex i%,(sp)", "call po,&", "push i%", "and *", "rst 20h",
+	"ret pe", "ld pc,i%", "jp pe,&", "ex de,i%", "call pe,&", "pfx_ed", "xor *", "rst 28h",
+	"ret p", "pop af", "jp p,&", "di", "call p,&", "push af", "or *", "rst 30h",
+	"ret m", "ld sp,i%", "jp m,&", "ei", "call m,&", "pfx_fd", "cp *", "rst 38h"
 };
 
 // todo: those instructions dropping back where ix/iy not used are short by 4 cycles in the emulation (and here)
@@ -426,38 +427,38 @@ static const M_TYPE mnemtypeXX[256]=
 // DD CB / FD CB prefix
 static const char * const mnemonicsXXCB[256] = 
 {
-	"rlc (i%^),b", "rlc (i%^),c", "rlc (i%^),d", "rlc (i%^),e", "rlc (i%^),h", "rlc (i%^),l", "rlc (i%@)", "rlc (i%^),a",
-	"rrc (i%^),b", "rrc (i%^),c", "rrc (i%^),d", "rrc (i%^),e", "rrc (i%^),h", "rrc (i%^),l", "rrc (i%@)", "rrc (i%^),a",
-	"rl (i%^),b", "rl (i%^),c", "rl (i%^),d", "rl (i%^),e", "rl (i%^),h", "rl (i%^),l", "rl (i%@)", "rl (i%^),a",
-	"rr (i%^),b", "rr (i%^),c", "rr (i%^),d", "rr (i%^),e", "rr (i%^),h", "rr (i%^),l", "rr (i%@)", "rr (i%^),a",
-	"sla (i%^),b", "sla (i%^),c", "sla (i%^),d", "sla (i%^),e", "sla (i%^),h", "sla (i%^),l", "sla (i%@)", "sla (i%^),a",
-	"sra (i%^),b", "sra (i%^),c", "sra (i%^),d", "sra (i%^),e", "sra (i%^),h", "sra (i%^),l", "sra (i%@)", "sra (i%^),a",
-	"sll (i%^),b", "sll (i%^),c", "sll (i%^),d", "sll (i%^),e", "sll (i%^),h", "sll (i%^),l", "sll (i%@)", "sll (i%^),a",
-	"srl (i%^),b", "srl (i%^),c", "srl (i%^),d", "srl (i%^),e", "srl (i%^),h", "srl (i%^),l", "srl (i%@)", "srl (i%^),a",
-	"bit 0,(i%^),b", "bit 0,(i%^),c", "bit 0,(i%^),d", "bit 0,(i%^),e", "bit 0,(i%^),h", "bit 0,(i%^),l", "bit 0,(i%@)", "bit 0,(i%^),a",
-	"bit 1,(i%^),b", "bit 1,(i%^),c", "bit 1,(i%^),d", "bit 1,(i%^),e", "bit 1,(i%^),h", "bit 1,(i%^),l", "bit 1,(i%@)", "bit 1,(i%^),a",
-	"bit 2,(i%^),b", "bit 2,(i%^),c", "bit 2,(i%^),d", "bit 2,(i%^),e", "bit 2,(i%^),h", "bit 2,(i%^),l", "bit 2,(i%@)", "bit 2,(i%^),a",
-	"bit 3,(i%^),b", "bit 3,(i%^),c", "bit 3,(i%^),d", "bit 3,(i%^),e", "bit 3,(i%^),h", "bit 3,(i%^),l", "bit 3,(i%@)", "bit 3,(i%^),a",
-	"bit 4,(i%^),b", "bit 4,(i%^),c", "bit 4,(i%^),d", "bit 4,(i%^),e", "bit 4,(i%^),h", "bit 4,(i%^),l", "bit 4,(i%@)", "bit 4,(i%^),a",
-	"bit 5,(i%^),b", "bit 5,(i%^),c", "bit 5,(i%^),d", "bit 5,(i%^),e", "bit 5,(i%^),h", "bit 5,(i%^),l", "bit 5,(i%@)", "bit 5,(i%^),a",
-	"bit 6,(i%^),b", "bit 6,(i%^),c", "bit 6,(i%^),d", "bit 6,(i%^),e", "bit 6,(i%^),h", "bit 6,(i%^),l", "bit 6,(i%@)", "bit 6,(i%^),a",
-	"bit 7,(i%^),b", "bit 7,(i%^),c", "bit 7,(i%^),d", "bit 7,(i%^),e", "bit 7,(i%^),h", "bit 7,(i%^),l", "bit 7,(i%@)", "bit 7,(i%^),a",
-	"res 0,(i%^),b", "res 0,(i%^),c", "res 0,(i%^),d", "res 0,(i%^),e", "res 0,(i%^),h", "res 0,(i%^),l", "res 0,(i%@)", "res 0,(i%^),a",
-	"res 1,(i%^),b", "res 1,(i%^),c", "res 1,(i%^),d", "res 1,(i%^),e", "res 1,(i%^),h", "res 1,(i%^),l", "res 1,(i%@)", "res 1,(i%^),a",
-	"res 2,(i%^),b", "res 2,(i%^),c", "res 2,(i%^),d", "res 2,(i%^),e", "res 2,(i%^),h", "res 2,(i%^),l", "res 2,(i%@)", "res 2,(i%^),a",
-	"res 3,(i%^),b", "res 3,(i%^),c", "res 3,(i%^),d", "res 3,(i%^),e", "res 3,(i%^),h", "res 3,(i%^),l", "res 3,(i%@)", "res 3,(i%^),a",
-	"res 4,(i%^),b", "res 4,(i%^),c", "res 4,(i%^),d", "res 4,(i%^),e", "res 4,(i%^),h", "res 4,(i%^),l", "res 4,(i%@)", "res 4,(i%^),a",
-	"res 5,(i%^),b", "res 5,(i%^),c", "res 5,(i%^),d", "res 5,(i%^),e", "res 5,(i%^),h", "res 5,(i%^),l", "res 5,(i%@)", "res 5,(i%^),a",
-	"res 6,(i%^),b", "res 6,(i%^),c", "res 6,(i%^),d", "res 6,(i%^),e", "res 6,(i%^),h", "res 6,(i%^),l", "res 6,(i%@)", "res 6,(i%^),a",
-	"res 7,(i%^),b", "res 7,(i%^),c", "res 7,(i%^),d", "res 7,(i%^),e", "res 7,(i%^),h", "res 7,(i%^),l", "res 7,(i%@)", "res 7,(i%^),a",
-	"set 0,(i%^),b", "set 0,(i%^),c", "set 0,(i%^),d", "set 0,(i%^),e", "set 0,(i%^),h", "set 0,(i%^),l", "set 0,(i%@)", "set 0,(i%^),a",
-	"set 1,(i%^),b", "set 1,(i%^),c", "set 1,(i%^),d", "set 1,(i%^),e", "set 1,(i%^),h", "set 1,(i%^),l", "set 1,(i%@)", "set 1,(i%^),a",
-	"set 2,(i%^),b", "set 2,(i%^),c", "set 2,(i%^),d", "set 2,(i%^),e", "set 2,(i%^),h", "set 2,(i%^),l", "set 2,(i%@)", "set 2,(i%^),a",
-	"set 3,(i%^),b", "set 3,(i%^),c", "set 3,(i%^),d", "set 3,(i%^),e", "set 3,(i%^),h", "set 3,(i%^),l", "set 3,(i%@)", "set 3,(i%^),a",
-	"set 4,(i%^),b", "set 4,(i%^),c", "set 4,(i%^),d", "set 4,(i%^),e", "set 4,(i%^),h", "set 4,(i%^),l", "set 4,(i%@)", "set 4,(i%^),a",
-	"set 5,(i%^),b", "set 5,(i%^),c", "set 5,(i%^),d", "set 5,(i%^),e", "set 5,(i%^),h", "set 5,(i%^),l", "set 5,(i%@)", "set 5,(i%^),a",
-	"set 6,(i%^),b", "set 6,(i%^),c", "set 6,(i%^),d", "set 6,(i%^),e", "set 6,(i%^),h", "set 6,(i%^),l", "set 6,(i%@)", "set 6,(i%^),a",
-	"set 7,(i%^),b", "set 7,(i%^),c", "set 7,(i%^),d", "set 7,(i%^),e", "set 7,(i%^),h", "set 7,(i%^),l", "set 7,(i%@)", "set 7,(i%^),a"
+	"rlc (i%+^),b", "rlc (i%+^),c", "rlc (i%+^),d", "rlc (i%+^),e", "rlc (i%+^),h", "rlc (i%+^),l", "rlc (i%+^)", "rlc (i%+^),a",
+	"rrc (i%+^),b", "rrc (i%+^),c", "rrc (i%+^),d", "rrc (i%+^),e", "rrc (i%+^),h", "rrc (i%+^),l", "rrc (i%+^)", "rrc (i%+^),a",
+	"rl (i%+^),b", "rl (i%+^),c", "rl (i%+^),d", "rl (i%+^),e", "rl (i%+^),h", "rl (i%+^),l", "rl (i%+^)", "rl (i%+^),a",
+	"rr (i%+^),b", "rr (i%+^),c", "rr (i%+^),d", "rr (i%+^),e", "rr (i%+^),h", "rr (i%+^),l", "rr (i%+^)", "rr (i%+^),a",
+	"sla (i%+^),b", "sla (i%+^),c", "sla (i%+^),d", "sla (i%+^),e", "sla (i%+^),h", "sla (i%+^),l", "sla (i%+^)", "sla (i%+^),a",
+	"sra (i%+^),b", "sra (i%+^),c", "sra (i%+^),d", "sra (i%+^),e", "sra (i%+^),h", "sra (i%+^),l", "sra (i%+^)", "sra (i%+^),a",
+	"sll (i%+^),b", "sll (i%+^),c", "sll (i%+^),d", "sll (i%+^),e", "sll (i%+^),h", "sll (i%+^),l", "sll (i%+^)", "sll (i%+^),a",
+	"srl (i%+^),b", "srl (i%+^),c", "srl (i%+^),d", "srl (i%+^),e", "srl (i%+^),h", "srl (i%+^),l", "srl (i%+^)", "srl (i%+^),a",
+	"bit 0,(i%+^),b", "bit 0,(i%+^),c", "bit 0,(i%+^),d", "bit 0,(i%+^),e", "bit 0,(i%+^),h", "bit 0,(i%+^),l", "bit 0,(i%+^)", "bit 0,(i%+^),a",
+	"bit 1,(i%+^),b", "bit 1,(i%+^),c", "bit 1,(i%+^),d", "bit 1,(i%+^),e", "bit 1,(i%+^),h", "bit 1,(i%+^),l", "bit 1,(i%+^)", "bit 1,(i%+^),a",
+	"bit 2,(i%+^),b", "bit 2,(i%+^),c", "bit 2,(i%+^),d", "bit 2,(i%+^),e", "bit 2,(i%+^),h", "bit 2,(i%+^),l", "bit 2,(i%+^)", "bit 2,(i%+^),a",
+	"bit 3,(i%+^),b", "bit 3,(i%+^),c", "bit 3,(i%+^),d", "bit 3,(i%+^),e", "bit 3,(i%+^),h", "bit 3,(i%+^),l", "bit 3,(i%+^)", "bit 3,(i%+^),a",
+	"bit 4,(i%+^),b", "bit 4,(i%+^),c", "bit 4,(i%+^),d", "bit 4,(i%+^),e", "bit 4,(i%+^),h", "bit 4,(i%+^),l", "bit 4,(i%+^)", "bit 4,(i%+^),a",
+	"bit 5,(i%+^),b", "bit 5,(i%+^),c", "bit 5,(i%+^),d", "bit 5,(i%+^),e", "bit 5,(i%+^),h", "bit 5,(i%+^),l", "bit 5,(i%+^)", "bit 5,(i%+^),a",
+	"bit 6,(i%+^),b", "bit 6,(i%+^),c", "bit 6,(i%+^),d", "bit 6,(i%+^),e", "bit 6,(i%+^),h", "bit 6,(i%+^),l", "bit 6,(i%+^)", "bit 6,(i%+^),a",
+	"bit 7,(i%+^),b", "bit 7,(i%+^),c", "bit 7,(i%+^),d", "bit 7,(i%+^),e", "bit 7,(i%+^),h", "bit 7,(i%+^),l", "bit 7,(i%+^)", "bit 7,(i%+^),a",
+	"res 0,(i%+^),b", "res 0,(i%+^),c", "res 0,(i%+^),d", "res 0,(i%+^),e", "res 0,(i%+^),h", "res 0,(i%+^),l", "res 0,(i%+^)", "res 0,(i%+^),a",
+	"res 1,(i%+^),b", "res 1,(i%+^),c", "res 1,(i%+^),d", "res 1,(i%+^),e", "res 1,(i%+^),h", "res 1,(i%+^),l", "res 1,(i%+^)", "res 1,(i%+^),a",
+	"res 2,(i%+^),b", "res 2,(i%+^),c", "res 2,(i%+^),d", "res 2,(i%+^),e", "res 2,(i%+^),h", "res 2,(i%+^),l", "res 2,(i%+^)", "res 2,(i%+^),a",
+	"res 3,(i%+^),b", "res 3,(i%+^),c", "res 3,(i%+^),d", "res 3,(i%+^),e", "res 3,(i%+^),h", "res 3,(i%+^),l", "res 3,(i%+^)", "res 3,(i%+^),a",
+	"res 4,(i%+^),b", "res 4,(i%+^),c", "res 4,(i%+^),d", "res 4,(i%+^),e", "res 4,(i%+^),h", "res 4,(i%+^),l", "res 4,(i%+^)", "res 4,(i%+^),a",
+	"res 5,(i%+^),b", "res 5,(i%+^),c", "res 5,(i%+^),d", "res 5,(i%+^),e", "res 5,(i%+^),h", "res 5,(i%+^),l", "res 5,(i%+^)", "res 5,(i%+^),a",
+	"res 6,(i%+^),b", "res 6,(i%+^),c", "res 6,(i%+^),d", "res 6,(i%+^),e", "res 6,(i%+^),h", "res 6,(i%+^),l", "res 6,(i%+^)", "res 6,(i%+^),a",
+	"res 7,(i%+^),b", "res 7,(i%+^),c", "res 7,(i%+^),d", "res 7,(i%+^),e", "res 7,(i%+^),h", "res 7,(i%+^),l", "res 7,(i%+^)", "res 7,(i%+^),a",
+	"set 0,(i%+^),b", "set 0,(i%+^),c", "set 0,(i%+^),d", "set 0,(i%+^),e", "set 0,(i%+^),h", "set 0,(i%+^),l", "set 0,(i%+^)", "set 0,(i%+^),a",
+	"set 1,(i%+^),b", "set 1,(i%+^),c", "set 1,(i%+^),d", "set 1,(i%+^),e", "set 1,(i%+^),h", "set 1,(i%+^),l", "set 1,(i%+^)", "set 1,(i%+^),a",
+	"set 2,(i%+^),b", "set 2,(i%+^),c", "set 2,(i%+^),d", "set 2,(i%+^),e", "set 2,(i%+^),h", "set 2,(i%+^),l", "set 2,(i%+^)", "set 2,(i%+^),a",
+	"set 3,(i%+^),b", "set 3,(i%+^),c", "set 3,(i%+^),d", "set 3,(i%+^),e", "set 3,(i%+^),h", "set 3,(i%+^),l", "set 3,(i%+^)", "set 3,(i%+^),a",
+	"set 4,(i%+^),b", "set 4,(i%+^),c", "set 4,(i%+^),d", "set 4,(i%+^),e", "set 4,(i%+^),h", "set 4,(i%+^),l", "set 4,(i%+^)", "set 4,(i%+^),a",
+	"set 5,(i%+^),b", "set 5,(i%+^),c", "set 5,(i%+^),d", "set 5,(i%+^),e", "set 5,(i%+^),h", "set 5,(i%+^),l", "set 5,(i%+^)", "set 5,(i%+^),a",
+	"set 6,(i%+^),b", "set 6,(i%+^),c", "set 6,(i%+^),d", "set 6,(i%+^),e", "set 6,(i%+^),h", "set 6,(i%+^),l", "set 6,(i%+^)", "set 6,(i%+^),a",
+	"set 7,(i%+^),b", "set 7,(i%+^),c", "set 7,(i%+^),d", "set 7,(i%+^),e", "set 7,(i%+^),h", "set 7,(i%+^),l", "set 7,(i%+^)", "set 7,(i%+^),a"
 };
 
 // DD CB / FD CB prefix
@@ -615,7 +616,7 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 	}
 	else if (P = strchr(R, '@'))
 	{
-		// imm8 offset
+		// imm8 offset (jr/djnz)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		if (!J)
@@ -630,15 +631,25 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		strcat(instr, P+1);
 		*loc = offset;
 	}
-	else if (P = strchr(R, '#'))
+	else if (P = strchr(R, '&'))
 	{
-		// imm16
+		// imm16 (call/jp)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		*loc = peek_fastw(address); address += 2;
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
 		strcat(instr, H);
 		strcat(instr, P+1);
+	}
+	else if (P = strchr(R, '#'))
+	{
+		// imm16 (ld)
+		strncpy(instr, R, P - R);
+		instr[P - R] = '\0';
+		*loc = peek_fastw(address); address += 2;
+		sprintf(H, "%04X", *loc);
+		strcat(instr, H);
+		strcat(instr, P + 1);
 	}
 	else
 	{
