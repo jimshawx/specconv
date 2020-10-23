@@ -3637,33 +3637,33 @@ static void ld_ixha(void)
 
 static void ld_ixlb(void)
 {
-	cycles_used += 9;
+	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.b.b;
-}       
+}
 static void ld_ixlc(void)
 {
-	cycles_used += 9;
+	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.b.c;
-}       
+}
 static void ld_ixld(void)
 {
-	cycles_used += 9;
+	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.b.d;
-}       
+}
 static void ld_ixle(void)
 {
-	cycles_used += 9;
+	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.b.e;
-}       
+}
 static void ld_ixlixh(void)
 {
 	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.ix[ix_iy].b.h;
-}       
+}
 static void ld_ixlixl(void)
 {
 	cycles_used += 8;
-}       
+}
 static void ld_lix(void)
 {
 	unsigned short ea;
@@ -3677,38 +3677,38 @@ static void ld_ixla(void)
 {
 	cycles_used += 8;
 	regs.ix[ix_iy].b.l = regs.b.a;
-}       
+}
 
 static void ld_ixb(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.b);
-}    
+}
 static void ld_ixc(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.c);
-}    
+}
 static void ld_ixd(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.d);
-}    
+}
 static void ld_ixe(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.e);
-}    
+}
 static void ld_ixh(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.h);
-}    
+}
 static void ld_ixl(void)
 {
 	cycles_used += 19;
 	poke(regs.ix[ix_iy].i + (offset_type)get_imm8(), regs.b.l);
-}    
+}
 static void ld_ixa(void)
 {
 	cycles_used += 19;
