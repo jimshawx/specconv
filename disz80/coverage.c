@@ -79,7 +79,7 @@ void apply_coverage(void)
 				scan++;
 
 			zx.address = (unsigned short)pc;
-			zx.size = scan-pc+1;
+			zx.size = scan - pc;
 			zx.source = COVERAGE;
 			zx.type = CODE;
 			//save_type(&zx);
@@ -95,7 +95,7 @@ void apply_coverage(void)
 				scan++;
 
 			zx.address = (unsigned short)pc;
-			zx.size = scan - pc + 1;
+			zx.size = scan - pc;
 			zx.source = COVERAGE;
 			zx.type = DEFB;
 			//save_type(&zx);

@@ -1577,19 +1577,36 @@ static void dump_ranges()
 		test_dump_type_range(NULL, &ranges[i]);
 }
 
-static void validate_ranges(char *id)
+static char noisy_validate = 0;
+static int validate_ranges(char *id, int fatal)
 {
-	elog("validating %s...", id);
+	if (noisy_validate)
+		dump_ranges();
+
+	if (noisy_validate)
+		elog("validating %s...", id);
 	for (int i = 0; i < n_ranges - 1; i++)
 	{
 		if (ranges[i].end >= ranges[i + 1].start)
 		{
+			if (!noisy_validate)
+			{
+				dump_ranges();
+				elog("validating %s...", id);
+			}
 			elog("FAILED!\n");
-			eloglevel(LOG_ERROR, "[LABEL] ranges overlap\n");
-			assert(0);
+			eloglevel(LOG_ERROR, "[LABEL] type ranges overlap!\n");
+			if (fatal)
+				assert(0);
+			eloglevel(LOG_ERROR, "[LABEL] attempting repair (shrink earlier range not to overlap)\n");
+			ranges[i].t.size = ranges[i + 1].t.address - ranges[i].t.address;
+			update_type(&ranges[i].t);
+			return 1;
 		}
 	}
-	elog("OK\n");
+	if (noisy_validate)
+		elog("OK\n");
+	return 0;
 }
 
 static char *overlap_type(OVERLAP_TYPE type)
@@ -1611,8 +1628,8 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 	//the blocks are in address order. intersect the new block with each row
 	char dirty;
 
-	dump_ranges();
-	validate_ranges("before apply");
+
+	if (validate_ranges("before apply", 1)) return;
 
 	do
 	{
@@ -1622,7 +1639,7 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 			OVERLAP_TYPE overlaptype = overlap(&ranges[i], start, end);
 			if (overlaptype != OVERLAP_NONE)
 			{
-				elog("%s\n", overlap_type(overlaptype));
+				//elog("%s\n", overlap_type(overlaptype));
 
 				switch (overlaptype)
 				{
@@ -1681,11 +1698,10 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 				break;
 			}
 		}
-		dump_ranges();
-		validate_ranges("during split");
+		validate_ranges("during split", 1);
 	} while (dirty);
 
-	validate_ranges("after split");
+	validate_ranges("after split", 1);
 
 	//todo:
 	// now fix any odd sized DEFW by following even length DEFW with a single length DEFB
@@ -1707,8 +1723,7 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 	n_ranges++;
 	}
 
-	dump_ranges();
-	validate_ranges("after add new");
+	if (validate_ranges("after add new", 1)) return;
 
 	//now we can merge neighbouring ranges of the same type
 	do
@@ -1730,8 +1745,7 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 		}
 	} while (dirty);
 
-	dump_ranges();
-	validate_ranges("after merging");
+	if (validate_ranges("after merging", 1)) return;
 
 	//finally, we can save them
 	for (int i = 0; i < n_ranges; i++)
@@ -1747,11 +1761,10 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 			update_type(&ranges[i].t);
 	}
 
-	dump_ranges();
-	validate_ranges("after save");
+	validate_ranges("after save", 1);
 }
 
-static void get_neighbours(unsigned int address)
+static int get_neighbours(unsigned int address)
 {
 	DB_RES *typeres = search_types_neighbour(address);
 	ZX_TYPE *type = typeres->rows;
@@ -1768,17 +1781,16 @@ static void get_neighbours(unsigned int address)
 		type++;
 	}
 
-	dump_ranges();
-	validate_ranges("after loading");
-
 	free_result(typeres);
+
+	return validate_ranges("after loading", 0);
 }
 
 static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	elog("[LABEL] make2 %s %04Xh %u %u\n", datatype == CODE ? "CODE" : "DEFB", address, address, size);
-	get_neighbours(address);
-	apply_new_range(address, address + size - 1, datatype, source);
+	if (get_neighbours(address) == 0)
+		apply_new_range(address, address + size - 1, datatype, source);
 }
 
 void make_code_with_size(ZX_SOURCE source, unsigned short address, unsigned int size)
@@ -1822,12 +1834,6 @@ void make_code(ZX_SOURCE source, unsigned short address)
 void make_data(ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	make_type(DEFB, source, address, size);
-
-	DB_RES *res = search_types_neighbour(address);
-	ZX_TYPE *type = res->rows;
-	while (res->count--)
-		test_dump_type("neighbours", type++);
-	free_result(res);
 }
 
 static void test_begin(void)
