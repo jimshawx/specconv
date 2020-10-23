@@ -2433,6 +2433,9 @@ static void jp_zi16(void)
 		regs.pc = jumptargetJ(regs.memptr);
 }
 
+//---------------------------------------------------------------------------------------
+// CB
+//---------------------------------------------------------------------------------------
 #pragma warning(push)
 #pragma warning(disable: 4701 4703 6001)
 static void pfx_cb(void)
@@ -2932,6 +2935,9 @@ static void call_pei16(void)
 	}
 }
 
+//---------------------------------------------------------------------------------------
+// ED
+//---------------------------------------------------------------------------------------
 #pragma warning(push)
 #pragma warning (disable: 4701 4703 6001)
 static void pfx_ed(void)
@@ -3376,9 +3382,16 @@ static void rst_38h(void)
 } 
 
 //---------------------------------------------------------------------------------------
-// IX/IY (0xDD 0xCB, 0xFD 0xCB)
+// IX/IY (0xDD , 0xCB)
 //---------------------------------------------------------------------------------------
 typedef signed char offset_type;
+
+static void nop_ix(void)
+{
+	cycles_used += 4;
+	regs.pc--;//skip back, we don't need the prefix
+	//todo: that extra read might have caused contention, best not to do it in the first place
+}
 
 static void add_ixbc(void)
 {
@@ -3901,9 +3914,8 @@ static void ld_spix(void)
 #include "ins.h"
 
 //---------------------------------------------------------------------------------------
-//
+// DD
 //---------------------------------------------------------------------------------------
-
 static void pfx_dd(void)
 {
 	unsigned char i;
@@ -3927,7 +3939,7 @@ static void pfx_dd(void)
 }
 
 //---------------------------------------------------------------------------------------
-//
+// FD
 //---------------------------------------------------------------------------------------
 static void pfx_fd(void)
 {
