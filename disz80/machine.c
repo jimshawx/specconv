@@ -211,8 +211,11 @@ void init_machine(int machine_id)
 			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[0]);
 			fopen_s(&f,rompath, "rb");
 			assert(f);
-			fread(machine.rombanks[0].memory, 0x4000, 1, f);
-			fclose(f);
+			if (f)
+			{
+				fread(machine.rombanks[0].memory, 0x4000, 1, f);
+				fclose(f);
+			}
 			machine.rombanks[0].bank_no = 0;
 
 			machine.rombanks[1].memory=NULL;
@@ -247,8 +250,11 @@ void init_machine(int machine_id)
 			sprintf_s(rompath, _MAX_PATH, "%s%s", folder, rom_names[0]);
 			fopen_s(&f,rompath, "rb");
 			assert(f);
-			fread(machine.rombanks[0].memory, 0x4000, 1, f);
-			fclose(f);
+			if (f)
+			{
+				fread(machine.rombanks[0].memory, 0x4000, 1, f);
+				fclose(f);
+			}
 			machine.rombanks[0].bank_no = 0;
 
 			machine.rombanks[1].memory=NULL;
@@ -277,11 +283,11 @@ void init_machine(int machine_id)
 			for (x = 0; x < 2; x++)
 			{
 				machine.rombanks[x].memory = malloc(0x4000);
-				fread(machine.rombanks[x].memory, 0x4000, 1, f);
+				if (f) fread(machine.rombanks[x].memory, 0x4000, 1, f);
 				machine.rombanks[x].flags = BF_READONLY;
 				machine.rombanks[x].bank_no = x;
 			}
-			fclose(f);
+			if (f) fclose(f);
 			machine.rombanks[2].memory=NULL;
 			machine.rombanks[3].memory=NULL;
 
@@ -308,10 +314,10 @@ void init_machine(int machine_id)
 			{
 				machine.rombanks[x].memory = malloc(0x4000);
 				machine.rombanks[x].flags = BF_READONLY;
-				fread(machine.rombanks[x].memory, 0x4000, 1, f);
+				if (f) fread(machine.rombanks[x].memory, 0x4000, 1, f);
 				machine.rombanks[x].bank_no = x;
 			}
-			fclose(f);
+			if (f) fclose(f);
 			machine.rombanks[2].memory=NULL;
 			machine.rombanks[3].memory=NULL;
 
@@ -339,10 +345,10 @@ void init_machine(int machine_id)
 			{
 				machine.rombanks[x].memory = malloc(0x4000);
 				machine.rombanks[x].flags = BF_READONLY;
-				fread(machine.rombanks[x].memory, 0x4000, 1, f);
+				if (f) fread(machine.rombanks[x].memory, 0x4000, 1, f);
 				machine.rombanks[x].bank_no = x;
 			}
-			fclose(f);
+			if (f) fclose(f);
 
 			machine.screen_start = 14364;//228*63 border lines
 			machine.first_scanline = 63;
@@ -379,10 +385,16 @@ void init_machine(int machine_id)
 		machine.if1.bank.memory = malloc(0x4000);
 		sprintf_s(rompath, _MAX_PATH, "%s%s", folder, if1_rom_names[1]);
 		fopen_s(&f, rompath, "rb");
-		assert(f);
-		fread(machine.if1.bank.memory, 0x2000, 1, f);
-		memset(machine.if1.bank.memory + 0x2000, 0, 0x2000);
-		fclose(f);
+		if (f)
+		{
+			fread(machine.if1.bank.memory, 0x2000, 1, f);
+			memset(machine.if1.bank.memory + 0x2000, 0, 0x2000);
+			fclose(f);
+		}
+		else
+		{
+			machine.has_if1 = 0;
+		}
 	}
 
 	machine.has_mf1 = 0;
@@ -869,13 +881,21 @@ void emulate_stop(void)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+extern void switch_out_of_fast_mode(void);
+extern void switch_to_fast_mode(void);
 void machine_play_tape(int motor)
 {
 	machine.tape_playing = motor;
 	if (motor)
+	{
+		switch_to_fast_mode();
 		start_tape();
+	}
 	else
+	{
 		stop_tape();
+		switch_out_of_fast_mode();
+	}
 	tape_cycles = 0;
 }
 
@@ -942,6 +962,13 @@ void toggle_fastscreen(void)
 		fast_screen = FS_SCANLINE;
 }
 
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void set_screen_mode(FASTSCREEN mode)
+{
+	fast_screen = mode;
+}
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------

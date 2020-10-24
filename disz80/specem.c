@@ -2468,6 +2468,35 @@ static void update_status_bar(void)
 	ShowWindow(status_window, SW_SHOW);
 }
 
+static int was_sound_on=1;
+static char was_in_ula_mode = 1;
+void switch_to_fast_mode(void)
+{
+	was_sound_on = is_sound_on();
+	if (was_sound_on)
+		toggle_sound();
+	
+	was_in_ula_mode = (get_screen_mode() == FS_ULA);
+	if (was_in_ula_mode)
+		set_screen_mode(FS_SCANLINE);
+	
+	update_status_bar();
+}
+
+void switch_out_of_fast_mode(void)
+{
+	if (was_sound_on)
+		toggle_sound();
+
+	if (was_in_ula_mode)
+		set_screen_mode(FS_ULA);
+
+	was_sound_on = 0;
+	was_in_ula_mode = 0;
+
+	update_status_bar();
+}
+
 static char working_directory[_MAX_PATH];
 char *get_working_folder(void)
 {

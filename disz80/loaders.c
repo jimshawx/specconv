@@ -17,7 +17,7 @@ typedef struct
 	unsigned char detection[20];
 	unsigned char hotpatch[20];
 	int size;
-	int offset_from_in_a;
+	unsigned short offset_from_in_a;
 	void (*speedup)(void);
 } LOADER;
 
