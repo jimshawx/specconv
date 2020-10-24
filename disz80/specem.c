@@ -777,6 +777,62 @@ LRESULT CALLBACK LabelDialogProc(
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+LRESULT CALLBACK AddressDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			SetFocus(GetDlgItem(hwndDlg, IDC_ADDRESSEDIT));
+		}
+		return 0;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_GOTOADDRESS:
+				{
+					char labelname[MAX_LABEL_NAME_LEN];
+					labelname[0] = '\0';
+					SendDlgItemMessage(hwndDlg, IDC_ADDRESSEDIT, WM_GETTEXT, MAX_LABEL_NAME_LEN, (LPARAM)labelname);
+
+					unsigned short pc = (unsigned short)strtoul(labelname, NULL, 16);
+					ZX_LABEL zx;
+					if (get_label_by_name(labelname, &zx))
+						pc = zx.address;
+					disview_skip_to_address(pc);
+
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+
+				case IDC_CANCELADDRESS:
+				{
+					EndDialog(hwndDlg, 0);
+					return 1;
+				}
+				break;
+			}
+			break;
+
+		case WM_CLOSE:
+			EndDialog(hwndDlg, 0);
+			return 0;
+	}
+	return 0;
+}
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 static void make_current_line_data(void)
 {
 	int line = get_current_line();
@@ -1851,6 +1907,10 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 				case 'C':
 					make_current_line_code();
 					update_display();
+					break;
+
+				case 'G':
+					DialogBox(dis_instance, (LPCTSTR)IDD_GOTOADDRESS, hwndDlg, (DLGPROC)AddressDialogProc);
 					break;
 			}
 			break;

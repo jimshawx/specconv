@@ -26,6 +26,8 @@
 #define IDD_CREATEDABASE                130
 #define IDD_DATABASE_CREATE             130
 #define IDD_LABELNAME                   132
+#define IDD_LABELNAME1                  133
+#define IDD_GOTOADDRESS                 133
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -117,6 +119,9 @@
 #define IDC_LABELEDIT                   1090
 #define IDC_CREATELABEL                 1091
 #define IDC_CANCELCREATELABEL           1092
+#define IDC_GOTOADDRESS                 1093
+#define IDC_CANCELADDRESS               1094
+#define IDC_ADDRESSEDIT                 1095
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -167,7 +172,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        134
 #define _APS_NEXT_COMMAND_VALUE         40046
-#define _APS_NEXT_CONTROL_VALUE         1093
+#define _APS_NEXT_CONTROL_VALUE         1096
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
