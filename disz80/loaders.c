@@ -19,6 +19,7 @@ typedef struct
 	int size;
 	unsigned short offset_from_in_a;
 	void (*speedup)(void);
+	unsigned char flags;
 } LOADER;
 
 extern unsigned int tape_cycles;
@@ -38,7 +39,7 @@ LD-SAMPLE	INC B
 			AND 20
 			JR Z,LD-SAMPLE
 */
-static void rom_loader_fn2(void)
+static void rom_loader_fn(void)
 {
 	REG_PACK *regs = get_regs();
 
@@ -99,53 +100,6 @@ static void rom_loader_fn2(void)
 	regs->pc += 11;
 }
 
-static void rom_loader_fn(void)
-{
-	REG_PACK *regs = get_regs();
-
-	regs->b.b++;
-	tape_cycles += 4; cycles_used += 4;
-
-	if (regs->b.b == 0)
-	{
-		regs->b.f = FLAGS_ZF;
-		regs->pc = peek_fastw(regs->sp);
-		regs->sp += 2;
-		tape_cycles += 11; cycles_used += 11;
-		return;
-	}
-	tape_cycles += 5; cycles_used += 5;
-
-	regs->b.a = 0x7f;
-	tape_cycles += 7; cycles_used += 7;
-
-	regs->b.a = in(0x7ffe); //tape_cycles gets reset to 0
-	cycles_used += 11;
-
-	unsigned char c = regs->b.a & 1;
-	regs->b.a = (regs->b.a >> 1) | (regs->b.f << 7);
-	cycles_used += 4;
-
-	if (!c)
-	{
-		regs->b.f = 0;
-		regs->pc = peek_fastw(regs->sp);
-		regs->sp += 2;
-		cycles_used += 11;
-		return;
-	}
-	cycles_used += 5;
-
-	regs->b.a ^= regs->b.c;
-	cycles_used += 4;
-
-	regs->b.a &= 0x20;
-	regs->b.f = regs->b.a ? 0 : FLAGS_ZF;
-	cycles_used += 7;
-
-	regs->pc += 9;
-}
-
 static LOADER rom_loader =
 {
 	"ROM Loader",
@@ -153,8 +107,8 @@ static LOADER rom_loader =
 	{0xED, 0x00},
 	13,
 	4,
-	//rom_loader_fn,
-	rom_loader_fn2,
+	rom_loader_fn,
+	1
 };
 
 /*
@@ -169,6 +123,66 @@ LD-SAMPLE	INC B
 			AND 20
 			JR Z,LD-SAMPLE
 */
+static void speedlock_loader_fn(void)
+{
+	REG_PACK *regs = get_regs();
+
+	unsigned int last_cycles_used;
+
+	do
+	{
+		regs->b.b++;
+		tape_cycles += 4; cycles_used += 4;
+
+		if (regs->b.b == 0)
+		{
+			regs->b.f = FLAGS_ZF;
+			regs->pc = peek_fastw(regs->sp);
+			regs->sp += 2;
+			tape_cycles += 11; cycles_used += 11;
+			return;
+		}
+		tape_cycles += 5; cycles_used += 5;
+
+		regs->b.a = 0x7f;
+		tape_cycles += 7; cycles_used += 7;
+
+		regs->b.a = in(0x7ffe); //tape_cycles gets reset to 0
+		last_cycles_used = cycles_used;
+		tape_cycles += 11; cycles_used += 11;
+
+		regs->b.a = (regs->b.a >> 1) | (regs->b.f << 7);
+		tape_cycles += 4; cycles_used += 4;
+
+		regs->b.a ^= regs->b.c;
+		tape_cycles += 4; cycles_used += 4;
+
+		regs->b.a &= 0x20;
+		regs->b.f = 0;
+		tape_cycles += 7; cycles_used += 7;
+
+		tape_cycles += 12; cycles_used += 12;
+	} while (regs->b.a == 0);
+	tape_cycles -= 5; cycles_used -= 5;
+
+	//we're going to add 'cycles_used' to 'tape_cycles' at exit, so we need to adjust
+	//to account for the fact we've been incrementing it in expectation of looping again
+	tape_cycles -= last_cycles_used;
+
+	regs->b.f = 0;
+	regs->pc += 10;
+}
+
+static LOADER speedlock_loader =
+{
+	"Speedlock Loader",
+	{0x04, 0xC8, 0x3E, 0x7F, 0xDB, 0xFE, 0x1F, 0xA9, 0xE6, 0x20, 0x28, 0xF4},
+	{0xED, 0x01},
+	12,
+	4,
+	speedlock_loader_fn,
+	1
+};
 
 /*
 Alkatraz
@@ -294,7 +308,8 @@ LD-SAMPLE	DEC B
 
 LOADER *loaders[] =
 {
-	&rom_loader
+	&rom_loader,
+	&speedlock_loader
 };
 
 static int machine_memcmp(void *vsrc, unsigned short src1, size_t size)
@@ -318,7 +333,7 @@ void detect_loader(unsigned short pc)
 	for (int i = 0; i < sizeof loaders / sizeof * loaders; i++)
 	{
 		LOADER *loader = *loader_ptr++;
-		if (machine_memcmp(loader->detection, pc - loader->offset_from_in_a, loader->size) == 0)
+		if ((loader->flags & 1) && machine_memcmp(loader->detection, pc - loader->offset_from_in_a, loader->size) == 0)
 		{
 			machine_memcpy(pc - loader->offset_from_in_a, loader->hotpatch, 2);
 			elog("[PATCH] patched a loader (%s) at %04X (%d)\n", loader->name, pc - loader->offset_from_in_a, pc - loader->offset_from_in_a);
