@@ -2,14 +2,34 @@
 // (C) Copyright 2020 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
-int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc);
+//code dest (absolute) jump (jp)
+//data dest
+//data src
+//code dest relative
+//data dest relative
+//data src relative
+//code dest (absolute) subroutine (call)
+typedef enum
+{
+	M_CDST = 1,
+	M_DDSTB = 2,
+	M_DSRCB = 4,
+	M_DDSTW = 16,
+	M_DSRCW = 32,
+	M_CDSTR = 8,
+	M_CDSTS = 64,
+} M_TYPE;
 
 typedef struct
 {
 	char instr[100];
+	unsigned char bytes[10];
 	M_TYPE type;
 	int target;
 	int cycles;
 } DASM_RES;
 
+//try to use DAsmEx instead
+int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc);
 int DAsmEx(unsigned short address, DASM_RES *res);
+void DAsmBlock(unsigned short address, int length);

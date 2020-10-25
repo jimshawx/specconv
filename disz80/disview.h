@@ -46,25 +46,6 @@ typedef struct
 	int target;
 } ASM_ENTRY;
 
-
-//code dest (absolute) jump (jp)
-//data dest
-//data src
-//code dest relative
-//data dest relative
-//data src relative
-//code dest (absolute) subroutine (call)
-typedef enum
-{
-	M_CDST=1,
-	M_DDSTB=2,
-	M_DSRCB=4,
-	M_DDSTW=16,
-	M_DSRCW=32,
-	M_CDSTR=8,
-	M_CDSTS=64,
-} M_TYPE;
-
 void disassemble_plain(void);
 void disassemble_advanced(void);
 unsigned short find_next_pc(void);

@@ -16,6 +16,7 @@
 #include "emu.h"
 #include "dbgmem.h"
 #include "dasm.h"
+#include "logger.h"
 
 //---------------------------------------------------------------------------------------
 //
@@ -539,13 +540,16 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 	char *instr = res->instr;
 	int *loc = &res->target;
 	M_TYPE *code = &res->type;
+	unsigned char *bytes = res->bytes;
 
 	unsigned char ins = peek_fast(address++);
+	*bytes++ = ins;
 
 	switch(ins)
 	{
 		case 0xCB:
 			ins = peek_fast(address++);
+			*bytes++ = ins;
 			*code = mnemtypeCB[ins];
 			T = mnemonicsCB[ins];
 			res->cycles = mnemtimeCB[ins];
@@ -553,6 +557,7 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 
 		case 0xED:
 			ins = peek_fast(address++);
+			*bytes++ = ins;
 			*code = mnemtypeED[ins];
 			T = mnemonicsED[ins];
 			res->cycles = mnemtimeED[ins];
@@ -564,6 +569,7 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 			C = 'y';
 		case_fdX:
 			ins = peek_fast(address++);
+			*bytes++ = ins;
 			if (ins != 0xCB)
 			{
 				*code = mnemtypeXX[ins];
@@ -574,6 +580,8 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 			{
 				offset = peek_fast(address++);
 				ins = peek_fast(address++);
+				*bytes++ = offset;
+				*bytes++ = ins;
 				J = 1;
 				*code = mnemtypeXCB[ins];
 				T = mnemonicsXXCB[ins];
@@ -593,6 +601,7 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		strncpy(R, T, P-T);
 		R[P-T] = '\0';
 		signed char d = peek_fast(address++);
+		*bytes++ = (unsigned char)d;
 		sprintf(H, "%c%02X", d<0?'-':'+', d<0?-d:d);
 		strcat(R, H);
 		strcat(R, P+1);
@@ -611,7 +620,9 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		// imm8
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		sprintf(H, "%02X", peek_fast(address++));
+		unsigned char d = peek_fast(address++);
+		*bytes++ = d;
+		sprintf(H, "%02X", d);
 		strcat(instr, H);
 		strcat(instr, P+1);
 	}
@@ -621,8 +632,10 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		if (!J)
+		{
 			offset = peek_fast(address++);
-
+			*bytes++ = offset;
+		}
 		//strcat(instr, offset&0x80? "-":"+");
 		//J = (byte)(offset&0x80?256-offset:offset);
 		//sprintf(H, "%02X", J);
@@ -638,6 +651,8 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
 		*loc = peek_fastw(address); address += 2;
+		*bytes++ = (unsigned char)*loc;
+		*bytes++ = (unsigned char)(*loc>>8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
 		strcat(instr, H);
 		strcat(instr, P+1);
@@ -648,6 +663,8 @@ static int DAsm2(unsigned short address, DASM_RES *res)
 		strncpy(instr, R, P - R);
 		instr[P - R] = '\0';
 		*loc = peek_fastw(address); address += 2;
+		*bytes++ = (unsigned char)*loc;
+		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%04X", *loc);
 		strcat(instr, H);
 		strcat(instr, P + 1);
@@ -685,4 +702,22 @@ int DAsmEx(unsigned short address, DASM_RES *res)
 	static DASM_RES null_res;
 	if (res == NULL) res = &null_res;
 	return DAsm2(address, res);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void DAsmBlock(unsigned short address, int length)
+{
+	DASM_RES res;
+	unsigned short pc = address;
+	while (pc < address + length)
+	{
+		int size = DAsmEx(pc, &res);
+		elog("%04X %-10s  ", pc, res.instr);
+		for (int i = 0; i < size; i++)
+			elog("%02X ", res.bytes[i]);
+		elog("\n");
+		pc += (unsigned short)size;
+	}
 }

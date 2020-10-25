@@ -16,17 +16,14 @@
 #include "coverage.h"
 #include "dbgmem.h"
 #include "logger.h"
+#include "loaders.h"
+#include "dasm.h"
 
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
 static unsigned char retrieve_tape_bits(int cycles_used);
 static void screen_update(void);
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-extern int DAsm(char *instr, unsigned short address, int *code, int *loc);
 
 //---------------------------------------------------------------------------------------
 //
@@ -156,6 +153,8 @@ void reset_machine(void)
 
 	machine.mf3.ff_nmi_pending = 0;
 	machine.mf3.ff_paged_in = 0;
+
+	reset_hotpatches();
 }
 
 //---------------------------------------------------------------------------------------
@@ -531,14 +530,14 @@ unsigned char in(unsigned short p)
 		page_multiface128(p & 0x80);
 		return 0;
 	}
-
+	else
 	//MF3 (ports are switched from MF128)
 	if (machine.has_mf3 && (p & 0x0074) == 0x34)
 	{
 		page_multiface3(~p & 0x80);
 		return 0;
 	}
-
+	else
 	//MF1
 	//https://k1.spdns.de/Vintage/Sinclair/82/Peripherals/Multiface%20I%2C%20128%2C%20and%20%2B3%20(Romantic%20Robot)/MF1/Technical%20Information/
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
@@ -546,6 +545,10 @@ unsigned char in(unsigned short p)
 	{
 		page_multiface1(p & 0x80);
 		return kempston_keys;
+	}
+	else if (p == 0x009F)
+	{
+		elog("Multiface Protection Detected! IN from port %02X!\n", p);
 	}
 
 	//multifaces hide Kempston interface, providing their own
@@ -812,18 +815,23 @@ void out(unsigned short p, unsigned char d)
 		machine.mf128.ff_nmi_pending = 0;
 		return;
 	}
-
+	else
 	// port xxxx-xxxx-x011-x1xx (usually ports 63,191 or 0x3F, 0xBF, bit A7 of address indicates page out/in
 	if (machine.has_mf3 && (p & 0x0074) == 0x34)
 	{
 		machine.mf3.ff_nmi_pending = 0;
 		return;
 	}
-
+	else
 	// port xxxx-xxxx-x001-xx1x (usually 0x1F, 0x9F bit A7 of address indicates page in/out)
 	if (machine.has_mf1 && (p & 0x0072) == 0x12)
 	{
 		machine.mf1.ff_nmi_pending = 0;
+		return;
+	}
+	else if (p == 0x009F)
+	{
+		elog("Multiface Protection Detected! OUT to port %02X!\n", p);
 		return;
 	}
 
@@ -1222,10 +1230,9 @@ unsigned short emulate_next(void)
 
 	if (instruction_log)
 	{
-		int code, loc;
-		char instr[256];
-		DAsm(instr, sregs->pc, &code, &loc);
-		elog("%04X %s", sregs->pc, instr);
+		DASM_RES dasm;
+		DAsmEx(sregs->pc, &dasm);
+		elog("%04X %s\n", sregs->pc, dasm.instr);
 	}
 
 	if (machine.has_shadow_roms)
