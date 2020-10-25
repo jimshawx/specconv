@@ -744,6 +744,7 @@ static void retn(void)
 
 static void reti(void)
 {
+	//regs.iff1 = regs.iff2;
 	regs.pc = pop();
 	regs.memptr = regs.pc;
 }

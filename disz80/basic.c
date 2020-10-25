@@ -960,27 +960,9 @@ void compress_token(ZXTOKEN *t, char *literal)
 	t->next_token = w;
 }
 
-//void merge_literals(void)
-//{
-//	//we generated 'TO' and 'THEN' as literals. Need to replace them with keywords
-//
-//	curr_token = token_head;
-//	while (curr_token != NULL)
-//	{
-//		if (literal_matches(curr_token, "TO"))
-//			compress_token(curr_token, "TO");
-//		else if (literal_matches(curr_token, "THEN"))
-//			compress_token(curr_token, "THEN");
-//
-//		curr_token = curr_token->next_token;
-//	}
-//}
-
 void convert_tokens(void)
 {
 	program = programbuffer = malloc(1000000);
-
-	//merge_literals();
 
 	ZXTOKEN *prev_token = NULL;
 	curr_token = token_head;
