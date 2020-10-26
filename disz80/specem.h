@@ -8,6 +8,7 @@ enum
 	EMU_RUN,
 	EMU_STEPOVER,
 	EMU_STEPINTO,
+	EMU_STEPOUT
 };
 
 void set_emu_state(int state);
@@ -25,7 +26,8 @@ typedef enum
 	DLG_BASIC,
 	DLG_SYSVAR,
 	DLG_ZXGFX,
-	DIALOG_ID_MAX = DLG_ZXGFX
+	DLG_TAPEINFO,
+	DIALOG_ID_MAX = DLG_TAPEINFO
 } DIALOG_ID;
 
 #define UI_FONT_NAME "Consolas"

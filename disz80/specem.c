@@ -36,6 +36,7 @@
 #include "gfxview.h"
 #include "labels.h"
 #include "dasm.h"
+#include "breakpoint.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -51,6 +52,7 @@ HWND fpu_dialog;
 HWND basic_dialog;
 HWND sysvar_dialog;
 HWND pctrace_dialog;
+HWND tapeinfo_dialog;
 HMENU main_menu;
 HMENU popup_menu;
 HCURSOR hourglass, old_cursor;
@@ -69,9 +71,6 @@ char coverage_class[] = "speccovCLASS";
 void show_startup(void);
 void update_display(void);
 static void update_status_bar(void);
-int toggle_breakpoint(unsigned short pc);
-void set_breakpoint(unsigned short pc);
-void set_temp_breakpoint(unsigned short pc);
 
 extern void paint_screen(HDC hdc);
 
@@ -85,6 +84,7 @@ void update_pctrace_view(void);
 void update_basic_view(void);
 void update_sysvars_view(void);
 void update_gfx_view(void);
+void update_tapeinfo_view(void);
 
 static struct
 {
@@ -103,6 +103,7 @@ static struct
 	{0,ID_VIEW_BASIC, update_basic_view},
 	{0,ID_VIEW_SYSVARS, update_sysvars_view},
 	{0,ID_VIEW_GFX, update_gfx_view},
+	{0,ID_VIEW_TAPEINFO, update_tapeinfo_view},
 };
 
 void set_rom_menu(int machine_no)
@@ -181,6 +182,71 @@ int get_current_line()
 	int start = 0, end = 0;
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 	return (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void go(void)
+{
+	update_display();
+	remove_all_temp_breakpoints();
+	emulating = EMU_RUN;
+	SetFocus(emu_window);
+}
+
+static void stop(void)
+{
+	if (emulating)
+	{
+		emulating = EMU_STOP;
+		update_display();
+		disview_skip_to_pc();
+	}
+}
+
+static void stepover(void)
+{
+//want to use stepinto when next instruction is
+//a dead end, ie. ret, reti, retn, jp NN, jp (hl), jp (ix), jp (iy)
+	unsigned short pc;
+	pc = get_regs()->pc;
+	unsigned char i0 = peek_fast(pc);
+	if (i0 == 0xC9 || i0 == 0xE9 || i0 == 0xC3)//ret, jp (hl), jp NN
+	{
+		emulating = EMU_STEPINTO;
+		return;
+	}
+	else if (i0 == 0xDD || i0 == 0xED || i0 == 0xFD)
+	{
+		unsigned char i1 = peek_fast((unsigned short)(pc + 1));
+		if ((i0 == 0xDD && i1 == 0xE9)//jp (ix)
+			|| (i0 == 0xFD && i1 == 0xE9)//jp (iy)
+			|| (i0 == 0xED && i1 == 0x4D)//reti
+			|| (i0 == 0xED && i1 == 0x45))//retn
+		{
+			emulating = EMU_STEPINTO;
+			return;
+		}
+	}
+
+	remove_all_temp_breakpoints();
+
+	pc = find_next_pc();
+	set_temp_breakpoint(pc);
+	emulating = EMU_STEPOVER;
+}
+
+static void stepinto(void)
+{
+	remove_all_temp_breakpoints();
+	emulating = EMU_STEPINTO;
+}
+
+static void stepout(void)
+{
+	remove_all_temp_breakpoints();
+	emulating = EMU_STEPOUT;
 }
 
 //---------------------------------------------------------------------------------------
@@ -830,6 +896,62 @@ LRESULT CALLBACK AddressDialogProc(
 	}
 	return 0;
 }
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK TapeInfoDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			SendDlgItemMessage(hwndDlg, IDC_TAPEINFOLIST, LB_RESETCONTENT, 0, 0);
+		}
+		return 0;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
+				case IDC_TAPEINFOLIST:
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_TAPEINFOLIST, LB_GETCURSEL, 0, 0);
+						set_tape_position(sel);
+					}
+					break;
+			}
+			break;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_TAPEINFOLIST), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_TAPEINFOLIST), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
+
+		case WM_CLOSE:
+			set_dialog_status(DLG_TAPEINFO, 0);
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
+	}
+	return 0;
+}
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -991,7 +1113,7 @@ LRESULT CALLBACK WindowProc(
 						break;
 
 					case ID_VIEW_TAPEINFO:
-						show_tape_info();
+						toggle_dialog(tapeinfo_dialog, DLG_TAPEINFO, ~GetMenuState(main_menu, ID_VIEW_TAPEINFO, 0)&MF_CHECKED);
 						break;
 
 					case ID_EMULATE_GO:
@@ -1676,120 +1798,44 @@ LRESULT CALLBACK GfxDialogProc(
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-#define BP_ACTIVE 1
-#define BP_TEMP   2
-typedef struct
+static int is_returning(void)
 {
-	unsigned short pc;
-	unsigned int flags;
-} BREAKPOINT;
-
-BREAKPOINT breakpoints[100];
-int n_breakpoints;
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-void remove_breakpoint(int z)
-{
-	if (n_breakpoints==0)
-		return;
-	if (z < 0)
-		return;
-	memmove(breakpoints+z, breakpoints+z+1, sizeof(BREAKPOINT)*n_breakpoints-z-1);
-	n_breakpoints--;
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-void remove_all_temp_breakpoints(void)
-{
-	char dirty;
-	do
-	{
-		dirty = 0;
-		for (int i = 0; i < n_breakpoints; i++)
-			if (breakpoints[i].flags & BP_TEMP)
-			{
-				remove_breakpoint(i);
-				dirty = 1;
-				break;
-			}
-	} while (dirty);
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-int check_breakpoints()
-{
-	if (!n_breakpoints) return 0;
-
-	int z;
-	BREAKPOINT *bp = breakpoints;
+	//need to know if this is a ret instruction where the condition code is met
 	REG_PACK *regs = get_regs();
 
-	for (z = 0; z < n_breakpoints; z++, bp++)
+	//C0 ret nz
+	//C8 ret z
+	//C9 ret
+	//D0 ret nc
+	//D8 ret c
+	//E0 ret po
+	//E8 ret pe
+	//F0 ret p
+	//F8 ret m
+	//ED 4D reti
+	//ED 45 retn
+
+	unsigned char ret = peek_fast(regs->pc);
+	if (ret == 0xC9) return 1;
+
+	if ((ret & 0xC7) == 0xC0)
 	{
-		if (bp->pc == regs->pc && (bp->flags&BP_ACTIVE))
-		{
-			if (bp->flags & BP_TEMP)
-				remove_breakpoint(z);
-			return 1;
-		}
+		if (ret == 0xC0 && !(regs->b.f & FLAGS_ZF)) return 1;
+		if (ret == 0xC8 && (regs->b.f & FLAGS_ZF)) return 1;
+		if (ret == 0xD0 && !(regs->b.f & FLAGS_CF)) return 1;
+		if (ret == 0xD8 && (regs->b.f & FLAGS_CF)) return 1;
+		if (ret == 0xE0 && !(regs->b.f & FLAGS_PF)) return 1;
+		if (ret == 0xE8 && (regs->b.f & FLAGS_PF)) return 1;
+		if (ret == 0xF0 && !(regs->b.f & FLAGS_SF)) return 1;
+		if (ret == 0xF8 && (regs->b.f & FLAGS_SF)) return 1;
+		return 0;
 	}
-return 0;
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-int toggle_breakpoint(unsigned short pc)
-{
-	int x;
-	BREAKPOINT *bp = breakpoints;
-	for (x = 0; x < n_breakpoints; x++, bp++)
+	if (ret == 0xED)
 	{
-		if (bp->pc == pc)
-		{
-			bp->flags ^= BP_ACTIVE;
-			return 1;
-		}
+		ret = peek_fast(regs->pc + 1);
+		return ret == 0x4D || ret == 0x45;
 	}
-return 0;
-}
 
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-void set_breakpoint(unsigned short pc)
-{
-	breakpoints[n_breakpoints].pc = pc;
-	breakpoints[n_breakpoints].flags = BP_ACTIVE;
-	n_breakpoints++;
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-void set_temp_breakpoint(unsigned short pc)
-{
-	breakpoints[n_breakpoints].pc = pc;
-	breakpoints[n_breakpoints].flags = BP_ACTIVE|BP_TEMP;
-	n_breakpoints++;
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
-int get_breakpoint_status(unsigned short pc)
-{
-	for (int i = 0; i < n_breakpoints; i++)
-	{
-		if (breakpoints[i].pc == pc)
-			return breakpoints[i].flags;
-	}
 	return 0;
 }
 
@@ -1810,6 +1856,8 @@ LRESULT CALLBACK BreakPointProc(
 		case WM_INITDIALOG:
 			{
 			int z;
+			BREAKPOINT *breakpoints;
+			int n_breakpoints = get_breakpoints(&breakpoints);
 			SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_RESETCONTENT, 0,0);
 			for (z = 0; z < n_breakpoints; z++)
 			{
@@ -1838,8 +1886,8 @@ LRESULT CALLBACK BreakPointProc(
 					int i;
 					i = (int)SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_GETCURSEL,0,0);
 					SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_DELETESTRING, i,0);
-					//memmove(&breakpoints[i], &breakpoints[i+1], (n_breakpoints-i-1)*sizeof(BREAKPOINT));
-					//n_breakpoints--;
+					if (i-1 >= 0)
+						SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_SETCURSEL, i-1, 0);
 					remove_breakpoint(i);
 					}
 					break;
@@ -1853,6 +1901,8 @@ LRESULT CALLBACK BreakPointProc(
 					assert(buffer);
 					SendDlgItemMessage(hwndDlg, IDC_BPADDRESS, WM_GETTEXT, l+1, (LPARAM)buffer);
 					set_breakpoint((unsigned short)strtoul(buffer, NULL, 16));
+					BREAKPOINT *breakpoints;
+					int n_breakpoints = get_breakpoints(&breakpoints);
 					sprintf_s(txt, 18, "Active   0x%04X", breakpoints[n_breakpoints-1].pc);
 					SendDlgItemMessage(hwndDlg, IDC_BPLIST, LB_ADDSTRING, 0, (LPARAM)txt);
 					free(buffer);
@@ -1912,6 +1962,32 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 				case 'G':
 					DialogBox(dis_instance, (LPCTSTR)IDD_GOTOADDRESS, hwndDlg, (DLGPROC)AddressDialogProc);
 					break;
+
+				case VK_F5://continue
+					go();
+					break;
+
+				case VK_F9://breakpoint
+					{
+						int line = get_current_line();
+
+						if (toggle_breakpoint(get_pc_at_line(line)) == 0)
+							set_breakpoint(get_pc_at_line(line));
+					}
+					update_display();
+					break;
+
+				case VK_F10://step over
+					stepover();
+					break;
+
+				case VK_F11://step into (shift F11 - step out)
+					if (GetAsyncKeyState(VK_LSHIFT))
+						stepout();
+					else
+						stepinto();
+					break;
+
 			}
 			break;
 		/*
@@ -1979,6 +2055,13 @@ LRESULT CALLBACK DialogProc(
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 
+			//put the symbols on the tape buttons
+			SetDlgItemTextW(hwndDlg, IDC_PLAY_TAPE, L"\x23f5\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_STOP_TAPE, L"\x23f9\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_REW_TAPE, L"\x23ea\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_FF_TAPE, L"\x23e9\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_RESET_TAPE, L"\x23ee\xfe0e");
+
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_EXLIMITTEXT, 0, 65536*256);
 
@@ -2014,61 +2097,23 @@ LRESULT CALLBACK DialogProc(
 					break;
 
 				case IDC_GO:
-					{
-						update_display();
-						remove_all_temp_breakpoints();
-						emulating = EMU_RUN;
-						SetFocus(emu_window);
-					}
+					go();
 					break;
-
+					
 				case IDC_STOP:
-					if (emulating)
-					{
-						emulating = EMU_STOP;
-						update_display();
-						disview_skip_to_pc();
-					}
+					stop();
 					break;
 
 				case IDC_STEPOVER:
-					{
-						//want to use stepinto when next instruction is
-						//a dead end, ie. ret, reti, retn, jp NN, jp (hl), jp (ix), jp (iy)
-						unsigned short pc;
-						pc = get_regs()->pc;
-						unsigned char i0 = peek_fast(pc);
-						if (i0 == 0xC9 || i0 == 0xE9 || i0 == 0xC3)//ret, jp (hl), jp NN
-						{
-							emulating = EMU_STEPINTO;
-							break;
-						}
-						else if (i0 == 0xDD || i0 == 0xED || i0 == 0xFD)
-						{
-							unsigned char i1 = peek_fast((unsigned short)(pc + 1));
-							if ((i0 == 0xDD && i1 == 0xE9)//jp (ix)
-								|| (i0 == 0xFD && i1 == 0xE9)//jp (iy)
-								|| (i0 == 0xED && i1 == 0x4D)//reti
-								|| (i0 == 0xED && i1 == 0x45))//retn
-							{
-								emulating = EMU_STEPINTO;
-								break;
-							}
-						}
-
-						remove_all_temp_breakpoints();
-						
-						pc = find_next_pc();
-						set_temp_breakpoint(pc);
-						emulating = EMU_STEPOVER;
-					}
+					stepover();
 					break;
 
 				case IDC_STEPINTO:
-					{
-						remove_all_temp_breakpoints();
-						emulating = EMU_STEPINTO;
-					}
+					stepinto();
+					break;
+
+				case IDC_STEPOUT:
+					stepout();
 					break;
 
 				case IDC_BREAKPOINT:
@@ -2434,6 +2479,18 @@ void update_sysvars_view(void)
 	SendDlgItemMessage(sysvar_dialog, IDC_SYSVAREDIT, EM_LINESCROLL, 0, dlgLine);
 }
 
+void update_tapeinfo_view(void)
+{
+	char *tapeinfo = show_tape_info();
+	char *line = tapeinfo;
+	while (line[0] != '\0')
+	{
+		SendDlgItemMessage(tapeinfo_dialog, IDC_TAPEINFOLIST, LB_ADDSTRING, 0, (LPARAM)line);
+		line += strlen(line) + 1;
+	}
+	free(tapeinfo);
+}
+
 void update_gfx_view(void) {}
 
 void update_display(void)
@@ -2568,7 +2625,7 @@ int WINAPI WinMain(
 	dis_window = CreateWindowEx(ex_style, specconv_class, "Speccy Decompiler", style, 50,50, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hInstance, 0);
 	main_menu = LoadMenu(hInstance, (LPCTSTR)IDR_MENU1);
 	SetMenu(dis_window, main_menu);
-	dis_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_DISDIALOG, dis_window, (DLGPROC)DialogProc);
+	dis_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_DISDIALOG, dis_window, (DLGPROC)DialogProc);
 	GetWindowRect(dis_dialog, &rect);
 	AdjustWindowRectEx(&rect, style , TRUE, ex_style);
 	SetWindowPos(dis_window, NULL, 0,0, rect.right - rect.left, rect.bottom - rect.top, SWP_NOMOVE|SWP_NOZORDER);
@@ -2630,6 +2687,7 @@ int WINAPI WinMain(
 
 	basic_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_BASIC, dis_window, (DLGPROC)BASICDialogProc);
 	sysvar_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_SYSVARS, dis_window, (DLGPROC)SYSVARDialogProc);
+	tapeinfo_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_TAPEINFO, dis_window, (DLGPROC)TapeInfoDialogProc);
 
 	hbmp = LoadBitmap(hInstance, (LPCSTR)IDB_BACKGROUND);
 	background = CreatePatternBrush(hbmp);
@@ -2692,11 +2750,16 @@ int WINAPI WinMain(
 	quit = 0;
 	do
 	{
-		if (emulating==EMU_RUN || emulating == EMU_STEPOVER)
+		if (emulating==EMU_RUN || emulating == EMU_STEPOVER || emulating == EMU_STEPOUT)
 		{
 			int granularity = 10000;
 			while (granularity--)
 			{
+				if (emulating == EMU_STEPOUT && is_returning())
+				{
+					emulating = EMU_STEPINTO;
+					break;
+				}
 				emulate_next();
 				if (check_breakpoints())
 				{

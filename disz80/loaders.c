@@ -71,6 +71,7 @@ static void rom_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -92,6 +93,7 @@ static void rom_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -161,6 +163,7 @@ static void speedlock_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -211,7 +214,7 @@ static LOADER speedlock_loader =
 /*
 Alkatraz
 e.g. 720, Cobra
-Status - ??
+Status - instant tape loading error. odd, because the variant loader is just fine.
 
 LD-SAMPLE	INC B
 			JR NZ,LD-SAMPLE2
@@ -323,13 +326,13 @@ static LOADER alkatraz_loader =
 	alkatraz_detect_fn,
 	6,
 	alkatraz_loader_fn,
-	0,//ACTIVE
+	0//ACTIVE
 };
 
 /*
 "Variant" Alkatraz
 e.g Gauntlet III, Outrun Europa, Shadow Dancer
-Status - ??
+Status - OK
 
 LD-SAMPLE	INC B
 			JR NZ,LD-SAMPLE2
@@ -451,6 +454,7 @@ static void bleepload_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -533,6 +537,7 @@ static void microsphere_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -615,6 +620,7 @@ static void paulowens_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -635,6 +641,7 @@ static void paulowens_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -705,6 +712,7 @@ static void dinaload_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -726,6 +734,7 @@ static void dinaload_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -796,6 +805,7 @@ static void search_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -875,6 +885,7 @@ static void search_variant_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -949,6 +960,7 @@ static void digital_integration_loader_fn(void)
 			regs->pc = peek_fastw(regs->sp);
 			regs->sp += 2;
 			tape_cycles += 11; cycles_used += 11;
+			tape_cycles -= last_cycles_used;
 			return;
 		}
 		tape_cycles += 5; cycles_used += 5;
@@ -1023,7 +1035,7 @@ void detect_loader(unsigned short pc)
 		{
 			poke_fast(loader_address, 0xED);
 			poke_fast(loader_address + 1, loader->hotpatch_number);
-			elog("[PATCH] patched a loader (%s) at %04X (%d) - hotpatch # %u\n", loader->name, loader_address, loader_address, loader->hotpatch_number);
+			elog("[PATCH] patched '%s' at %04X (%d) - hotpatch # %u\n", loader->name, loader_address, loader_address, loader->hotpatch_number);
 			return;
 		}
 	}

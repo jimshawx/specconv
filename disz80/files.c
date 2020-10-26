@@ -368,7 +368,7 @@ int tzx_block_size(void *data, int block_id)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-void show_tape_info()
+char *show_tape_info(void)
 {
 	const int tsize = 128000;
 	char *tinfo=malloc(tsize);
@@ -376,15 +376,17 @@ void show_tape_info()
 
 	TAPE_ENTRY *view_entry;
 
+	tinfo[0] = '\0';
+
 	if (!curr_tape)
-		return;
+		return tinfo;
 
 	view_entry = curr_tape;
 
 	while (view_entry)
 	{
 		if (!view_entry)
-			return;
+			return tinfo;
 
 		switch (view_entry->type)
 		{
@@ -720,11 +722,11 @@ void show_tape_info()
 				break;
 
 		}
+		*tptr++ = '\0';
 		view_entry = view_entry->next;
 	}
-
-	MessageBox(dis_window, tinfo, "Tape Info", MB_OK);
-	free(tinfo);
+	*tptr++ = '\0';
+	return tinfo;
 }
 
 //--------------------------------------------------------------------------------------
@@ -1879,6 +1881,14 @@ void reset_tape(void)
 	tape.state = TS_STOPPED;
 	curr_entry = curr_tape;
 }
+
+void set_tape_position(int index)
+{
+	reset_tape();
+	while (index-- && curr_entry != NULL && curr_entry->next != NULL)
+		curr_entry = curr_entry->next;
+}
+
 unsigned char get_next_bitX(int elapsed);
 unsigned char get_next_bit(int elapsed)
 {

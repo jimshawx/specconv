@@ -27,8 +27,7 @@ extern HWND dis_dialog;
 #include "labels.h"
 #include "coverage.h"
 #include "trace.h"
-
-int get_breakpoint_status(unsigned short pc);
+#include "breakpoint.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -983,7 +982,7 @@ void disassemble_advanced(void)
 			row.autocomment = NULL;
 
 			//breakpoint
-			row.breakpoint = (get_breakpoint_status((unsigned short)pc) & 1) ? "*" : " ";
+			row.breakpoint = (get_breakpoint_status((unsigned short)pc) & BP_ACTIVE) ? "*" : " ";
 		}
 		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{

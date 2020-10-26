@@ -28,6 +28,8 @@
 #define IDD_LABELNAME                   132
 #define IDD_LABELNAME1                  133
 #define IDD_GOTOADDRESS                 133
+#define IDD_DIALOG1                     134
+#define IDD_TAPEINFO                    134
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -112,6 +114,7 @@
 #define IDC_PCTRACE                     1086
 #define IDC_BUTTON1                     1087
 #define IDC_SAVE                        1087
+#define IDC_STEPOUT                     1087
 #define IDC_SLIDER1                     1088
 #define IDC_OFFSETSLIDER                1088
 #define IDC_SCROLLBAR1                  1089
@@ -122,6 +125,8 @@
 #define IDC_GOTOADDRESS                 1093
 #define IDC_CANCELADDRESS               1094
 #define IDC_ADDRESSEDIT                 1095
+#define IDC_TAPEINFOCLOSE               1096
+#define IDC_TAPEINFOLIST                1097
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -170,9 +175,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        134
+#define _APS_NEXT_RESOURCE_VALUE        136
 #define _APS_NEXT_COMMAND_VALUE         40046
-#define _APS_NEXT_CONTROL_VALUE         1096
+#define _APS_NEXT_CONTROL_VALUE         1098
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif
