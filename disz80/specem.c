@@ -37,6 +37,7 @@
 #include "labels.h"
 #include "dasm.h"
 #include "breakpoint.h"
+#include "asm.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -2587,6 +2588,8 @@ int WINAPI WinMain(
 
 	err = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if (err != S_OK) return 0;
+
+	test_asm();
 
 	InitCommonControls();
 	

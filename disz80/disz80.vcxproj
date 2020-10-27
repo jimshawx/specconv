@@ -223,6 +223,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="asm.c" />
     <ClCompile Include="ay8912.c" />
     <ClCompile Include="basic.c" />
     <ClCompile Include="breakpoint.c" />
@@ -261,6 +262,7 @@
     <ClCompile Include="zxgfx2c.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="asm.h" />
     <ClInclude Include="ay8912.h" />
     <ClInclude Include="basic.h" />
     <ClInclude Include="breakpoint.h" />
