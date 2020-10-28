@@ -57,9 +57,9 @@ static const char * const mnemonics[256] =
 	"cp b", "cp c", "cp d", "cp e", "cp h", "cp l", "cp (hl)", "cp a",
 	"ret nz", "pop bc", "jp nz,&", "jp &",      "call nz,&", "push bc", "add *", "rst 00h",
 	"ret z",  "ret",    "jp z,&",  "pfx_cb",    "call z,&", "call &", "adc *", "rst 08h",
-	"ret nc", "pop de", "jp nc,&", "out a,(*)", "call nc,&", "push de", "sub *", "rst 10h",
+	"ret nc", "pop de", "jp nc,&", "out (*),a", "call nc,&", "push de", "sub *", "rst 10h",
 	"ret c",  "exx",    "jp c,&",  "in a,(*)",  "call c,&", "pfx_dd", "sbc *", "rst 18h",
-	"ret po", "pop hl", "jp po,&", "ex hl,(sp)","call po,&", "push hl", "and *", "rst 20h",
+	"ret po", "pop hl", "jp po,&", "ex (sp),hl","call po,&", "push hl", "and *", "rst 20h",
 	"ret pe", "jp (hl)","jp pe,&", "ex de,hl",  "call pe,&", "pfx_ed", "xor *", "rst 28h",
 	"ret p",  "pop af",  "jp p,&", "di",        "call p,&", "push af", "or *", "rst 30h",
 	"ret m",  "ld sp,hl","jp m,&", "ei",        "call m,&", "pfx_fd", "cp *", "rst 38h"
@@ -345,7 +345,7 @@ static const char * const mnemonicsXX[256] =
 	"fdh", "fdh", "fdh", "pfx_cb", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "pfx_dd", "fdh", "fdh",
-	"fdh", "pop i%", "fdh", "ex i%,(sp)", "fdh", "push i%", "fdh", "fdh",
+	"fdh", "pop i%", "fdh", "ex (sp),i%", "fdh", "push i%", "fdh", "fdh",
 	"fdh", "jp (i%)", "fdh", "fdh", "fdh", "pfx_ed", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "ld sp,i%", "fdh", "fdh", "fdh", "pfx_fd", "fdh", "fdh"

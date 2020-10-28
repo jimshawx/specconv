@@ -5,6 +5,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <assert.h>
+#include <stdio.h>
 
 #include "logger.h"
 
@@ -45,16 +46,19 @@ typedef struct
 
 static char is_A(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'a' && reg[1] == '\0';
 }
 
 static char is_F(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'f' && reg[1] == '\0';
 }
 
 static unsigned char R8(char *reg)
 {
+	if (reg == NULL) return 0;
 	if (reg[0] == 'b') return 0;
 	if (reg[0] == 'c') return 1;
 	if (reg[0] == 'd') return 2;
@@ -75,41 +79,49 @@ static unsigned char R8(char *reg)
 
 static char is_R(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'r' && reg[1] == '\0';
 }
 
 static char is_I(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'i' && reg[1] == '\0';
 }
 
 static char is_R8(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] >= 'a' && reg[0] <= 'l' && reg[1] == '\0';
 }
 
 static char is_IXL(char *reg)
 {
+	if (reg == NULL) return 0;
 	return (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'l' && reg[3] == '\0');
 }
 
 static char is_IXH(char *reg)
 {
+	if (reg == NULL) return 0;
 	return (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'h' && reg[3] == '\0');
 }
 
 static char is_IYL(char *reg)
 {
+	if (reg == NULL) return 0;
 	return (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'l' && reg[3] == '\0');
 }
 
 static char is_IYH(char *reg)
 {
+	if (reg == NULL) return 0;
 	return (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'h' && reg[3] == '\0');
 }
 
 static char is_R16sp(char *reg)
 {
+	if (reg == NULL) return 0;
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0') ||
@@ -118,6 +130,7 @@ static char is_R16sp(char *reg)
 
 static char is_R16af(char *reg)
 {
+	if (reg == NULL) return 0;
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0') ||
@@ -126,6 +139,7 @@ static char is_R16af(char *reg)
 
 static char is_R16ix(char *reg)
 {
+	if (reg == NULL) return 0;
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'i' && reg[1] == 'x' && reg[2] == '\0') ||
@@ -134,6 +148,7 @@ static char is_R16ix(char *reg)
 
 static char is_R16iy(char *reg)
 {
+	if (reg == NULL) return 0;
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'i' && reg[1] == 'y' && reg[2] == '\0') ||
@@ -155,96 +170,141 @@ static unsigned char R16(char *reg)
 
 static char is_DE(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0';
 }
 
 static char is_HL(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0';
 }
 
 static char is_SP(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0';
 }
 
 static char is_IX(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'i' && reg[1] == 'x' && reg[2] == '\0';
 }
 
 static char is_IY(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'i' && reg[1] == 'y' && reg[2] == '\0';
 }
 
 static char is_AF(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\0';
 }
 
 static char is_AFalt(char *reg)
 {
+	if (reg == NULL) return 0;
 	return reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\'' && reg[3] == '\0';
 }
 
 static char is_imm8(char *mem)
 {
-	return isxdigit(mem[0]) && isxdigit(mem[1]) && mem[2] == 'h' && mem[3] == '\0';
+	if (mem == NULL) return 0;
+	size_t s = strlen(mem);
+	char *end=NULL;
+	if (mem[s-1] == 'h')
+	{
+		int val = strtol(mem, &end, 16);
+		if (val < -128 || val > 255) return 0;
+		if (end != NULL && *end == 'h') return 1;
+	}
+	else
+	{
+		int val = strtol(mem, &end, 10);
+		if (val < -128 || val > 255) return 0;
+		if (end != NULL && *end == '\0') return 1;
+	}
+	return 0;
 }
 
 static unsigned char imm8(char *mem)
 {
-	return (unsigned char)strtoul(mem, NULL, 16);
+	return (unsigned char)strtol(mem, NULL, 16);
 }
 
 static char is_imm16(char *mem)
 {
-	return isxdigit(mem[0]) && isxdigit(mem[1]) && isxdigit(mem[2]) && isxdigit(mem[3]) && mem[4] == 'h' && mem[5] == '\0';
+	if (mem == NULL) return 0;
+	size_t s = strlen(mem);
+	char *end = NULL;
+	if (mem[s - 1] == 'h')
+	{
+		int val = strtol(mem, &end, 16);
+		if (val < -32768 || val > 65535) return 0;
+		if (end != NULL && *end == 'h') return 1;
+	}
+	else
+	{
+		int val = strtol(mem, &end, 10);
+		if (val < -32768 || val > 65535) return 0;
+		if (end != NULL && *end == '\0') return 1;
+	}
+	return 0;
 }
 
-static unsigned char imm16(char *mem)
+static unsigned short imm16(char *mem)
 {
-	return (unsigned char)strtoul(mem, NULL, 16);
+	return (unsigned short)strtol(mem, NULL, 16);
 }
 
 static char is_refHL(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(hl)") == 0;
 }
 
 static char is_refBC(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(bc)") == 0;
 }
 
 static char is_refDE(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(de)") == 0;
 }
 
 static char is_refSP(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(sp)") == 0;
 }
 
 static char is_refIX(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(ix)") == 0;
 }
 
 static char is_refIY(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(iy)") == 0;
 }
 
 static char is_refC(char *ref)
 {
+	if (ref == NULL) return 0;
 	return strcmp(ref, "(c)") == 0;
 }
 
 static char is_refIXd(char *ref)
 {
+	if (ref == NULL) return 0;
 	size_t s = strlen(ref);
 	if (strncmp(ref, "(ix", 3) == 0 && ref[s - 1] == ')')
 	{
@@ -257,6 +317,7 @@ static char is_refIXd(char *ref)
 
 static char is_refIYd(char *ref)
 {
+	if (ref == NULL) return 0;
 	size_t s = strlen(ref);
 	if (strncmp(ref, "(iy", 3) == 0 && ref[s - 1] == ')')
 	{
@@ -277,6 +338,7 @@ static char immd8(char *ref)
 
 static char is_refi8(char *ref)
 {
+	if (ref == NULL) return 0;
 	size_t s = strlen(ref);
 	if (ref[0] == '(' && ref[s - 1] == ')')
 	{
@@ -297,6 +359,7 @@ static unsigned char refi8(char *ref)
 
 static char is_refi16(char *ref)
 {
+	if (ref == NULL) return 0;
 	size_t s = strlen(ref);
 	if (ref[0] == '(' && ref[s - 1] == ')')
 	{
@@ -307,7 +370,7 @@ static char is_refi16(char *ref)
 	return 0;
 }
 
-static unsigned char refi16(char *ref)
+static unsigned short refi16(char *ref)
 {
 	size_t s = strlen(ref);
 	char tmp[10] = { 0 };
@@ -317,6 +380,7 @@ static unsigned char refi16(char *ref)
 
 static char is_callCC(char *cc)
 {
+	if (cc == NULL) return 0;
 	return (cc[0] == 'n' && cc[1] == 'z' && cc[2] == '\0') ||
 		(cc[0] == 'z' && cc[1] == '\0') ||
 		(cc[0] == 'n' && cc[1] == 'c' && cc[2] == '\0') ||
@@ -343,6 +407,7 @@ static unsigned char callCC(char *cc)
 
 static char is_jrCC(char *cc)
 {
+	if (cc == NULL) return 0;
 	return (cc[0] == 'n' && cc[1] == 'z' && cc[2] == '\0') ||
 		(cc[0] == 'z' && cc[1] == '\0') ||
 		(cc[0] == 'n' && cc[1] == 'c' && cc[2] == '\0') ||
@@ -361,6 +426,7 @@ static unsigned char jrCC(char *cc)
 
 static char is_rstN(char *rst)
 {
+	if (rst == NULL) return 0;
 	unsigned char i8 = imm8(rst);
 	return (i8 == 0x00 ||
 		i8 == 0x08 ||
@@ -389,6 +455,7 @@ static unsigned char rstN(char *rst)
 
 static char is_bitN(char *bit)
 {
+	if (bit == NULL) return 0;
 	return bit[0] >= '0' && bit[0] <= '7' && bit[1] == '\0';
 }
 
@@ -435,7 +502,7 @@ static void ld(DECODER *dec, ASTATE *status)
 	{
 		EMIT(0xDD); EMIT(0x06 + (R8(dec->dst) << 3)); EMIT(imm8(dec->src));
 	}
-	else if ((is_IYL(dec->dst) || is_iYH(dec->dst)) && is_imm8(dec->src))
+	else if ((is_IYL(dec->dst) || is_IYH(dec->dst)) && is_imm8(dec->src))
 	{
 		EMIT(0xFD); EMIT(0x06 + (R8(dec->dst) << 3)); EMIT(imm8(dec->src));
 	}
@@ -453,7 +520,7 @@ static void ld(DECODER *dec, ASTATE *status)
 	}
 	else if (is_refHL(dec->dst) && is_R8(dec->src))
 	{
-		EMIT(0x70 + (R8(dec->dst) << 3));
+		EMIT(0x70 + R8(dec->src));
 	}
 	else if (is_refIXd(dec->dst) && is_R8(dec->src))
 	{
@@ -483,9 +550,9 @@ static void ld(DECODER *dec, ASTATE *status)
 	{
 		EMIT(0x1A);
 	}
-	else if (is_A(dec->dst) && is_imm16(dec->src))
+	else if (is_A(dec->dst) && is_refi16(dec->src))
 	{
-		EMIT(0x3A); EMIT16(imm16(dec->src));
+		EMIT(0x3A); EMIT16(refi16(dec->src));
 	}
 	else if (is_refBC(dec->dst) && is_A(dec->src))
 	{
@@ -495,9 +562,9 @@ static void ld(DECODER *dec, ASTATE *status)
 	{
 		EMIT(0x12);
 	}
-	else if (is_imm16(dec->dst) && is_A(dec->src))
+	else if (is_refi16(dec->dst) && is_A(dec->src))
 	{
-		EMIT(0x32); EMIT16(imm16(dec->dst));
+		EMIT(0x32); EMIT16(refi16(dec->dst));
 	}
 	else if (is_A(dec->dst) && is_I(dec->src))
 	{
@@ -519,7 +586,7 @@ static void ld(DECODER *dec, ASTATE *status)
 	// 16-Bit Load Group
 	else if (is_R16sp(dec->dst) && is_imm16(dec->src))
 	{
-		EMIT(0x01 + R16(dec->dst)); EMIT16(imm16(dec->src));
+		EMIT(0x01 + (R16(dec->dst)<<4)); EMIT16(imm16(dec->src));
 	}
 	else if (is_IX(dec->dst) && is_imm16(dec->src))
 	{
@@ -578,7 +645,7 @@ static void ld(DECODER *dec, ASTATE *status)
 		status->error = 1;
 	}
 }
-static void incdec(DECODER *dec, ASTATE *status, unsigned char op)
+static char incdec(DECODER *dec, ASTATE *status, unsigned char op)
 {
 	if (is_R8(dec->dst))
 	{
@@ -606,11 +673,54 @@ static void incdec(DECODER *dec, ASTATE *status, unsigned char op)
 	}
 	else
 	{
-		status->error = 1;
+		return 0;
+	}
+	return 1;
+}
+static void inc(DECODER *dec, ASTATE *status)
+{
+	if (!incdec(dec, status, 0x04))
+	{
+		if (is_R16sp(dec->dst))
+		{
+			EMIT(0x03 + (R16(dec->dst)<<4));
+		}
+		else if (is_IX(dec->dst))
+		{
+			EMIT(0xDD); EMIT(0x23);
+		}
+		else if (is_IY(dec->dst))
+		{
+			EMIT(0xFD); EMIT(0x23);
+		}
+		else
+		{
+			status->error = 1;
+		}
 	}
 }
-static void inc(DECODER *dec, ASTATE *status) { incdec(dec, status, 0x04); }
-static void dec(DECODER *dec, ASTATE *status) { incdec(dec, status, 0x05); }
+static void dec(DECODER *dec, ASTATE *status)
+{
+	if (!incdec(dec, status, 0x05))
+	{
+		if (is_R16sp(dec->dst))
+		{
+			EMIT(0x0B + (R16(dec->dst)<<4));
+		}
+		else if (is_IX(dec->dst))
+		{
+			EMIT(0xDD); EMIT(0x2B);
+		}
+		else if (is_IY(dec->dst))
+		{
+			EMIT(0xFD); EMIT(0x2B);
+		}
+		else
+		{
+			status->error = 1;
+		}
+	}
+}
 static void rlca(DECODER *dec, ASTATE *status) { EMIT(0x7); }
 static void ex(DECODER *dec, ASTATE *status)
 {
@@ -677,12 +787,12 @@ static void halt(DECODER *dec, ASTATE *status) { EMIT(0x76); }
 static char alu8(DECODER *dec, ASTATE *status, unsigned char op)
 {
 	//remove explicit A dst
-	if (is_A(dec->dst) && (is_R8(dec->src) || is_imm8(dec->src) || is_refHL(dec->src) /*todo ix/iy+d */))
+	if (is_A(dec->dst) && dec->src && (is_R8(dec->src) || is_imm8(dec->src) || is_refHL(dec->src) || is_refIXd(dec->src) || is_refIYd(dec->src)))
 		dec->dst = dec->src;
 
 	if (is_R8(dec->dst))
 	{
-		EMIT(op + R8(dec->dst));
+		EMIT(0x80 + op + R8(dec->dst));
 	}
 	else if (is_refHL(dec->dst))
 	{
@@ -721,15 +831,15 @@ static void add(DECODER *dec, ASTATE *status)
 		// 16-Bit Arithmetic Group
 		if (is_HL(dec->dst) && is_R16sp(dec->src))
 		{
-			EMIT(0x05 + (R16(dec->src)<<4));
+			EMIT(0x09 + (R16(dec->src)<<4));
 		}
 		else if (is_IX(dec->dst) && is_R16ix(dec->src))
 		{
-			EMIT(0xDD); EMIT(0x05 + (R16(dec->src) << 4));
+			EMIT(0xDD); EMIT(0x09 + (R16(dec->src) << 4));
 		}
 		else if (is_IY(dec->dst) && is_R16iy(dec->src))
 		{
-			EMIT(0xFD); EMIT(0x05 + (R16(dec->src) << 4));
+			EMIT(0xFD); EMIT(0x09 + (R16(dec->src) << 4));
 		}
 		else
 		{
@@ -782,7 +892,7 @@ static void xor(DECODER *dec, ASTATE *status)
 	if (!alu8(dec, status, 0x5 << 3))
 		status->error = 1;
 }
-static void or (DECODER * dec, ASTATE * status)
+static void or(DECODER * dec, ASTATE * status)
 {
 	if (!alu8(dec, status, 0x6 << 3))
 		status->error = 1;
@@ -796,7 +906,7 @@ static void ret(DECODER *dec, ASTATE *status)
 {
 	if (is_callCC(dec->cond))
 	{
-		EMIT(0xC0 + callCC(dec->cond));
+		EMIT(0xC0 + (callCC(dec->cond)<<3));
 	}
 	else
 	{
@@ -889,7 +999,7 @@ static void rst(DECODER *dec, ASTATE *status)
 {
 	if (is_rstN(dec->dst))
 	{
-		EMIT(0xC7 + rstN(dec->dst));
+		EMIT(0xC7 + (rstN(dec->dst)<<3));
 	}
 	else
 	{
@@ -911,6 +1021,10 @@ static void in(DECODER *dec, ASTATE *status){
 	{
 		EMIT(0xED); EMIT(0x70);
 	}
+	else
+	{
+		status->error = 1;
+	}
 }
 
 static void out(DECODER *dec, ASTATE *status)
@@ -926,6 +1040,10 @@ static void out(DECODER *dec, ASTATE *status)
 	else if (is_refC(dec->dst) && is_imm8(dec->src) && imm8(dec->src) == 0)
 	{
 		EMIT(0xED); EMIT(0x71);
+	}
+	else
+	{
+		status->error = 1;
 	}
 }
 static void di(DECODER *dec, ASTATE *status) { EMIT(0xF3); }
@@ -1128,6 +1246,7 @@ static const PARSER parsers[] =
 	{"ccf",ccf},
 	{"halt", halt},
 	{"add",add},
+	{"and",and},
 	{"adc",adc},
 	{"sub",sub},
 	{"sbc",sbc},
@@ -1196,15 +1315,15 @@ static int asm(char *ins)
 	char *bits = strtok_s(tmp, sep, &ctx);
 
 	int bitidx = 0;
-	elog("input: %s\n", ins);
+	//elog("input: %s\n", ins);
 	while (bits != NULL && bitidx < 4)
 	{
 		decode.bits[bitidx++] = bits;
 
-		elog("%s\n", bits);
+		//elog("%s\n", bits);
 		bits = strtok_s(NULL,sep, &ctx);
 	}
-	elog("\n\n");
+	//elog("\n\n");
 
 	ASTATE status = { 0 };
 	const PARSER *p = parsers;
@@ -1224,7 +1343,7 @@ static int asm(char *ins)
 	}
 	else if (status.error)
 	{
-		elog("error % %d\n", status.error, status.position);
+		elog("############# error %d\n", status.error, status.position);
 		return 1;
 	}
 	else
@@ -1236,9 +1355,139 @@ static int asm(char *ins)
 	return 0;
 }
 
+static const char *const mnemonics[256] =
+{
+	"nop", "ld bc,#", "ld (bc),a", "inc bc", "inc b", "dec b", "ld b,*", "rlca",
+	"ex af,af'", "add hl,bc", "ld a,(bc)", "dec bc", "inc c", "dec c", "ld c,*", "rrca",
+	"djnz @", "ld de,#", "ld (de),a", "inc de", "inc d", "dec d", "ld d,*", "rla",
+	"jr @", "add hl,de", "ld a,(de)", "dec de", "inc e", "dec e", "ld e,*", "rra",
+	"jr nz,@", "ld hl,#", "ld (#),hl", "inc hl", "inc h", "dec h", "ld h,*", "daa",
+	"jr z,@", "add hl,hl", "ld hl,(#)", "dec hl", "inc l", "dec l", "ld l,*", "cpl",
+	"jr nc,@", "ld sp,#", "ld (#),a", "inc sp", "inc (hl)", "dec (hl)", "ld (hl),*", "scf",
+	"jr c,@", "add hl,sp", "ld a,(#)", "dec sp", "inc a", "dec a", "ld a,*", "ccf",
+	"ld b,b", "ld b,c", "ld b,d", "ld b,e", "ld b,h", "ld b,l", "ld b,(hl)", "ld b,a",
+	"ld c,b", "ld c,c", "ld c,d", "ld c,e", "ld c,h", "ld c,l", "ld c,(hl)", "ld c,a",
+	"ld d,b", "ld d,c", "ld d,d", "ld d,e", "ld d,h", "ld d,l", "ld d,(hl)", "ld d,a",
+	"ld e,b", "ld e,c", "ld e,d", "ld e,e", "ld e,h", "ld e,l", "ld e,(hl)", "ld e,a",
+	"ld h,b", "ld h,c", "ld h,d", "ld h,e", "ld h,h", "ld h,l", "ld h,(hl)", "ld h,a",
+	"ld l,b", "ld l,c", "ld l,d", "ld l,e", "ld l,h", "ld l,l", "ld l,(hl)", "ld l,a",
+	"ld (hl),b", "ld (hl),c", "ld (hl),d", "ld (hl),e", "ld (hl),h", "ld (hl),l", "halt", "ld (hl),a",
+	"ld a,b", "ld a,c", "ld a,d", "ld a,e", "ld a,h", "ld a,l", "ld a,(hl)", "ld a,a",
+	"add b", "add c", "add d", "add e", "add h", "add l", "add (hl)", "add a",
+	"adc b", "adc c", "adc d", "adc e", "adc h", "adc l", "adc (hl)", "adc a",
+	"sub b", "sub c", "sub d", "sub e", "sub h", "sub l", "sub (hl)", "sub a",
+	"sbc b", "sbc c", "sbc d", "sbc e", "sbc h", "sbc l", "sbc (hl)", "sbc a",
+	"and b", "and c", "and d", "and e", "and h", "and l", "and (hl)", "and a",
+	"xor b", "xor c", "xor d", "xor e", "xor h", "xor l", "xor (hl)", "xor a",
+	"or b", "or c", "or d", "or e", "or h", "or l", "or (hl)", "or a",
+	"cp b", "cp c", "cp d", "cp e", "cp h", "cp l", "cp (hl)", "cp a",
+	"ret nz", "pop bc", "jp nz,&", "jp &",      "call nz,&", "push bc", "add *", "rst 00h",
+	"ret z",  "ret",    "jp z,&",  "pfx_cb",    "call z,&", "call &", "adc *", "rst 08h",
+	"ret nc", "pop de", "jp nc,&", "out (*),a", "call nc,&", "push de", "sub *", "rst 10h",
+	"ret c",  "exx",    "jp c,&",  "in a,(*)",  "call c,&", "pfx_dd", "sbc *", "rst 18h",
+	"ret po", "pop hl", "jp po,&", "ex (sp),hl","call po,&", "push hl", "and *", "rst 20h",
+	"ret pe", "jp (hl)","jp pe,&", "ex de,hl",  "call pe,&", "pfx_ed", "xor *", "rst 28h",
+	"ret p",  "pop af",  "jp p,&", "di",        "call p,&", "push af", "or *", "rst 30h",
+	"ret m",  "ld sp,hl","jp m,&", "ei",        "call m,&", "pfx_fd", "cp *", "rst 38h"
+};
+static void num1(char *dst, unsigned char num)
+{
+	char tmp[3] = { 0 };
+	sprintf_s(tmp, 3, "%02X", num);
+	dst[0] = tmp[0];
+	dst[1] = tmp[1];
+}
+static void num1dec(char *dst, unsigned char num)
+{
+	char tmp[4] = { 0 };
+	sprintf_s(tmp, 4, "%3d", num);
+	dst[0] = tmp[0];
+	dst[1] = tmp[1];
+	dst[2] = tmp[2];
+}
+static void num2(char *dst, unsigned short num)
+{
+	char tmp[5] = { 0 };
+	sprintf_s(tmp, 5, "%04X", num);
+	dst[0] = tmp[0];
+	dst[1] = tmp[1];
+	dst[2] = tmp[2];
+	dst[3] = tmp[3];
+}
+
+static char *pad(const char *m)
+{
+// % - IX or IY
+// * - immediate byte
+// @ - immediate byte offset
+// # - immediate word (load)
+// & - immediate word (call/jump)
+// ^ - immediate byte offset from IX/IY
+	static char mnem[100];
+	strcpy_s(mnem, 100, m);
+	
+	char *pc = strchr(mnem, '%');
+	char *star = strchr(mnem, '*');
+	char *at = strchr(mnem, '@');
+	char *hash = strchr(mnem, '#');
+	char *and = strchr(mnem, '&');
+	char *caret = strchr(mnem, '^');
+
+	if (pc)
+		*pc = (rand()&1)?'x':'y';
+	if (star)
+	{
+		if (rand() & 1)
+		{
+			memmove(star + 2, star, strlen(mnem));
+			num1(star, (unsigned char)rand());
+			*(star + 2) = 'h';
+		}
+		else
+		{
+			memmove(star + 2, star, strlen(mnem));
+			num1dec(star, (unsigned char)rand());
+		}
+	}
+	if (at)
+	{
+		memmove(at + 3, at, strlen(mnem));
+		*at = (rand() & 1) ? '+' : '-';
+		num1(at + 1, (unsigned char)(rand() % 127));
+		*(at + 3) = 'h';
+	}
+	if (hash)
+	{
+		memmove(hash + 4, hash, strlen(mnem));
+		num2(hash, (unsigned short)rand());
+		*(hash + 4) = 'h';
+	}
+	if (and)
+	{
+		memmove(and + 4, and, strlen(mnem));
+		num2(and, (unsigned short)rand());
+		*(and + 4) = 'h';
+	}
+	if (caret)
+	{
+		memmove(caret + 3, caret, strlen(mnem));
+		*caret = (rand() & 1) ? '+' : '-';
+		num1(caret + 1, (unsigned char)(rand() % 127));
+		*(caret + 3) = 'h';
+	}
+	return mnem;
+}
+
 void test_asm(void)
 {
 	asm("\tld a,(hl)");
 	asm("ld a,(hl)");
 	asm("ld a,(hl);this is a comment");
+
+	for (int i = 0; i < 256; i++)
+	{
+		char *mnem = pad(mnemonics[i]);
+		elog("%-20s", mnem);
+		asm(mnem);
+	}
 }
