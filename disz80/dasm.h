@@ -33,3 +33,4 @@ typedef struct
 int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc);
 int DAsmEx(unsigned short address, DASM_RES *res);
 void DAsmBlock(unsigned short address, int length);
+int DAsmExMem(unsigned char *memory, unsigned short address, DASM_RES *res);

@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "logger.h"
+#include "dasm.h"
 
 typedef union
 {
@@ -1365,6 +1366,11 @@ static int asm(char *ins)
 	{
 		for (int i = 0; i < status.n_bytes; i++)
 			elog("%02X ", status.asm[i]);
+		for (int i = status.n_bytes; i < 4; i++)
+			elog("   ");
+		DASM_RES res = { 0 };
+		DAsmExMem(status.asm, 0, &res);
+		elog("%-20s", res.instr);
 		elog("\n");
 	}
 	return 0;
