@@ -1866,13 +1866,13 @@ void init_tape(void)
 
 void ff_tape(void)
 {
-	if (curr_entry->next)
+	if (curr_entry && curr_entry->next)
 		curr_entry = curr_entry->next;
 }
 
 void rew_tape(void)
 {
-	if (curr_entry->prev)
+	if (curr_entry && curr_entry->prev)
 		curr_entry = curr_entry->prev;
 }
 

@@ -529,12 +529,11 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 	char C;
 	char *P;
 	const char *T;
-	byte J, offset;
+	unsigned char offset;
 	unsigned short start_address;
 	unsigned short pc = address;
 	start_address = address;
 	C = '\0';
-	J = 0;
 	offset = 0;
 
 	char *instr = res->instr;
@@ -583,7 +582,6 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 				ins = peeker(address++);
 				*bytes++ = offset;
 				*bytes++ = ins;
-				J = 1;
 				*code = mnemtypeXCB[ins];
 				T = mnemonicsXXCB[ins];
 				res->cycles = mnemtimeXXCB[ins];
@@ -612,7 +610,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		strcpy(R, T);
 	}
 
-	// ix/iy (might be more than one)
+	// ix/iy (might be two)
 	if (P = strchr(R, '%'))
 		*P = C;
 	if (P = strchr(R, '%'))
@@ -634,11 +632,8 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm8 offset (jr/djnz)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		if (!J)
-		{
-			offset = peeker(address++);
-			*bytes++ = offset;
-		}
+		offset = peeker(address++);
+		*bytes++ = offset;
 		//strcat(instr, offset&0x80? "-":"+");
 		//J = (byte)(offset&0x80?256-offset:offset);
 		//sprintf(H, "%02X", J);
@@ -653,7 +648,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm16 (call/jp)
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		*loc = peeker(address)|((unsigned short)peeker(address+1)<<8); address += 2;
+		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc>>8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
@@ -731,7 +726,9 @@ void DAsmBlock(unsigned short address, int length)
 static unsigned char *mem;
 unsigned char peekmem(unsigned short a)
 {
-	return mem[a];
+	//either will do, but *mem++ means that PC address need not be tied to instruction data
+	//return mem[a];
+	a; return *mem++;
 }
 
 int DAsmExMem(unsigned char *memory, unsigned short address, DASM_RES *res)

@@ -35,12 +35,37 @@ typedef union
 
 typedef struct
 {
+	unsigned short address;
+	char *label;
+} ASM_LABEL;
+
+#define MAX_LABELS 65536
+
+typedef struct
+{
+	//decoder
+	DECODER decode;
+
+	//current address to assemble to
+	unsigned short org;
+
+	//error detail
 	int error;
 	int position;
 
+	//the assembled instruction
 	unsigned char asm[4];
 	int n_bytes;
 
+	//the full payload
+	unsigned char program[65536];
+	int n_program;
+
+	//labels encountered
+	ASM_LABEL labels[MAX_LABELS];
+	int n_labels;
+
+	//detail of any fixup requred
 	int fixup;
 	char fixupname[100];
 } ASTATE;
@@ -471,220 +496,220 @@ static char bitN(char *bit)
 	return bit[0] - '0';
 }
 
-#define EMIT(x) status->asm[status->n_bytes++] = x
+#define EMIT(x) s->asm[s->n_bytes++] = x
 #define EMIT16(x) { unsigned short t = x; EMIT(t&0xff); EMIT(t>>8); }
 
 #pragma warning(push)
 #pragma warning(disable: 4100)
 
-static void nop(DECODER *dec, ASTATE *status) { EMIT(0x00); }
-static void ld(DECODER *dec, ASTATE *status)
+static void nop(ASTATE *s) { EMIT(0x00); }
+static void ld(ASTATE *s)
 {
 	// 8-Bit Load Group
-	if (is_R8(dec->dst) && is_R8(dec->src))
+	if (is_R8(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && (is_IXL(dec->src) || is_IXH(dec->src)))
+	else if (is_R8(s->decode.dst) && (is_IXL(s->decode.src) || is_IXH(s->decode.src)))
 	{
-		EMIT(0xDD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xDD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && (is_IYL(dec->src) || is_IYH(dec->src)))
+	else if (is_R8(s->decode.dst) && (is_IYL(s->decode.src) || is_IYH(s->decode.src)))
 	{
-		EMIT(0xFD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xFD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if ((is_IXL(dec->dst) || is_IXH(dec->dst)) && is_R8(dec->src))
+	else if ((is_IXL(s->decode.dst) || is_IXH(s->decode.dst)) && is_R8(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xDD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if ((is_IYL(dec->dst) || is_IYH(dec->dst)) && is_R8(dec->src))
+	else if ((is_IYL(s->decode.dst) || is_IYH(s->decode.dst)) && is_R8(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xFD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if ((is_IXL(dec->dst) || is_IXH(dec->dst)) && (is_IXL(dec->src) || is_IXH(dec->src)))
+	else if ((is_IXL(s->decode.dst) || is_IXH(s->decode.dst)) && (is_IXL(s->decode.src) || is_IXH(s->decode.src)))
 	{
-		EMIT(0xDD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xDD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if ((is_IYL(dec->dst) || is_IYH(dec->dst)) && (is_IYL(dec->src) || is_IYH(dec->src)))
+	else if ((is_IYL(s->decode.dst) || is_IYH(s->decode.dst)) && (is_IYL(s->decode.src) || is_IYH(s->decode.src)))
 	{
-		EMIT(0xFD); EMIT(0x40 + (R8(dec->dst) << 3) + R8(dec->src));
+		EMIT(0xFD); EMIT(0x40 + (R8(s->decode.dst) << 3) + R8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && is_imm8(dec->src))
+	else if (is_R8(s->decode.dst) && is_imm8(s->decode.src))
 	{
-		EMIT(0x06 + (R8(dec->dst) << 3)); EMIT(imm8(dec->src));
+		EMIT(0x06 + (R8(s->decode.dst) << 3)); EMIT(imm8(s->decode.src));
 	}
-	else if ((is_IXL(dec->dst) || is_IXH(dec->dst)) && is_imm8(dec->src))
+	else if ((is_IXL(s->decode.dst) || is_IXH(s->decode.dst)) && is_imm8(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x06 + (R8(dec->dst) << 3)); EMIT(imm8(dec->src));
+		EMIT(0xDD); EMIT(0x06 + (R8(s->decode.dst) << 3)); EMIT(imm8(s->decode.src));
 	}
-	else if ((is_IYL(dec->dst) || is_IYH(dec->dst)) && is_imm8(dec->src))
+	else if ((is_IYL(s->decode.dst) || is_IYH(s->decode.dst)) && is_imm8(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x06 + (R8(dec->dst) << 3)); EMIT(imm8(dec->src));
+		EMIT(0xFD); EMIT(0x06 + (R8(s->decode.dst) << 3)); EMIT(imm8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && is_refHL(dec->src))
+	else if (is_R8(s->decode.dst) && is_refHL(s->decode.src))
 	{
-		EMIT(0x46 + (R8(dec->dst) << 3));
+		EMIT(0x46 + (R8(s->decode.dst) << 3));
 	}
-	else if (is_R8(dec->dst) && is_refIXd(dec->src))
+	else if (is_R8(s->decode.dst) && is_refIXd(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x46+(R8(dec->dst)<<3)); EMIT(immd8(dec->src));
+		EMIT(0xDD); EMIT(0x46+(R8(s->decode.dst)<<3)); EMIT(immd8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && is_refIYd(dec->src))
+	else if (is_R8(s->decode.dst) && is_refIYd(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x46 + (R8(dec->dst) << 3)); EMIT(immd8(dec->src));
+		EMIT(0xFD); EMIT(0x46 + (R8(s->decode.dst) << 3)); EMIT(immd8(s->decode.src));
 	}
-	else if (is_refHL(dec->dst) && is_R8(dec->src))
+	else if (is_refHL(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0x70 + R8(dec->src));
+		EMIT(0x70 + R8(s->decode.src));
 	}
-	else if (is_refIXd(dec->dst) && is_R8(dec->src))
+	else if (is_refIXd(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x70 + R8(dec->src)); EMIT(immd8(dec->dst));
+		EMIT(0xDD); EMIT(0x70 + R8(s->decode.src)); EMIT(immd8(s->decode.dst));
 	}
-	else if (is_refIYd(dec->dst) && is_R8(dec->src))
+	else if (is_refIYd(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x70 + R8(dec->src)); EMIT(immd8(dec->dst));
+		EMIT(0xFD); EMIT(0x70 + R8(s->decode.src)); EMIT(immd8(s->decode.dst));
 	}
-	else if (is_refHL(dec->dst) && is_imm8(dec->src))
+	else if (is_refHL(s->decode.dst) && is_imm8(s->decode.src))
 	{
-		EMIT(0x36); EMIT(imm8(dec->src));
+		EMIT(0x36); EMIT(imm8(s->decode.src));
 	}
-	else if (is_refIXd(dec->dst) && is_imm8(dec->src))
+	else if (is_refIXd(s->decode.dst) && is_imm8(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x36); EMIT(immd8(dec->dst)); EMIT(imm8(dec->src));
+		EMIT(0xDD); EMIT(0x36); EMIT(immd8(s->decode.dst)); EMIT(imm8(s->decode.src));
 	}
-	else if (is_refIYd(dec->dst) && is_imm8(dec->src))
+	else if (is_refIYd(s->decode.dst) && is_imm8(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x36); EMIT(immd8(dec->dst)); EMIT(imm8(dec->src));
+		EMIT(0xFD); EMIT(0x36); EMIT(immd8(s->decode.dst)); EMIT(imm8(s->decode.src));
 	}
-	else if (is_A(dec->dst) && is_refBC(dec->src))
+	else if (is_A(s->decode.dst) && is_refBC(s->decode.src))
 	{
 		EMIT(0x0A);
 	}
-	else if (is_A(dec->dst) && is_refDE(dec->src))
+	else if (is_A(s->decode.dst) && is_refDE(s->decode.src))
 	{
 		EMIT(0x1A);
 	}
-	else if (is_A(dec->dst) && is_refi16(dec->src))
+	else if (is_A(s->decode.dst) && is_refi16(s->decode.src))
 	{
-		EMIT(0x3A); EMIT16(refi16(dec->src));
+		EMIT(0x3A); EMIT16(refi16(s->decode.src));
 	}
-	else if (is_refBC(dec->dst) && is_A(dec->src))
+	else if (is_refBC(s->decode.dst) && is_A(s->decode.src))
 	{
 		EMIT(0x02);
 	}
-	else if (is_refDE(dec->dst) && is_A(dec->src))
+	else if (is_refDE(s->decode.dst) && is_A(s->decode.src))
 	{
 		EMIT(0x12);
 	}
-	else if (is_refi16(dec->dst) && is_A(dec->src))
+	else if (is_refi16(s->decode.dst) && is_A(s->decode.src))
 	{
-		EMIT(0x32); EMIT16(refi16(dec->dst));
+		EMIT(0x32); EMIT16(refi16(s->decode.dst));
 	}
-	else if (is_A(dec->dst) && is_I(dec->src))
+	else if (is_A(s->decode.dst) && is_I(s->decode.src))
 	{
 		EMIT(0xED); EMIT(0x57);
 	}
-	else if (is_A(dec->dst) && is_R(dec->src))
+	else if (is_A(s->decode.dst) && is_R(s->decode.src))
 	{
 		EMIT(0xED); EMIT(0x5F);
 	}
-	else if (is_I(dec->dst) && is_A(dec->src))
+	else if (is_I(s->decode.dst) && is_A(s->decode.src))
 	{
 		EMIT(0xED); EMIT(0x47);
 	}
-	else if (is_R(dec->dst) && is_A(dec->src))
+	else if (is_R(s->decode.dst) && is_A(s->decode.src))
 	{
 		EMIT(0xED); EMIT(0x4F);
 	}
 
 	// 16-Bit Load Group
-	else if (is_R16sp(dec->dst) && is_imm16(dec->src))
+	else if (is_R16sp(s->decode.dst) && is_imm16(s->decode.src))
 	{
-		EMIT(0x01 + (R16(dec->dst)<<4)); EMIT16(imm16(dec->src));
+		EMIT(0x01 + (R16(s->decode.dst)<<4)); EMIT16(imm16(s->decode.src));
 	}
-	else if (is_IX(dec->dst) && is_imm16(dec->src))
+	else if (is_IX(s->decode.dst) && is_imm16(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x21); EMIT16(imm16(dec->src));
+		EMIT(0xDD); EMIT(0x21); EMIT16(imm16(s->decode.src));
 	}
-	else if (is_IY(dec->dst) && is_imm16(dec->src))
+	else if (is_IY(s->decode.dst) && is_imm16(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x21); EMIT16(imm16(dec->src));
+		EMIT(0xFD); EMIT(0x21); EMIT16(imm16(s->decode.src));
 	}
-	else if (is_HL(dec->dst) && is_refi16(dec->src))
+	else if (is_HL(s->decode.dst) && is_refi16(s->decode.src))
 	{
-		EMIT(0x2A); EMIT16(refi16(dec->src)); // also ED 6B n n
+		EMIT(0x2A); EMIT16(refi16(s->decode.src)); // also ED 6B n n
 	}
-	else if (is_R16sp(dec->dst) && is_refi16(dec->src))
+	else if (is_R16sp(s->decode.dst) && is_refi16(s->decode.src))
 	{
-		EMIT(0xED); EMIT(0x4B + (R16(dec->dst) << 4)); EMIT16(refi16(dec->src));
+		EMIT(0xED); EMIT(0x4B + (R16(s->decode.dst) << 4)); EMIT16(refi16(s->decode.src));
 	}
-	else if (is_IX(dec->dst) && is_refi16(dec->src))
+	else if (is_IX(s->decode.dst) && is_refi16(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x2A); EMIT16(refi16(dec->src));
+		EMIT(0xDD); EMIT(0x2A); EMIT16(refi16(s->decode.src));
 	}
-	else if (is_IY(dec->dst) && is_refi16(dec->src))
+	else if (is_IY(s->decode.dst) && is_refi16(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0x2A); EMIT16(refi16(dec->src));
+		EMIT(0xFD); EMIT(0x2A); EMIT16(refi16(s->decode.src));
 	}
-	else if (is_refi16(dec->dst) && is_HL(dec->src))
+	else if (is_refi16(s->decode.dst) && is_HL(s->decode.src))
 	{
-		EMIT(0x22); EMIT16(refi16(dec->dst)); // also ED 63 n n 
+		EMIT(0x22); EMIT16(refi16(s->decode.dst)); // also ED 63 n n 
 	}
-	else if (is_refi16(dec->dst) && is_R16sp(dec->src))
+	else if (is_refi16(s->decode.dst) && is_R16sp(s->decode.src))
 	{
-		EMIT(0xED); EMIT(0x43 + (R16(dec->src) << 4)); EMIT16(refi16(dec->dst))
+		EMIT(0xED); EMIT(0x43 + (R16(s->decode.src) << 4)); EMIT16(refi16(s->decode.dst))
 	}
-	else if (is_refi16(dec->dst) && is_IX(dec->src))
+	else if (is_refi16(s->decode.dst) && is_IX(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0x22); EMIT16(refi16(dec->dst));
+		EMIT(0xDD); EMIT(0x22); EMIT16(refi16(s->decode.dst));
 	}
-	else if (is_refi16(dec->dst) && is_IY(dec->src))
+	else if (is_refi16(s->decode.dst) && is_IY(s->decode.src))
 	{
-		EMIT(0xFD);  EMIT(0x22); EMIT16(refi16(dec->dst));
+		EMIT(0xFD);  EMIT(0x22); EMIT16(refi16(s->decode.dst));
 	}
-	else if (is_SP(dec->dst) && is_HL(dec->src))
+	else if (is_SP(s->decode.dst) && is_HL(s->decode.src))
 	{
 		EMIT(0xF9);
 	}
-	else if (is_SP(dec->dst) && is_IX(dec->src))
+	else if (is_SP(s->decode.dst) && is_IX(s->decode.src))
 	{
 		EMIT(0xDD); EMIT(0xF9);
 	}
-	else if (is_SP(dec->dst) && is_IY(dec->src))
+	else if (is_SP(s->decode.dst) && is_IY(s->decode.src))
 	{
 		EMIT(0xFD); EMIT(0xF9);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static char incdec(DECODER *dec, ASTATE *status, unsigned char op)
+static char incdec(ASTATE *s, unsigned char op)
 {
-	if (is_R8(dec->dst))
+	if (is_R8(s->decode.dst))
 	{
-		EMIT(op + (R8(dec->dst) << 3));
+		EMIT(op + (R8(s->decode.dst) << 3));
 	}
-	else if (is_IXL(dec->dst) || is_IXH(dec->dst))
+	else if (is_IXL(s->decode.dst) || is_IXH(s->decode.dst))
 	{
-		EMIT(0xDD); EMIT(op + (R8(dec->dst) << 3));
+		EMIT(0xDD); EMIT(op + (R8(s->decode.dst) << 3));
 	}
-	else if (is_IYL(dec->dst) || is_IYH(dec->dst))
+	else if (is_IYL(s->decode.dst) || is_IYH(s->decode.dst))
 	{
-		EMIT(0xFD); EMIT(op + (R8(dec->dst) << 3));
+		EMIT(0xFD); EMIT(op + (R8(s->decode.dst) << 3));
 	}
-	else if (is_refHL(dec->dst))
+	else if (is_refHL(s->decode.dst))
 	{
 		EMIT(0x30 + op);
 	}
-	else if (is_refIXd(dec->dst))
+	else if (is_refIXd(s->decode.dst))
 	{
-		EMIT(0xDD); EMIT(0x30 + op); EMIT(immd8(dec->dst));
+		EMIT(0xDD); EMIT(0x30 + op); EMIT(immd8(s->decode.dst));
 	}
-	else if (is_refIYd(dec->dst))
+	else if (is_refIYd(s->decode.dst))
 	{
-		EMIT(0xFD); EMIT(0x30 + op); EMIT(immd8(dec->dst));
+		EMIT(0xFD); EMIT(0x30 + op); EMIT(immd8(s->decode.dst));
 	}
 	else
 	{
@@ -692,146 +717,146 @@ static char incdec(DECODER *dec, ASTATE *status, unsigned char op)
 	}
 	return 1;
 }
-static void inc(DECODER *dec, ASTATE *status)
+static void inc(ASTATE *s)
 {
-	if (!incdec(dec, status, 0x04))
+	if (!incdec(s, 0x04))
 	{
-		if (is_R16sp(dec->dst))
+		if (is_R16sp(s->decode.dst))
 		{
-			EMIT(0x03 + (R16(dec->dst)<<4));
+			EMIT(0x03 + (R16(s->decode.dst)<<4));
 		}
-		else if (is_IX(dec->dst))
+		else if (is_IX(s->decode.dst))
 		{
 			EMIT(0xDD); EMIT(0x23);
 		}
-		else if (is_IY(dec->dst))
+		else if (is_IY(s->decode.dst))
 		{
 			EMIT(0xFD); EMIT(0x23);
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 }
-static void dec(DECODER *dec, ASTATE *status)
+static void decode(ASTATE *s)
 {
-	if (!incdec(dec, status, 0x05))
+	if (!incdec(s, 0x05))
 	{
-		if (is_R16sp(dec->dst))
+		if (is_R16sp(s->decode.dst))
 		{
-			EMIT(0x0B + (R16(dec->dst)<<4));
+			EMIT(0x0B + (R16(s->decode.dst)<<4));
 		}
-		else if (is_IX(dec->dst))
+		else if (is_IX(s->decode.dst))
 		{
 			EMIT(0xDD); EMIT(0x2B);
 		}
-		else if (is_IY(dec->dst))
+		else if (is_IY(s->decode.dst))
 		{
 			EMIT(0xFD); EMIT(0x2B);
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 }
-static void rlca(DECODER *dec, ASTATE *status) { EMIT(0x7); }
-static void ex(DECODER *dec, ASTATE *status)
+static void rlca(ASTATE *s) { EMIT(0x7); }
+static void ex(ASTATE *s)
 {
-	if (is_DE(dec->dst) && is_HL(dec->src))
+	if (is_DE(s->decode.dst) && is_HL(s->decode.src))
 	{
 		EMIT(0xEB);
 	}
-	else if (is_AF(dec->dst) && is_AFalt(dec->src))
+	else if (is_AF(s->decode.dst) && is_AFalt(s->decode.src))
 	{
 		EMIT(0x08);
 	}
-	else if (is_refSP(dec->dst) && is_HL(dec->src))
+	else if (is_refSP(s->decode.dst) && is_HL(s->decode.src))
 	{
 		EMIT(0xE3);
 	}
-	else if (is_refSP(dec->dst) && is_IX(dec->src))
+	else if (is_refSP(s->decode.dst) && is_IX(s->decode.src))
 	{
 		EMIT(0xDD); EMIT(0xE3);
 	}
-	else if (is_refSP(dec->dst) && is_IY(dec->src))
+	else if (is_refSP(s->decode.dst) && is_IY(s->decode.src))
 	{
 		EMIT(0xFD); EMIT(0xE3);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void exx(DECODER *dec, ASTATE *status) { EMIT(0xD9); }
-static void rrca(DECODER *dec, ASTATE *status) { EMIT(0x0F); }
-static void djnz(DECODER *dec, ASTATE *status)
+static void exx(ASTATE *s) { EMIT(0xD9); }
+static void rrca(ASTATE *s) { EMIT(0x0F); }
+static void djnz(ASTATE *s)
 {
-	if (is_imm8(dec->dst))
+	if (is_imm8(s->decode.dst))
 	{
-		EMIT(0x10); EMIT(imm8(dec->dst));
+		EMIT(0x10); EMIT(imm8(s->decode.dst));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void rla(DECODER *dec, ASTATE *status) { EMIT(0x17); }
-static void rra(DECODER *dec, ASTATE *status) { EMIT(0x1F); }
-static void jr(DECODER *dec, ASTATE *status)
+static void rla(ASTATE *s) { EMIT(0x17); }
+static void rra(ASTATE *s) { EMIT(0x1F); }
+static void jr(ASTATE *s)
 {
-	if (is_jrCC(dec->cond) && is_imm8(dec->target))
+	if (is_jrCC(s->decode.cond) && is_imm8(s->decode.target))
 	{
-		EMIT(0x20 + (jrCC(dec->cond) << 3)); EMIT(imm8(dec->target));
+		EMIT(0x20 + (jrCC(s->decode.cond) << 3)); EMIT(imm8(s->decode.target));
 	}
-	else if (is_imm8(dec->cond))
+	else if (is_imm8(s->decode.cond))
 	{
-		EMIT(0x18); EMIT(imm8(dec->cond));
+		EMIT(0x18); EMIT(imm8(s->decode.cond));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void daa(DECODER *dec, ASTATE *status) { EMIT(0x27); }
-static void cpl(DECODER *dec, ASTATE *status) { EMIT(0x2F); }
-static void scf(DECODER *dec, ASTATE *status) { EMIT(0x37); }
-static void ccf(DECODER *dec, ASTATE *status) { EMIT(0x3F); }
-static void halt(DECODER *dec, ASTATE *status) { EMIT(0x76); }
-static char alu8(DECODER *dec, ASTATE *status, unsigned char op)
+static void daa(ASTATE *s) { EMIT(0x27); }
+static void cpl(ASTATE *s) { EMIT(0x2F); }
+static void scf(ASTATE *s) { EMIT(0x37); }
+static void ccf(ASTATE *s) { EMIT(0x3F); }
+static void halt(ASTATE *s) { EMIT(0x76); }
+static char alu8(ASTATE *s, unsigned char op)
 {
 	//remove explicit A dst
-	if (is_A(dec->dst) && dec->src && (is_R8(dec->src) || is_imm8(dec->src) || is_refHL(dec->src) || is_refIXd(dec->src) || is_refIYd(dec->src)))
-		dec->dst = dec->src;
+	if (is_A(s->decode.dst) && s->decode.src && (is_R8(s->decode.src) || is_imm8(s->decode.src) || is_refHL(s->decode.src) || is_refIXd(s->decode.src) || is_refIYd(s->decode.src)))
+		s->decode.dst = s->decode.src;
 
-	if (is_R8(dec->dst))
+	if (is_R8(s->decode.dst))
 	{
-		EMIT(0x80 + op + R8(dec->dst));
+		EMIT(0x80 + op + R8(s->decode.dst));
 	}
-	else if (is_refHL(dec->dst))
+	else if (is_refHL(s->decode.dst))
 	{
 		EMIT(0x86 + op);
 	}
-	else if (is_IXL(dec->dst) || is_IXH(dec->dst))
+	else if (is_IXL(s->decode.dst) || is_IXH(s->decode.dst))
 	{
-		EMIT(0xDD); EMIT(0x80+op + R8(dec->dst));
+		EMIT(0xDD); EMIT(0x80+op + R8(s->decode.dst));
 	}
-	else if (is_IYL(dec->dst) || is_IYH(dec->dst))
+	else if (is_IYL(s->decode.dst) || is_IYH(s->decode.dst))
 	{
-		EMIT(0xFD); EMIT(0x80 + op + R8(dec->dst));
+		EMIT(0xFD); EMIT(0x80 + op + R8(s->decode.dst));
 	}
-	else if (is_imm8(dec->dst))
+	else if (is_imm8(s->decode.dst))
 	{
-		EMIT(0xC6 + op); EMIT(imm8(dec->dst));
+		EMIT(0xC6 + op); EMIT(imm8(s->decode.dst));
 	}
-	else if (is_refIXd(dec->dst))
+	else if (is_refIXd(s->decode.dst))
 	{
-		EMIT(0xDD); EMIT(0x86 + op); EMIT(immd8(dec->dst));
+		EMIT(0xDD); EMIT(0x86 + op); EMIT(immd8(s->decode.dst));
 	}
-	else if (is_refIYd(dec->dst))
+	else if (is_refIYd(s->decode.dst))
 	{
-		EMIT(0xFD); EMIT(0x86 + op); EMIT(immd8(dec->dst));
+		EMIT(0xFD); EMIT(0x86 + op); EMIT(immd8(s->decode.dst));
 	}
 	else
 	{
@@ -839,413 +864,419 @@ static char alu8(DECODER *dec, ASTATE *status, unsigned char op)
 	}
 	return 1;
 }
-static void add(DECODER *dec, ASTATE *status)
+static void add(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x0 << 3))
+	if (!alu8(s, 0x0 << 3))
 	{
 		// 16-Bit Arithmetic Group
-		if (is_HL(dec->dst) && is_R16sp(dec->src))
+		if (is_HL(s->decode.dst) && is_R16sp(s->decode.src))
 		{
-			EMIT(0x09 + (R16(dec->src)<<4));
+			EMIT(0x09 + (R16(s->decode.src)<<4));
 		}
-		else if (is_IX(dec->dst) && is_R16ix(dec->src))
+		else if (is_IX(s->decode.dst) && is_R16ix(s->decode.src))
 		{
-			EMIT(0xDD); EMIT(0x09 + (R16(dec->src) << 4));
+			EMIT(0xDD); EMIT(0x09 + (R16(s->decode.src) << 4));
 		}
-		else if (is_IY(dec->dst) && is_R16iy(dec->src))
+		else if (is_IY(s->decode.dst) && is_R16iy(s->decode.src))
 		{
-			EMIT(0xFD); EMIT(0x09 + (R16(dec->src) << 4));
+			EMIT(0xFD); EMIT(0x09 + (R16(s->decode.src) << 4));
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 }
-static void adc(DECODER *dec, ASTATE *status)
+static void adc(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x1 << 3))
+	if (!alu8(s, 0x1 << 3))
 	{
 		// 16-Bit Arithmetic Group
-		if (is_HL(dec->dst) && is_R16sp(dec->src))
+		if (is_HL(s->decode.dst) && is_R16sp(s->decode.src))
 		{
-			EMIT(0xED); EMIT(0x4A + (R16(dec->src) << 4));
+			EMIT(0xED); EMIT(0x4A + (R16(s->decode.src) << 4));
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 }
-static void sub(DECODER *dec, ASTATE *status)
+static void sub(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x2 << 3))
-		status->error = 1;
+	if (!alu8(s, 0x2 << 3))
+		s->error = 1;
 }
-static void sbc(DECODER *dec, ASTATE *status)
+static void sbc(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x3 << 3))
+	if (!alu8(s, 0x3 << 3))
 	{
 		// 16-Bit Arithmetic Group
-		if (is_HL(dec->dst) && is_R16sp(dec->src))
+		if (is_HL(s->decode.dst) && is_R16sp(s->decode.src))
 		{
-			EMIT(0xED); EMIT(0x42 + (R16(dec->src) << 4));
+			EMIT(0xED); EMIT(0x42 + (R16(s->decode.src) << 4));
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 }
-static void and(DECODER *dec, ASTATE *status)
+static void and(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x4 << 3))
-		status->error = 1;
+	if (!alu8(s, 0x4 << 3))
+		s->error = 1;
 }
-static void xor(DECODER *dec, ASTATE *status)
+static void xor(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x5 << 3))
-		status->error = 1;
+	if (!alu8(s, 0x5 << 3))
+		s->error = 1;
 }
-static void or(DECODER * dec, ASTATE * status)
+static void or(ASTATE * s)
 {
-	if (!alu8(dec, status, 0x6 << 3))
-		status->error = 1;
+	if (!alu8(s, 0x6 << 3))
+		s->error = 1;
 }
-static void cp(DECODER *dec, ASTATE *status)
+static void cp(ASTATE *s)
 {
-	if (!alu8(dec, status, 0x7 << 3))
-		status->error = 1;
+	if (!alu8(s, 0x7 << 3))
+		s->error = 1;
 }
-static void ret(DECODER *dec, ASTATE *status)
+static void ret(ASTATE *s)
 {
-	if (is_callCC(dec->cond))
+	if (is_callCC(s->decode.cond))
 	{
-		EMIT(0xC0 + (callCC(dec->cond)<<3));
+		EMIT(0xC0 + (callCC(s->decode.cond)<<3));
 	}
 	else
 	{
 		EMIT(0xC9);
 	}
 }
-static void pop(DECODER *dec, ASTATE *status)
+static void pop(ASTATE *s)
 {
-	if (is_R16af(dec->dst))
+	if (is_R16af(s->decode.dst))
 	{
-		EMIT(0xC1 + (R16(dec->dst) << 4));
+		EMIT(0xC1 + (R16(s->decode.dst) << 4));
 	}
-	else if (is_IX(dec->dst))
+	else if (is_IX(s->decode.dst))
 	{
 		EMIT(0xDD); EMIT(0xE1);
 	}
-	else if (is_IY(dec->dst))
+	else if (is_IY(s->decode.dst))
 	{
 		EMIT(0xFD); EMIT(0xE1);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void jp(DECODER *dec, ASTATE *status)
+static void jp(ASTATE *s)
 {
-	if (is_callCC(dec->cond) && is_imm16(dec->target))
+	if (is_callCC(s->decode.cond) && is_imm16(s->decode.target))
 	{
-		EMIT(0xC2 + (callCC(dec->cond) << 3)); EMIT16(imm16(dec->target));
+		EMIT(0xC2 + (callCC(s->decode.cond) << 3)); EMIT16(imm16(s->decode.target));
 	}
-	else if (is_imm16(dec->cond))
+	else if (is_imm16(s->decode.cond))
 	{
-		EMIT(0xC3); EMIT16(imm16(dec->cond));
+		EMIT(0xC3); EMIT16(imm16(s->decode.cond));
 	}
-	else if (is_refHL(dec->cond))
+	else if (is_refHL(s->decode.cond))
 	{
 		EMIT(0xE9);
 	}
-	else if (is_refIX(dec->cond))
+	else if (is_refIX(s->decode.cond))
 	{
 		EMIT(0xDD);
 		EMIT(0xE9);
 	}
-	else if (is_refIY(dec->cond))
+	else if (is_refIY(s->decode.cond))
 	{
 		EMIT(0xFD);
 		EMIT(0xE9);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void call(DECODER *dec, ASTATE *status)
+static void call(ASTATE *s)
 {
-	if (is_callCC(dec->cond) && is_imm16(dec->target))
+	if (is_callCC(s->decode.cond) && is_imm16(s->decode.target))
 	{
-		EMIT(0xC4 + (callCC(dec->cond) << 3)); EMIT16(imm16(dec->target));
+		EMIT(0xC4 + (callCC(s->decode.cond) << 3)); EMIT16(imm16(s->decode.target));
 	}
-	else if (is_imm16(dec->cond))
+	else if (is_imm16(s->decode.cond))
 	{
-		EMIT(0xCD); EMIT16(imm16(dec->cond));
+		EMIT(0xCD); EMIT16(imm16(s->decode.cond));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void push(DECODER *dec, ASTATE *status)
+static void push(ASTATE *s)
 {
-	if (is_R16af(dec->dst))
+	if (is_R16af(s->decode.dst))
 	{
-		EMIT(0xC5 + (R16(dec->dst) << 4));
+		EMIT(0xC5 + (R16(s->decode.dst) << 4));
 	}
-	else if (is_IX(dec->dst))
+	else if (is_IX(s->decode.dst))
 	{
 		EMIT(0xDD); EMIT(0xE5);
 	}
-	else if (is_IY(dec->dst))
+	else if (is_IY(s->decode.dst))
 	{
 		EMIT(0xFD); EMIT(0xE5);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void rst(DECODER *dec, ASTATE *status)
+static void rst(ASTATE *s)
 {
-	if (is_rstN(dec->dst))
+	if (is_rstN(s->decode.dst))
 	{
-		EMIT(0xC7 + (rstN(dec->dst)<<3));
+		EMIT(0xC7 + (rstN(s->decode.dst)<<3));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
 
-static void in(DECODER *dec, ASTATE *status){
+static void in(ASTATE *s){
 	
-	if (is_A(dec->dst) && is_refi8(dec->src))
+	if (is_A(s->decode.dst) && is_refi8(s->decode.src))
 	{
-		EMIT(0xDB); EMIT(refi8(dec->src));
+		EMIT(0xDB); EMIT(refi8(s->decode.src));
 	}
-	else if (is_R8(dec->dst) && is_refC(dec->src))
+	else if (is_R8(s->decode.dst) && is_refC(s->decode.src))
 	{
-		EMIT(0xED); EMIT(0x40 + (R8(dec->dst) << 3));
+		EMIT(0xED); EMIT(0x40 + (R8(s->decode.dst) << 3));
 	}
-	else if (is_F(dec->dst) && is_refC(dec->src))
+	else if (is_F(s->decode.dst) && is_refC(s->decode.src))
 	{
 		EMIT(0xED); EMIT(0x70);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
 
-static void out(DECODER *dec, ASTATE *status)
+static void out(ASTATE *s)
 {
-	if (is_refi8(dec->dst) && is_A(dec->src))
+	if (is_refi8(s->decode.dst) && is_A(s->decode.src))
 	{
-		EMIT(0xD3); EMIT(refi8(dec->dst));
+		EMIT(0xD3); EMIT(refi8(s->decode.dst));
 	}
-	else if (is_refC(dec->dst) && is_R8(dec->src))
+	else if (is_refC(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0xED); EMIT(0x41+(R8(dec->src)<<3));
+		EMIT(0xED); EMIT(0x41+(R8(s->decode.src)<<3));
 	}
-	else if (is_refC(dec->dst) && is_imm8(dec->src) && imm8(dec->src) == 0)
+	else if (is_refC(s->decode.dst) && is_imm8(s->decode.src) && imm8(s->decode.src) == 0)
 	{
 		EMIT(0xED); EMIT(0x71);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void di(DECODER *dec, ASTATE *status) { EMIT(0xF3); }
-static void ei(DECODER *dec, ASTATE *status) { EMIT(0xFB); }
-static void alushift(DECODER *dec, ASTATE *status, unsigned char op)
+static void di(ASTATE *s) { EMIT(0xF3); }
+static void ei(ASTATE *s) { EMIT(0xFB); }
+static void alushift(ASTATE *s, unsigned char op)
 {
-	if (is_R8(dec->dst))
+	if (is_R8(s->decode.dst))
 	{
-		EMIT(0xCB); EMIT(0x00 + op + R8(dec->dst));
+		EMIT(0xCB); EMIT(0x00 + op + R8(s->decode.dst));
 	}
-	else if (is_refHL(dec->dst))
+	else if (is_refHL(s->decode.dst))
 	{
 		EMIT(0xCB); EMIT(0x06 + op);
 	}
-	else if (is_refIXd(dec->dst) && is_R8(dec->src))
+	else if (is_refIXd(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0xDD); EMIT(0xCB); EMIT(immd8(dec->dst)); EMIT(op+R8(dec->src));
+		EMIT(0xDD); EMIT(0xCB); EMIT(immd8(s->decode.dst)); EMIT(op+R8(s->decode.src));
 	}
-	else if (is_refIYd(dec->dst) && is_R8(dec->src))
+	else if (is_refIYd(s->decode.dst) && is_R8(s->decode.src))
 	{
-		EMIT(0xFD); EMIT(0xCB); EMIT(immd8(dec->dst)); EMIT(op+R8(dec->src));
+		EMIT(0xFD); EMIT(0xCB); EMIT(immd8(s->decode.dst)); EMIT(op+R8(s->decode.src));
 	}
-	else if (is_refIXd(dec->dst))
+	else if (is_refIXd(s->decode.dst))
 	{
-		EMIT(0xDD); EMIT(0xCB); EMIT(immd8(dec->dst)); EMIT(0x06 + op);
+		EMIT(0xDD); EMIT(0xCB); EMIT(immd8(s->decode.dst)); EMIT(0x06 + op);
 	}
-	else if (is_refIYd(dec->dst))
+	else if (is_refIYd(s->decode.dst))
 	{
-		EMIT(0xFD); EMIT(0xCB); EMIT(immd8(dec->dst)); EMIT(0x06 + op);
+		EMIT(0xFD); EMIT(0xCB); EMIT(immd8(s->decode.dst)); EMIT(0x06 + op);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void rlc(DECODER *dec, ASTATE *status) { alushift(dec, status, 0 << 3); }
-static void rl(DECODER *dec, ASTATE *status) { alushift(dec, status, 2 << 3); }
-static void rrc(DECODER *dec, ASTATE *status){ alushift(dec, status, 1 << 3); }
-static void rr(DECODER *dec, ASTATE *status){ alushift(dec, status, 3 << 3); }
-static void sla(DECODER *dec, ASTATE *status){ alushift(dec, status, 4 << 3); }
-static void sll(DECODER *dec, ASTATE *status) { alushift(dec, status, 6 << 3); }
-static void sra(DECODER *dec, ASTATE *status){ alushift(dec, status, 5 << 3); }
-static void srl(DECODER *dec, ASTATE *status){ alushift(dec, status, 7 << 3); }
-static void bit(DECODER *dec, ASTATE *status){
+static void rlc(ASTATE *s) { alushift(s, 0 << 3); }
+static void rl(ASTATE *s) { alushift(s, 2 << 3); }
+static void rrc(ASTATE *s){ alushift(s, 1 << 3); }
+static void rr(ASTATE *s){ alushift(s, 3 << 3); }
+static void sla(ASTATE *s){ alushift(s, 4 << 3); }
+static void sll(ASTATE *s) { alushift(s, 6 << 3); }
+static void sra(ASTATE *s){ alushift(s, 5 << 3); }
+static void srl(ASTATE *s){ alushift(s, 7 << 3); }
+static void bit(ASTATE *s){
 
-	if (is_bitN(dec->dst))
+	if (is_bitN(s->decode.dst))
 	{
-		if (is_R8(dec->src))
+		if (is_R8(s->decode.src))
 		{
-			EMIT(0xCB); EMIT(0x40 + (bitN(dec->dst) << 3) + R8(dec->src));
+			EMIT(0xCB); EMIT(0x40 + (bitN(s->decode.dst) << 3) + R8(s->decode.src));
 		}
-		else if (is_refHL(dec->src))
+		else if (is_refHL(s->decode.src))
 		{
-			EMIT(0xCB); EMIT(0x46 + (bitN(dec->dst) << 3));
+			EMIT(0xCB); EMIT(0x46 + (bitN(s->decode.dst) << 3));
 		}
 		//NB bit n,(ix+d),r doesn't exist
-		else if (is_refIXd(dec->src))
+		else if (is_refIXd(s->decode.src))
 		{
-			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(0x46 + (bitN(dec->dst) << 3));
+			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(0x46 + (bitN(s->decode.dst) << 3));
 		}
-		else if (is_refIYd(dec->src))
+		else if (is_refIYd(s->decode.src))
 		{
-			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(0x46 + (bitN(dec->dst) << 3));
+			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(0x46 + (bitN(s->decode.dst) << 3));
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void resset(DECODER *dec, ASTATE *status, unsigned char op)
+static void resset(ASTATE *s, unsigned char op)
 {
-	if (is_bitN(dec->dst))
+	if (is_bitN(s->decode.dst))
 	{
-		if (is_R8(dec->src))
+		if (is_R8(s->decode.src))
 		{
-			EMIT(0xCB); EMIT(op + (bitN(dec->dst) << 3) + R8(dec->src));
+			EMIT(0xCB); EMIT(op + (bitN(s->decode.dst) << 3) + R8(s->decode.src));
 		}
-		else if (is_refHL(dec->src))
+		else if (is_refHL(s->decode.src))
 		{
-			EMIT(0xCB); EMIT(op + (bitN(dec->dst) << 3) + 6);
+			EMIT(0xCB); EMIT(op + (bitN(s->decode.dst) << 3) + 6);
 		}
-		else if (is_refIXd(dec->src) && is_R8(dec->extra))
+		else if (is_refIXd(s->decode.src) && is_R8(s->decode.extra))
 		{
-			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(op + (bitN(dec->dst) << 3) + R8(dec->extra));
+			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(op + (bitN(s->decode.dst) << 3) + R8(s->decode.extra));
 		}
-		else if (is_refIYd(dec->src) && is_R8(dec->extra))
+		else if (is_refIYd(s->decode.src) && is_R8(s->decode.extra))
 		{
-			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(op + (bitN(dec->dst) << 3) + R8(dec->extra));
+			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(op + (bitN(s->decode.dst) << 3) + R8(s->decode.extra));
 		}
-		else if (is_refIXd(dec->src))
+		else if (is_refIXd(s->decode.src))
 		{
-			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(op + (bitN(dec->dst) << 3) + 0x06);
+			EMIT(0xDD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(op + (bitN(s->decode.dst) << 3) + 0x06);
 		}
-		else if (is_refIYd(dec->src))
+		else if (is_refIYd(s->decode.src))
 		{
-			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(dec->src)); EMIT(op + (bitN(dec->dst) << 3) + 0x06);
+			EMIT(0xFD); EMIT(0xCB); EMIT(immd8(s->decode.src)); EMIT(op + (bitN(s->decode.dst) << 3) + 0x06);
 		}
 		else
 		{
-			status->error = 1;
+			s->error = 1;
 		}
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void res(DECODER *dec, ASTATE *status) { resset(dec, status, 0x2 << 6); }
-static void set(DECODER *dec, ASTATE *status) { resset(dec, status, 0x3 << 6); }
-static void neg(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0x44); }
-static void reti(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0x4D); }
-static void retn(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0x45); }
-static void im(DECODER *dec, ASTATE *status)
+static void res(ASTATE *s) { resset(s, 0x2 << 6); }
+static void set(ASTATE *s) { resset(s, 0x3 << 6); }
+static void neg(ASTATE *s) { EMIT(0xED); EMIT(0x44); }
+static void reti(ASTATE *s) { EMIT(0xED); EMIT(0x4D); }
+static void retn(ASTATE *s) { EMIT(0xED); EMIT(0x45); }
+static void im(ASTATE *s)
 {
-	if (is_imm8(dec->dst) && imm8(dec->dst)<3)
+	if (is_imm8(s->decode.dst) && imm8(s->decode.dst)<3)
 	{
 		EMIT(0xED);
-		unsigned char i8 = imm8(dec->dst);
+		unsigned char i8 = imm8(s->decode.dst);
 		if (i8 == 0) EMIT(0x46);
 		else if (i8 == 1) EMIT(0x56);
 		else if (i8 == 2) EMIT(0x5E);
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void ldi(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xA0); }
-static void cpi(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xA1); }
-static void ini(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0xA2); }
-static void outi(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xA3); }
-static void ldd(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xA8); }
-static void cpd(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xA9); }
-static void ind(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xAA); }
-static void outd(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xAB); }
-static void ldir(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB0); }
-static void cpir(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB1); }
-static void inir(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB2); }
-static void otir(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB3); }
-static void lddr(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB8); }
-static void cpdr(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xB9); }
-static void indr(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xBA); }
-static void otdr(DECODER *dec, ASTATE *status){ EMIT(0xED); EMIT(0xBB); }
-static void rld(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0x6F); }
-static void rrd(DECODER *dec, ASTATE *status) { EMIT(0xED); EMIT(0x67); }
-static void defb(DECODER *dec, ASTATE *status)
+static void ldi(ASTATE *s){ EMIT(0xED); EMIT(0xA0); }
+static void cpi(ASTATE *s){ EMIT(0xED); EMIT(0xA1); }
+static void ini(ASTATE *s) { EMIT(0xED); EMIT(0xA2); }
+static void outi(ASTATE *s){ EMIT(0xED); EMIT(0xA3); }
+static void ldd(ASTATE *s){ EMIT(0xED); EMIT(0xA8); }
+static void cpd(ASTATE *s){ EMIT(0xED); EMIT(0xA9); }
+static void ind(ASTATE *s){ EMIT(0xED); EMIT(0xAA); }
+static void outd(ASTATE *s){ EMIT(0xED); EMIT(0xAB); }
+static void ldir(ASTATE *s){ EMIT(0xED); EMIT(0xB0); }
+static void cpir(ASTATE *s){ EMIT(0xED); EMIT(0xB1); }
+static void inir(ASTATE *s){ EMIT(0xED); EMIT(0xB2); }
+static void otir(ASTATE *s){ EMIT(0xED); EMIT(0xB3); }
+static void lddr(ASTATE *s){ EMIT(0xED); EMIT(0xB8); }
+static void cpdr(ASTATE *s){ EMIT(0xED); EMIT(0xB9); }
+static void indr(ASTATE *s){ EMIT(0xED); EMIT(0xBA); }
+static void otdr(ASTATE *s){ EMIT(0xED); EMIT(0xBB); }
+static void rld(ASTATE *s) { EMIT(0xED); EMIT(0x6F); }
+static void rrd(ASTATE *s) { EMIT(0xED); EMIT(0x67); }
+static void defb(ASTATE *s)
 {
-	if (is_imm8(dec->dst))
+	if (is_imm8(s->decode.dst))
 	{
-		EMIT(imm8(dec->dst));
+		EMIT(imm8(s->decode.dst));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void defw(DECODER *dec, ASTATE *status)
+static void defw(ASTATE *s)
 {
-	if (is_imm16(dec->dst))
+	if (is_imm16(s->decode.dst))
 	{
-		EMIT16(imm16(dec->dst));
+		EMIT16(imm16(s->decode.dst));
 	}
 	else
 	{
-		status->error = 1;
+		s->error = 1;
 	}
 }
-static void org(DECODER *dec, ASTATE *status) {}
-#pragma warning (pop)
+static void org(ASTATE *s) {
+
+	if (is_imm16(s->decode.dst))
+		s->org = imm16(s->decode.dst);
+	else
+		s->error = 1;
+}
 
 typedef struct
 {
 	const char *op;
-	void (*fn)(DECODER *, ASTATE *);
+	void (*fn)(ASTATE *);
 } PARSER;
 
+//todo: reorder these so common instructions are first.
 static const PARSER parsers[] =
 {
 	{"nop",nop},
 	{"ld",ld},
 	{"inc",inc},
-	{"dec",dec},
+	{"dec",decode},
 	{"rlca",rlca},
 	{"rld", rld},
 	{"rrd", rrd},
@@ -1267,7 +1298,7 @@ static const PARSER parsers[] =
 	{"sub",sub},
 	{"sbc",sbc},
 	{"xor", xor},
-	{"or", or },
+	{"or", or},
 	{"cp",cp},
 	{"ret",ret},
 	{"pop",pop},
@@ -1316,7 +1347,7 @@ static const PARSER parsers[] =
 	{NULL,NULL}
 };
 
-static int asm(char *ins)
+static int asm(char *ins, ASTATE *status)
 {
 	char tmp[100];
 	char *ctx=NULL;
@@ -1324,30 +1355,33 @@ static int asm(char *ins)
 	char *c = strchr(tmp, ';');
 	if (c) *c = '\0';
 
-	DECODER decode = { 0 };
+	memset(&status->decode, 0, sizeof status->decode);
 
 	const char *sep = " ,;\t\r\n";
 
 	char *bits = strtok_s(tmp, sep, &ctx);
 
+	//first character on line is a letter. make it a label.
+	if (isalpha(tmp[0]))
+	{
+		status->labels[status->n_labels].address = status->org;
+		status->labels[status->n_labels].label = _strdup(bits);
+		bits = strtok_s(NULL, sep, &ctx);
+	}
+
 	int bitidx = 0;
-	//elog("input: %s\n", ins);
 	while (bits != NULL && bitidx < 4)
 	{
-		decode.bits[bitidx++] = bits;
-
-		//elog("%s\n", bits);
+		status->decode.bits[bitidx++] = bits;
 		bits = strtok_s(NULL,sep, &ctx);
 	}
-	//elog("\n\n");
 
-	ASTATE status = { 0 };
 	const PARSER *p = parsers;
 	while (p->fn != NULL)
 	{
-		if (decode.ins && strcmp(p->op, decode.ins) == 0)
+		if (status->decode.ins && strcmp(p->op, status->decode.ins) == 0)
 		{
-			p->fn(&decode, &status);
+			p->fn(status);
 			break;
 		}
 		p++;
@@ -1355,25 +1389,69 @@ static int asm(char *ins)
 	if (p->fn == NULL)
 	{
 		elog("error, unknown op %s\n", ins);
-		return 1;
+		return -1;
 	}
-	else if (status.error)
+	else if (status->error)
 	{
-		elog("############# error %d\n", status.error, status.position);
-		return 1;
-	}
-	else
-	{
-		for (int i = 0; i < status.n_bytes; i++)
-			elog("%02X ", status.asm[i]);
-		for (int i = status.n_bytes; i < 4; i++)
-			elog("   ");
-		DASM_RES res = { 0 };
-		DAsmExMem(status.asm, 0, &res);
-		elog("%-20s", res.instr);
-		elog("\n");
+		elog("############# error %d\n", status->error, status->position);
+		return -1;
 	}
 	return 0;
+}
+
+void assemble(char *src)
+{
+	const char *sep = "\r\n";
+	char *context = NULL;
+
+	ASTATE *status = calloc(1, sizeof * status);
+	if (status == NULL) return;
+
+	char *ins = strtok_s(src, sep, &context);
+	
+	while (ins != NULL)
+	{
+		asm(ins, status);
+		if (status->error) break;
+
+		//maintain the entire assembly
+		memcpy(status->program + status->n_program, status->asm, status->n_bytes);
+		status->n_program += status->n_bytes;
+		
+		ins = strtok_s(NULL, sep, &context);
+	}
+	//todo: use labels to generate fixups
+
+	for (int i =0; i < status->n_labels; i++)
+		free(status->labels[i].label);
+
+	free(status);
+}
+
+//---------------------------------------------------------------------------------------
+// Test Cases
+//---------------------------------------------------------------------------------------
+static void asm1(char *ins)
+{
+	ASTATE *status = calloc(1, sizeof * status);
+	if (status == NULL) return;
+
+	int err = asm(ins, status);
+	if (err != 0)
+	{
+		elog("************ ERROR\n");
+		return;
+	}
+
+	for (int i = 0; i < status->n_bytes; i++)
+		elog("%02X ", status->asm[i]);
+	for (int i = status->n_bytes; i < 4; i++)
+		elog("   ");
+	DASM_RES res = { 0 };
+	DAsmExMem(status->asm, 0, &res);
+	elog("%-20s", res.instr);
+	elog("\n");
+	free(status);
 }
 
 extern const char *const mnemonics[256];
@@ -1391,6 +1469,7 @@ static void num1(char *dst, unsigned char num)
 	dst[0] = tmp[0];
 	dst[1] = tmp[1];
 }
+
 static void num1dec(char *dst, unsigned char num)
 {
 	char tmp[4] = { 0 };
@@ -1399,6 +1478,7 @@ static void num1dec(char *dst, unsigned char num)
 	dst[1] = tmp[1];
 	dst[2] = tmp[2];
 }
+
 static void num2(char *dst, unsigned short num)
 {
 	char tmp[5] = { 0 };
@@ -1478,18 +1558,22 @@ static char *pad(const char *m)
 	return mnem;
 }
 
+int asm_tests_enabled = 1;
 void test_asm(void)
 {
-	asm("\tld a,(hl)");
-	asm("ld a,(hl)");
-	asm("ld a,(hl);this is a comment");
+	if (!asm_tests_enabled)
+		return;
+
+	asm1("\tld a,(hl)");
+	asm1("ld a,(hl)");
+	asm1("ld a,(hl);this is a comment");
 
 	elog("[TEST] Unextended\n");
 	for (int i = 0; i < 256; i++)
 	{
 		char *mnem = pad(mnemonics[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	elog("[TEST] CB\n");
@@ -1497,7 +1581,7 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsCB[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	elog("[TEST] ED\n");
@@ -1505,7 +1589,7 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsED[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	xy = 'x';
@@ -1514,7 +1598,7 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsXX[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	xy = 'y';
@@ -1523,7 +1607,7 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsXX[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	xy = 'x';
@@ -1532,7 +1616,7 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsXXCB[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 
 	xy = 'y';
@@ -1541,6 +1625,6 @@ void test_asm(void)
 	{
 		char *mnem = pad(mnemonicsXXCB[i]);
 		elog("%-20s", mnem);
-		asm(mnem);
+		asm1(mnem);
 	}
 }
