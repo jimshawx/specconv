@@ -29,7 +29,7 @@
 // & - immediate word (call/jump)
 // ^ - immediate byte offset from IX/IY
 
-static const char * const mnemonics[256] = 
+const char * const mnemonics[256] = 
 {
 	"nop", "ld bc,#", "ld (bc),a", "inc bc", "inc b", "dec b", "ld b,*", "rlca",
 	"ex af,af'", "add hl,bc", "ld a,(bc)", "dec bc", "inc c", "dec c", "ld c,*", "rrca",
@@ -146,7 +146,7 @@ static const M_TYPE mnemtype[256]=
 };
 
 // CB prefix
-static const char * const mnemonicsCB[256] = 
+const char * const mnemonicsCB[256] = 
 {
 	"rlc b", "rlc c", "rlc d", "rlc e", "rlc h", "rlc l", "rlc (hl)", "rlc a",
 	"rrc b", "rrc c", "rrc d", "rrc e", "rrc h", "rrc l", "rrc (hl)", "rrc a",
@@ -221,7 +221,7 @@ static const int mnemtimeCB[256] =
 static const M_TYPE mnemtypeCB[256]= {0};
 
 // ED prefix
-static const char * const mnemonicsED[256] = 
+const char * const mnemonicsED[256] = 
 {
 	"edh,00h", "edh,01h", "edh,02h", "edh,03h",	"edh,04h", "edh,05h", "edh,06h", "edh,07h",
 	"edh,08h", "edh,09h", "edh,0ah", "edh,0bh",	"edh,0ch", "edh,0dh", "edh,0eh", "edh,0fh",
@@ -315,7 +315,7 @@ static const M_TYPE mnemtypeED[256]=
 };
 
 // DD/FD prefix (IX/IY instead of HL)
-static const char * const mnemonicsXX[256] = 
+const char * const mnemonicsXX[256] = 
 {
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "add i%,bc", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
@@ -425,7 +425,7 @@ static const M_TYPE mnemtypeXX[256]=
 };
 
 // DD CB / FD CB prefix
-static const char * const mnemonicsXXCB[256] = 
+const char * const mnemonicsXXCB[256] = 
 {
 	"rlc (i%^),b", "rlc (i%^),c", "rlc (i%^),d", "rlc (i%^),e", "rlc (i%^),h", "rlc (i%^),l", "rlc (i%^)", "rlc (i%^),a",
 	"rrc (i%^),b", "rrc (i%^),c", "rrc (i%^),d", "rrc (i%^),e", "rrc (i%^),h", "rrc (i%^),l", "rrc (i%^)", "rrc (i%^),a",
@@ -435,14 +435,14 @@ static const char * const mnemonicsXXCB[256] =
 	"sra (i%^),b", "sra (i%^),c", "sra (i%^),d", "sra (i%^),e", "sra (i%^),h", "sra (i%^),l", "sra (i%^)", "sra (i%^),a",
 	"sll (i%^),b", "sll (i%^),c", "sll (i%^),d", "sll (i%^),e", "sll (i%^),h", "sll (i%^),l", "sll (i%^)", "sll (i%^),a",
 	"srl (i%^),b", "srl (i%^),c", "srl (i%^),d", "srl (i%^),e", "srl (i%^),h", "srl (i%^),l", "srl (i%^)", "srl (i%^),a",
-	"bit 0,(i%^),b", "bit 0,(i%^),c", "bit 0,(i%^),d", "bit 0,(i%^),e", "bit 0,(i%^),h", "bit 0,(i%^),l", "bit 0,(i%^)", "bit 0,(i%^),a",
-	"bit 1,(i%^),b", "bit 1,(i%^),c", "bit 1,(i%^),d", "bit 1,(i%^),e", "bit 1,(i%^),h", "bit 1,(i%^),l", "bit 1,(i%^)", "bit 1,(i%^),a",
-	"bit 2,(i%^),b", "bit 2,(i%^),c", "bit 2,(i%^),d", "bit 2,(i%^),e", "bit 2,(i%^),h", "bit 2,(i%^),l", "bit 2,(i%^)", "bit 2,(i%^),a",
-	"bit 3,(i%^),b", "bit 3,(i%^),c", "bit 3,(i%^),d", "bit 3,(i%^),e", "bit 3,(i%^),h", "bit 3,(i%^),l", "bit 3,(i%^)", "bit 3,(i%^),a",
-	"bit 4,(i%^),b", "bit 4,(i%^),c", "bit 4,(i%^),d", "bit 4,(i%^),e", "bit 4,(i%^),h", "bit 4,(i%^),l", "bit 4,(i%^)", "bit 4,(i%^),a",
-	"bit 5,(i%^),b", "bit 5,(i%^),c", "bit 5,(i%^),d", "bit 5,(i%^),e", "bit 5,(i%^),h", "bit 5,(i%^),l", "bit 5,(i%^)", "bit 5,(i%^),a",
-	"bit 6,(i%^),b", "bit 6,(i%^),c", "bit 6,(i%^),d", "bit 6,(i%^),e", "bit 6,(i%^),h", "bit 6,(i%^),l", "bit 6,(i%^)", "bit 6,(i%^),a",
-	"bit 7,(i%^),b", "bit 7,(i%^),c", "bit 7,(i%^),d", "bit 7,(i%^),e", "bit 7,(i%^),h", "bit 7,(i%^),l", "bit 7,(i%^)", "bit 7,(i%^),a",
+	"bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)", "bit 0,(i%^)",
+	"bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)", "bit 1,(i%^)",
+	"bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)", "bit 2,(i%^)",
+	"bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)", "bit 3,(i%^)",
+	"bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)", "bit 4,(i%^)",
+	"bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)", "bit 5,(i%^)",
+	"bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)", "bit 6,(i%^)",
+	"bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)", "bit 7,(i%^)",
 	"res 0,(i%^),b", "res 0,(i%^),c", "res 0,(i%^),d", "res 0,(i%^),e", "res 0,(i%^),h", "res 0,(i%^),l", "res 0,(i%^)", "res 0,(i%^),a",
 	"res 1,(i%^),b", "res 1,(i%^),c", "res 1,(i%^),d", "res 1,(i%^),e", "res 1,(i%^),h", "res 1,(i%^),l", "res 1,(i%^)", "res 1,(i%^),a",
 	"res 2,(i%^),b", "res 2,(i%^),c", "res 2,(i%^),d", "res 2,(i%^),e", "res 2,(i%^),h", "res 2,(i%^),l", "res 2,(i%^)", "res 2,(i%^),a",
