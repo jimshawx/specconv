@@ -91,31 +91,35 @@ typedef struct
 static char is_A(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'a' && reg[1] == '\0';
+	return (reg[0] == 'a' || reg[0] == 'A') && reg[1] == '\0';
 }
 
 static char is_F(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'f' && reg[1] == '\0';
+	return (reg[0] == 'f'|| reg[0] == 'F') && reg[1] == '\0';
 }
 
 static unsigned char R8(char *reg)
 {
 	if (reg == NULL) return 0;
-	if (reg[0] == 'b') return 0;
-	if (reg[0] == 'c') return 1;
-	if (reg[0] == 'd') return 2;
-	if (reg[0] == 'e') return 3;
-	if (reg[0] == 'h') return 4;
-	if (reg[0] == 'l') return 5;
-	if (reg[0] == 'a') return 7;
+	if (reg[0] == 'b' || reg[0] == 'B') return 0;
+	if (reg[0] == 'c' || reg[0] == 'C') return 1;
+	if (reg[0] == 'd' || reg[0] == 'D') return 2;
+	if (reg[0] == 'e' || reg[0] == 'E') return 3;
+	if (reg[0] == 'h' || reg[0] == 'H') return 4;
+	if (reg[0] == 'l' || reg[0] == 'L') return 5;
+	if (reg[0] == 'a' || reg[0] == 'A') return 7;
 
 	if (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'h') return 4;
 	if (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'l') return 5;
+	if (reg[0] == 'I' && reg[1] == 'X' && reg[2] == 'H') return 4;
+	if (reg[0] == 'I' && reg[1] == 'X' && reg[2] == 'L') return 5;
 
 	if (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'h') return 4;
 	if (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'l') return 5;
+	if (reg[0] == 'I' && reg[1] == 'Y' && reg[2] == 'H') return 4;
+	if (reg[0] == 'I' && reg[1] == 'Y' && reg[2] == 'L') return 5;
 
 	assert(0);
 	return 0;
@@ -124,43 +128,48 @@ static unsigned char R8(char *reg)
 static char is_R(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'r' && reg[1] == '\0';
+	return (reg[0] == 'r' || reg[0] == 'R') && reg[1] == '\0';
 }
 
 static char is_I(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'i' && reg[1] == '\0';
+	return (reg[0] == 'i' || reg[0] == 'I') && reg[1] == '\0';
 }
 
 static char is_R8(char *reg)
 {
 	if (reg == NULL) return 0;
-	return ((reg[0] >= 'a' && reg[0] <= 'e') || reg[0] == 'h' || reg[0] == 'l') && reg[1] == '\0';
+	return (((reg[0] >= 'a' && reg[0] <= 'e') || reg[0] == 'h' || reg[0] == 'l') ||
+			((reg[0] >= 'A' && reg[0] <= 'E') || reg[0] == 'H' || reg[0] == 'L')) && reg[1] == '\0';
 }
 
 static char is_IXL(char *reg)
 {
 	if (reg == NULL) return 0;
-	return (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'l' && reg[3] == '\0');
+	return ((reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'l') ||
+			(reg[0] == 'I' && reg[1] == 'X' && reg[2] == 'L')) && reg[3] == '\0';
 }
 
 static char is_IXH(char *reg)
 {
 	if (reg == NULL) return 0;
-	return (reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'h' && reg[3] == '\0');
+	return ((reg[0] == 'i' && reg[1] == 'x' && reg[2] == 'h')||
+			(reg[0] == 'I' && reg[1] == 'X' && reg[2] == 'H')) && reg[3] == '\0';
 }
 
 static char is_IYL(char *reg)
 {
 	if (reg == NULL) return 0;
-	return (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'l' && reg[3] == '\0');
+	return ((reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'l')|| 
+			(reg[0] == 'I' && reg[1] == 'Y' && reg[2] == 'L')) && reg[3] == '\0';
 }
 
 static char is_IYH(char *reg)
 {
 	if (reg == NULL) return 0;
-	return (reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'h' && reg[3] == '\0');
+	return ((reg[0] == 'i' && reg[1] == 'y' && reg[2] == 'h')||
+			(reg[0] == 'I' && reg[1] == 'Y' && reg[2] == 'H')) && reg[3] == '\0';
 }
 
 static char is_R16sp(char *reg)
@@ -169,7 +178,11 @@ static char is_R16sp(char *reg)
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0') ||
-			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0');
+			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0') ||
+			(reg[0] == 'B' && reg[1] == 'C' && reg[2] == '\0') ||
+			(reg[0] == 'D' && reg[1] == 'E' && reg[2] == '\0') ||
+			(reg[0] == 'H' && reg[1] == 'L' && reg[2] == '\0') ||
+			(reg[0] == 'S' && reg[1] == 'P' && reg[2] == '\0');
 }
 
 static char is_R16af(char *reg)
@@ -178,7 +191,11 @@ static char is_R16af(char *reg)
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0') ||
-			(reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\0');
+			(reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\0') ||
+			(reg[0] == 'B' && reg[1] == 'C' && reg[2] == '\0') ||
+			(reg[0] == 'D' && reg[1] == 'E' && reg[2] == '\0') ||
+			(reg[0] == 'H' && reg[1] == 'L' && reg[2] == '\0') ||
+			(reg[0] == 'A' && reg[1] == 'F' && reg[2] == '\0');
 }
 
 static char is_R16ix(char *reg)
@@ -187,7 +204,11 @@ static char is_R16ix(char *reg)
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'i' && reg[1] == 'x' && reg[2] == '\0') ||
-			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0');
+			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0') ||
+			(reg[0] == 'B' && reg[1] == 'C' && reg[2] == '\0') ||
+			(reg[0] == 'D' && reg[1] == 'E' && reg[2] == '\0') ||
+			(reg[0] == 'I' && reg[1] == 'X' && reg[2] == '\0') ||
+			(reg[0] == 'S' && reg[1] == 'P' && reg[2] == '\0');
 }
 
 static char is_R16iy(char *reg)
@@ -196,7 +217,11 @@ static char is_R16iy(char *reg)
 	return  (reg[0] == 'b' && reg[1] == 'c' && reg[2] == '\0') ||
 			(reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0') ||
 			(reg[0] == 'i' && reg[1] == 'y' && reg[2] == '\0') ||
-			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0');
+			(reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0') ||
+			(reg[0] == 'B' && reg[1] == 'C' && reg[2] == '\0') ||
+			(reg[0] == 'D' && reg[1] == 'E' && reg[2] == '\0') ||
+			(reg[0] == 'I' && reg[1] == 'Y' && reg[2] == '\0') ||
+			(reg[0] == 'S' && reg[1] == 'P' && reg[2] == '\0');
 }
 
 static unsigned char R16(char *reg)
@@ -208,6 +233,13 @@ static unsigned char R16(char *reg)
 	if (reg[0] == 'i' && reg[1] == 'y') return 2;
 	if (reg[0] == 's' && reg[1] == 'p') return 3;
 	if (reg[0] == 'a' && reg[1] == 'f') return 3;
+	if (reg[0] == 'B' && reg[1] == 'C') return 0;
+	if (reg[0] == 'D' && reg[1] == 'E') return 1;
+	if (reg[0] == 'H' && reg[1] == 'L') return 2;
+	if (reg[0] == 'I' && reg[1] == 'X') return 2;
+	if (reg[0] == 'I' && reg[1] == 'Y') return 2;
+	if (reg[0] == 'S' && reg[1] == 'P') return 3;
+	if (reg[0] == 'A' && reg[1] == 'F') return 3;
 	assert(0);
 	return 0;
 }
@@ -215,43 +247,43 @@ static unsigned char R16(char *reg)
 static char is_DE(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'd' && reg[1] == 'e' && reg[2] == '\0';
+	return ((reg[0] == 'd' && reg[1] == 'e') || (reg[0] == 'D' && reg[1] == 'E')) && reg[2] == '\0';
 }
 
 static char is_HL(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'h' && reg[1] == 'l' && reg[2] == '\0';
+	return ((reg[0] == 'h' && reg[1] == 'l') || (reg[0] == 'H' && reg[1] == 'L')) && reg[2] == '\0';
 }
 
 static char is_SP(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 's' && reg[1] == 'p' && reg[2] == '\0';
+	return ((reg[0] == 's' && reg[1] == 'p') || (reg[0] == 'S' && reg[1] == 'P')) && reg[2] == '\0';
 }
 
 static char is_IX(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'i' && reg[1] == 'x' && reg[2] == '\0';
+	return ((reg[0] == 'i' && reg[1] == 'x') || (reg[0] == 'I' && reg[1] == 'X')) && reg[2] == '\0';
 }
 
 static char is_IY(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'i' && reg[1] == 'y' && reg[2] == '\0';
+	return ((reg[0] == 'i' && reg[1] == 'y') || (reg[0] == 'I' && reg[1] == 'Y')) && reg[2] == '\0';
 }
 
 static char is_AF(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\0';
+	return ((reg[0] == 'a' && reg[1] == 'f') || (reg[0] == 'A' && reg[1] == 'F')) && reg[2] == '\0';
 }
 
 static char is_AFalt(char *reg)
 {
 	if (reg == NULL) return 0;
-	return reg[0] == 'a' && reg[1] == 'f' && reg[2] == '\'' && reg[3] == '\0';
+	return ((reg[0] == 'a' && reg[1] == 'f') || (reg[0] == 'A' && reg[1] == 'F')) && reg[2] == '\'' && reg[3] == '\0';
 }
 
 static char is_expr(char *mem)
@@ -289,11 +321,11 @@ static char is_numerici8(char *mem)
 {
 	size_t len = strlen(mem);
 	char *end = NULL;
-	if (mem[len - 1] == 'h')
+	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 	{
 		int val = strtol(mem, &end, 16);
 		if (val < -128 || val > 255) return 0;
-		if (end != NULL && *end == 'h') return 1;
+		if (end != NULL && (*end == 'h' || *end == 'H')) return 1;
 	}
 	else
 	{
@@ -318,11 +350,11 @@ static unsigned char imm8(ASTATE *s, char *mem)
 	size_t len = strlen(mem);
 	char *end;
 	unsigned char i8;
-	if (mem[len - 1] == 'h')
+	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 		i8 = (unsigned char)strtol(mem, &end, 16);
 	else	
 		i8 = (unsigned char)strtol(mem, &end, 10);
-	if (*end == '\0' || *end == 'h')
+	if (*end == '\0' || *end == 'h' || *end == 'H')
 		return i8;
 	
 	add_fixup(s, mem, 8);
@@ -343,11 +375,11 @@ static char is_numerici16(char *mem)
 	if (mem == NULL) return 0;
 	size_t len = strlen(mem);
 	char *end = NULL;
-	if (mem[len - 1] == 'h')
+	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 	{
 		int val = strtol(mem, &end, 16);
 		if (val < -32768 || val > 65535) return 0;
-		if (end != NULL && *end == 'h') return 1;
+		if (end != NULL && (*end == 'h' || *end == 'H')) return 1;
 	}
 	else
 	{
@@ -371,11 +403,11 @@ static unsigned short imm16(ASTATE *s, char *mem)
 	size_t len = strlen(mem);
 	char *end;
 	unsigned short i16;
-	if (mem[len - 1] == 'h')
+	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 		i16 = (unsigned short)strtol(mem, &end, 16);
 	else
 		i16 = (unsigned short)strtol(mem, &end, 10);
-	if (*end == '\0' || *end == 'h')
+	if (*end == '\0' || *end == 'h' || *end == 'H')
 		return i16;
 
 	add_fixup(s, mem, 16);
@@ -385,50 +417,50 @@ static unsigned short imm16(ASTATE *s, char *mem)
 static char is_refHL(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(hl)") == 0;
+	return _stricmp(ref, "(hl)") == 0;
 }
 
 static char is_refBC(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(bc)") == 0;
+	return _stricmp(ref, "(bc)") == 0;
 }
 
 static char is_refDE(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(de)") == 0;
+	return _stricmp(ref, "(de)") == 0;
 }
 
 static char is_refSP(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(sp)") == 0;
+	return _stricmp(ref, "(sp)") == 0;
 }
 
 static char is_refIX(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(ix)") == 0;
+	return _stricmp(ref, "(ix)") == 0;
 }
 
 static char is_refIY(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(iy)") == 0;
+	return _stricmp(ref, "(iy)") == 0;
 }
 
 static char is_refC(char *ref)
 {
 	if (ref == NULL) return 0;
-	return strcmp(ref, "(c)") == 0;
+	return _stricmp(ref, "(c)") == 0;
 }
 
 static char is_refIXd(char *ref)
 {
 	if (ref == NULL) return 0;
 	size_t len = strlen(ref);
-	if (strncmp(ref, "(ix", 3) == 0 && ref[len - 1] == ')')
+	if (_strnicmp(ref, "(ix", 3) == 0 && ref[len - 1] == ')')
 	{
 		char tmp[10] = { 0 };
 		strncpy_s(tmp, 10, ref + 3, len - 4);
@@ -441,7 +473,7 @@ static char is_refIYd(char *ref)
 {
 	if (ref == NULL) return 0;
 	size_t len = strlen(ref);
-	if (strncmp(ref, "(iy", 3) == 0 && ref[len - 1] == ')')
+	if (_strnicmp(ref, "(iy", 3) == 0 && ref[len - 1] == ')')
 	{
 		char tmp[10] = { 0 };
 		strncpy_s(tmp, 10, ref + 3, len - 4);
@@ -510,7 +542,15 @@ static char is_callCC(char *cc)
 		(cc[0] == 'p' && cc[1] == 'o' && cc[2] == '\0') ||
 		(cc[0] == 'p' && cc[1] == 'e' && cc[2] == '\0') ||
 		(cc[0] == 'p' && cc[1] == '\0') ||
-		(cc[0] == 'm' && cc[1] == '\0');
+		(cc[0] == 'm' && cc[1] == '\0') ||	
+		(cc[0] == 'N' && cc[1] == 'Z' && cc[2] == '\0') ||
+		(cc[0] == 'Z' && cc[1] == '\0') ||
+		(cc[0] == 'N' && cc[1] == 'C' && cc[2] == '\0') ||
+		(cc[0] == 'C' && cc[1] == '\0') ||
+		(cc[0] == 'P' && cc[1] == 'O' && cc[2] == '\0') ||
+		(cc[0] == 'P' && cc[1] == 'E' && cc[2] == '\0') ||
+		(cc[0] == 'P' && cc[1] == '\0') ||
+		(cc[0] == 'M' && cc[1] == '\0');
 }
 
 static unsigned char callCC(char *cc)
@@ -523,6 +563,16 @@ static unsigned char callCC(char *cc)
 	if (cc[0] == 'p' && cc[1] == 'e') return 5;
 	if (cc[0] == 'p') return 6;
 	if (cc[0] == 'm') return 7;
+
+	if (cc[0] == 'N' && cc[1] == 'Z') return 0;
+	if (cc[0] == 'Z') return 1;
+	if (cc[0] == 'N' && cc[1] == 'C') return 2;
+	if (cc[0] == 'C') return 3;
+	if (cc[0] == 'P' && cc[1] == 'O') return 4;
+	if (cc[0] == 'P' && cc[1] == 'E') return 5;
+	if (cc[0] == 'P') return 6;
+	if (cc[0] == 'M') return 7;
+
 	assert(0);
 	return 0;
 }
@@ -533,7 +583,11 @@ static char is_jrCC(char *cc)
 	return (cc[0] == 'n' && cc[1] == 'z' && cc[2] == '\0') ||
 		(cc[0] == 'z' && cc[1] == '\0') ||
 		(cc[0] == 'n' && cc[1] == 'c' && cc[2] == '\0') ||
-		(cc[0] == 'c' && cc[1] == '\0');
+		(cc[0] == 'c' && cc[1] == '\0') ||
+		(cc[0] == 'N' && cc[1] == 'Z' && cc[2] == '\0') ||
+		(cc[0] == 'Z' && cc[1] == '\0') ||
+		(cc[0] == 'N' && cc[1] == 'C' && cc[2] == '\0') ||
+		(cc[0] == 'C' && cc[1] == '\0');
 }
 
 static unsigned char jrCC(char *cc)
@@ -542,6 +596,12 @@ static unsigned char jrCC(char *cc)
 	if (cc[0] == 'z') return 1;
 	if (cc[0] == 'n' && cc[1] == 'c') return 2;
 	if (cc[0] == 'c') return 3;
+
+	if (cc[0] == 'N' && cc[1] == 'Z') return 0;
+	if (cc[0] == 'Z') return 1;
+	if (cc[0] == 'N' && cc[1] == 'C') return 2;
+	if (cc[0] == 'C') return 3;
+
 	assert(0);
 	return 0;
 }
@@ -1516,7 +1576,7 @@ static int asm(char *line, ASTATE *status)
 	}
 	else if (status->error)
 	{
-		elog("############# error %d\n", status->error, status->position);
+		elog("############# error %d : %s\n", status->error, status->position, status->src);
 		return -1;
 	}
 
@@ -1537,10 +1597,6 @@ void assemble(char *originalsrc)
 
 	src = _strdup(originalsrc);
 	if (src == NULL) goto xit;
-
-	char *s = src;
-	for (int i = 0; i < strlen(src); i++, s++)
-		*s = (char)tolower(*s);
 
 	status = calloc(1, sizeof * status);
 	if (status == NULL) goto xit;
@@ -1950,6 +2006,11 @@ static char *pad(const char *m)
 		num1(caret + 1, (unsigned char)(rand() % 127));
 		*(caret + 3) = 'h';
 	}
+
+	//make uppercase
+	for (int i = 0; i < strlen(mnem); i++)
+		mnem[i] = (char)toupper(mnem[i]);
+
 	return mnem;
 }
 
@@ -2095,7 +2156,7 @@ static void test_sample(void)
 	assemble(sample2);
 }
 
-int asm_tests_enabled = 4;
+int asm_tests_enabled = 2;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
