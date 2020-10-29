@@ -57,6 +57,9 @@ typedef struct
 	//which line number are we working on? (starts at 0)
 	int lineno;
 
+	//current input line
+	char *src;
+
 	//decoder
 	DECODER decode;
 
@@ -253,8 +256,16 @@ static char is_AFalt(char *reg)
 
 static char is_expr(char *mem)
 {
-	//let's say any freeform text is an expression
-	mem;
+	//if it starts with a ( then that's indirection
+	if (mem[0] == '(') return 0;
+
+	//it it's a register name, that's not an expression
+	if (is_R8(mem) || is_R16sp(mem) || is_IX(mem) || is_IY(mem) ||
+		is_AF(mem) || is_AFalt(mem) || is_I(mem) || is_R(mem) || is_F(mem) ||
+		is_IXL(mem) || is_IXH(mem) || is_IYL(mem) || is_IYH(mem))
+		return 0;
+
+	//otherwise any other freeform text is an expression
 	return 1;
 }
 
@@ -323,7 +334,7 @@ static unsigned char imm8R(ASTATE *s, char *mem)
 	int n_fixups = s->n_fixups;
 	unsigned char i8 = imm8(s,mem);
 	if (s->n_fixups != n_fixups)
-		s->fixups[n_fixups].i8offset = s->org + 1;
+		s->fixups[n_fixups].i8offset = s->org + s->n_bytes + 1;
 	return i8;
 }
 
@@ -1460,6 +1471,7 @@ static int asm(char *line, ASTATE *status)
 		strncpy_s(ins, 100, line, c - line);
 		ins[c - line] = '\0';
 	}
+	status->src = line;
 
 	char *ctx=NULL;
 
@@ -1583,8 +1595,8 @@ static void dump_bytes(ASTATE *status)
 	DASM_RES res = { 0 };
 	unsigned char *p = status->program;
 	unsigned short pc = 0xfefe;
-	int line = 1;
-	elog("\torg %04X\n", pc);
+	int line = 2;
+	elog("1  \torg %04X\n", pc);
 	while (p < status->program + status->n_program)
 	{
 		int len = DAsmExMem(p, pc, &res);
@@ -1612,6 +1624,7 @@ typedef struct
 	ASM_LABEL *labels;
 	int n_labels;
 	int error;
+	char *errorpos;
 } EXPR_STATE;
 
 static void whitespace(EXPR_STATE *state)
@@ -1676,61 +1689,76 @@ static int number(ASTATE *s, char *mem, size_t len)
 }
 
 //valid tokens are +-() hexnumber decnumber label
-static int process_expr(EXPR_STATE *state, size_t len)
+static int process_expr(EXPR_STATE *state, int depth)
 {
-	whitespace(state);
-
+	int sign = 1;
 	int value = 0;
-	if (is_label(state->expr, &len)) value = labelv(state, len);
-	else if (is_numeric(state->expr, &len)) value = number(NULL, state->expr, len);
-	else if (*state->expr == '(')
+	size_t len;
+
+	for (;;)
 	{
-		state->expr++;
-		len = 0;
-		while (*state->expr != ')' && *state->expr == '\0')
-			len++;
-		if (*state->expr == '\0')
-			state->error = 2;
+		whitespace(state);
+
+		if (is_label(state->expr, &len))
+		{
+			value += sign * labelv(state, len);
+			state->expr += len;
+		}
+		else if (is_numeric(state->expr, &len))
+		{
+			value += sign * number(NULL, state->expr, len);
+			state->expr += len;
+		}
+		else if (*state->expr == '(')
+		{
+			state->expr++;
+
+			EXPR_STATE new_state = *state;
+			value += sign * process_expr(&new_state, depth+1);
+
+			state->error = new_state.error;
+			state->errorpos = new_state.errorpos;
+			if (state->error)
+				return 0;
+			
+			state->expr = new_state.expr;
+		}
+		else if (*state->expr == '-')
+		{
+			state->expr++;
+			sign = -sign;
+		}
+		else if (*state->expr == '+')
+		{
+			state->expr++;
+		}
+		else if (*state->expr == ')')
+		{
+			state->expr++;
+			return value;
+		}
+		else if (*state->expr == '\0')
+		{
+			if (depth != 0)
+			{
+				state->error = 2;
+				return 0;
+			}
+			return value;
+		}
 		else
-			value = process_expr(state, len - 1);
+		{
+			state->error = 4;
+			state->errorpos = state->expr;
+			return 0;
+		}
 	}
-	else if (*state->expr == '-')
-	{
-		state->expr++;
-		len = 0;
-		while (*state->expr != ')' && *state->expr != '+' && *state->expr != '-' && *state->expr == '\0')
-			len++;
-		if (*state->expr == '\0')
-			state->error = 2;
-		else
-			value = value - process_expr(state, len - 1);
-	}
-	else if (*state->expr == '+')
-	{
-		state->expr++;
-		len = 0;
-		while (*state->expr != ')' && *state->expr != '+' && *state->expr != '-' && *state->expr == '\0')
-			len++;
-		if (*state->expr == '\0')
-			state->error = 2;
-		else
-			value = value + process_expr(state, len - 1);
-	}
-	else if (*state->expr == ')')
-	{
-		;//the end
-	}
-	else
-	{
-		state->error = 3;
-	}
-	return value;
 }
 
 static void evalfixup(ASM_FIXUP *fixup, EXPR_STATE *state)
 {
 	state->expr = fixup->evalfixup;
-	int value = process_expr(state, strlen(state->expr));
+	int value = process_expr(state, 0);
 
 	if (fixup->size == 8)
 	{
@@ -1775,6 +1803,7 @@ static int run_fixups(ASTATE *s)
 			if (state.error == 1) elog("unknown label");
 			else if (state.error == 2) elog("unexpected EOL");
 			else if (state.error == 3) elog("expression out of range for immediate %d - %04X (%d) - ", s->fixups[i].size, s->fixups[i].value, s->fixups[i].value);
+			else if (state.error == 4) elog("unexpected symbol at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
 			else elog("error");
 			elog(" at line %d : expression %s\n", s->fixups[i].lineno, s->fixups[i].evalfixup);
 			return -1;
