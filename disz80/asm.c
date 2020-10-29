@@ -42,8 +42,11 @@ typedef struct
 typedef struct
 {
 	unsigned short address;
-	char *fixupexpr;
+	unsigned short i8offset;
 	char size;
+	char *evalfixup;
+	int value;
+	int lineno;
 } ASM_FIXUP;
 
 #define MAX_LABELS 65536
@@ -255,7 +258,7 @@ static char is_expr(char *mem)
 	return 1;
 }
 
-static void add_fixup(ASTATE *s, unsigned short address, char *expr, char size)
+static void add_fixup(ASTATE *s, char *expr, char size)
 {
 	if (s == NULL)
 	{
@@ -263,9 +266,11 @@ static void add_fixup(ASTATE *s, unsigned short address, char *expr, char size)
 		return;
 	}
 
-	s->fixups[s->n_fixups].address = address;
-	s->fixups[s->n_fixups].fixupexpr = _strdup(expr);
+	memset(&s->fixups[s->n_fixups], 0, sizeof(ASM_FIXUP));
+	s->fixups[s->n_fixups].address = (unsigned short)(s->n_program + s->n_bytes);
+	s->fixups[s->n_fixups].evalfixup = _strdup(expr);
 	s->fixups[s->n_fixups].size = size;
+	s->fixups[s->n_fixups].lineno = s->lineno;
 	s->n_fixups++;
 }
 
@@ -309,8 +314,17 @@ static unsigned char imm8(ASTATE *s, char *mem)
 	if (*end == '\0' || *end == 'h')
 		return i8;
 	
-	add_fixup(s, s->org + s->n_bytes, mem, 8);
+	add_fixup(s, mem, 8);
 	return 0xff;
+}
+
+static unsigned char imm8R(ASTATE *s, char *mem)
+{
+	int n_fixups = s->n_fixups;
+	unsigned char i8 = imm8(s,mem);
+	if (s->n_fixups != n_fixups)
+		s->fixups[n_fixups].i8offset = s->org + 1;
+	return i8;
 }
 
 static char is_numerici16(char *mem)
@@ -353,7 +367,7 @@ static unsigned short imm16(ASTATE *s, char *mem)
 	if (*end == '\0' || *end == 'h')
 		return i16;
 
-	add_fixup(s, s->org + s->n_bytes, mem, 16);
+	add_fixup(s, mem, 16);
 	return 0xffff;
 }
 
@@ -862,7 +876,7 @@ static void djnz(ASTATE *s)
 {
 	if (is_imm8(s->decode.dst))
 	{
-		EMIT(0x10); EMIT(imm8(s, s->decode.dst));
+		EMIT(0x10); EMIT(imm8R(s, s->decode.dst));
 	}
 	else
 	{
@@ -875,11 +889,11 @@ static void jr(ASTATE *s)
 {
 	if (is_jrCC(s->decode.cond) && is_imm8(s->decode.target))
 	{
-		EMIT(0x20 + (jrCC(s->decode.cond) << 3)); EMIT(imm8(s, s->decode.target));
+		EMIT(0x20 + (jrCC(s->decode.cond) << 3)); EMIT(imm8R(s, s->decode.target));
 	}
 	else if (is_imm8(s->decode.cond))
 	{
-		EMIT(0x18); EMIT(imm8(s, s->decode.cond));
+		EMIT(0x18); EMIT(imm8R(s, s->decode.cond));
 	}
 	else
 	{
@@ -1416,6 +1430,8 @@ static const PARSER parsers[] =
 
 static int asm(char *line, ASTATE *status)
 {
+	status->n_bytes = 0;
+
 	//nothing to see here
 	if (line[0] == ';' || line[0] == '\0' || line[0] == '\r' || line[0] == '\n')
 		return 0;
@@ -1460,6 +1476,7 @@ static int asm(char *line, ASTATE *status)
 	{
 		status->labels[status->n_labels].address = status->org;
 		status->labels[status->n_labels].label = _strdup(bits);
+		status->n_labels++;
 		bits = strtok_s(NULL, sep, &ctx);
 	}
 
@@ -1490,10 +1507,14 @@ static int asm(char *line, ASTATE *status)
 		elog("############# error %d\n", status->error, status->position);
 		return -1;
 	}
+
+	status->org += status->n_bytes;
+
 	return 0;
 }
 
-static void run_fixups(ASTATE *s);
+static int run_fixups(ASTATE *s);
+static void dump_bytes(ASTATE *s);
 
 void assemble(char *originalsrc)
 {
@@ -1504,6 +1525,10 @@ void assemble(char *originalsrc)
 
 	src = _strdup(originalsrc);
 	if (src == NULL) goto xit;
+
+	char *s = src;
+	for (int i = 0; i < strlen(src); i++, s++)
+		*s = (char)tolower(*s);
 
 	status = calloc(1, sizeof * status);
 	if (status == NULL) goto xit;
@@ -1530,7 +1555,12 @@ void assemble(char *originalsrc)
 		goto xit;
 	}
 
-	run_fixups(status);
+	dump_bytes(status);
+
+	if (run_fixups(status) != 0)
+		goto xit;
+
+	dump_bytes(status);
 
 xit:
 	if (status != NULL)
@@ -1540,12 +1570,40 @@ xit:
 		for (int i = 0; i < status->n_labels; i++)
 			free(status->labels[i].label);
 		for (int i = 0; i < status->n_fixups; i++)
-			free(status->fixups[i].fixupexpr);
+			free(status->fixups[i].evalfixup);
 #pragma warning(pop)
 		free(status);
 	}
 
 	if (src != NULL) free(src);
+}
+
+static void dump_bytes(ASTATE *status)
+{
+	DASM_RES res = { 0 };
+	unsigned char *p = status->program;
+	unsigned short pc = 0xfefe;
+	int line = 1;
+	elog("\torg %04X\n", pc);
+	while (p < status->program + status->n_program)
+	{
+		int len = DAsmExMem(p, pc, &res);
+		elog("%-3d ", line++);
+		elog("%04X ", pc);
+		elog("\t%-20s", res.instr);
+		for (int i = 0; i < len; i++)
+			elog("%02X ", res.bytes[i]);
+		elog("\n");
+		p += len;
+		pc += (unsigned short)len;
+	}
+
+	//for (int i = 0; i < status->n_program; i += 16)
+	//{
+	//	for (int j = 0; j < 16 && j + i < status->n_program; j++)
+	//		elog("%02X ", status->program[i + j]);
+	//	elog("\n");
+	//}
 }
 
 typedef struct
@@ -1568,7 +1626,7 @@ static char is_label(char *s, size_t *len)
 	if (s == NULL) return 0;
 	if (s[0] == '\0') return 0;
 	if (!isalpha(*s)) return 0;
-	char *start = ++s;
+	char *start = s++;
 	while (isalnum(*s) || *s == '_') s++;
 	*len = s - start;
 	return 1;
@@ -1669,13 +1727,28 @@ static int process_expr(EXPR_STATE *state, size_t len)
 	return value;
 }
 
-static void fixupexpr(ASM_FIXUP *fixup, EXPR_STATE *state)
+static void evalfixup(ASM_FIXUP *fixup, EXPR_STATE *state)
 {
-	state->expr = fixup->fixupexpr;
-	process_expr(state, strlen(state->expr));
+	state->expr = fixup->evalfixup;
+	int value = process_expr(state, strlen(state->expr));
+
+	if (fixup->size == 8)
+	{
+		value -= fixup->i8offset;
+		fixup->value = value;
+
+		if (value < -128 || value > 255)
+			state->error = 3;
+	}
+	else if (fixup->size == 16)
+	{
+		fixup->value = value;
+		if (value < -32768 || value > 65535)
+			state->error = 3;
+	}
 }
 
-static void run_fixups(ASTATE *s)
+static int run_fixups(ASTATE *s)
 {
 	//todo: should add database labels
 
@@ -1692,10 +1765,37 @@ static void run_fixups(ASTATE *s)
 	state.labels = s->labels;
 	state.n_labels = s->n_labels;
 
+	//evaluate the fixups
 	for (int i = 0; i < s->n_fixups; i++)
-		fixupexpr(&s->fixups[i], &state);
-}
+	{
+		evalfixup(&s->fixups[i], &state);
 
+		if (state.error != 0)
+		{
+			if (state.error == 1) elog("unknown label");
+			else if (state.error == 2) elog("unexpected EOL");
+			else if (state.error == 3) elog("expression out of range for immediate %d - %04X (%d) - ", s->fixups[i].size, s->fixups[i].value, s->fixups[i].value);
+			else elog("error");
+			elog(" at line %d : expression %s\n", s->fixups[i].lineno, s->fixups[i].evalfixup);
+			return -1;
+		}
+	}
+
+	//apply the fixups
+	for (int i = 0; i < s->n_fixups; i++)
+	{
+		if (s->fixups[i].size == 8)
+		{
+			s->program[s->fixups[i].address] = (unsigned char)s->fixups[i].value;
+		}
+		else if (s->fixups[i].size == 16)
+		{
+			s->program[s->fixups[i].address] = (unsigned char)s->fixups[i].value;
+			s->program[s->fixups[i].address+1] = (unsigned char)(s->fixups[i].value>>8);
+		}
+	}
+	return 0;
+}
 //---------------------------------------------------------------------------------------
 // Test Cases
 //---------------------------------------------------------------------------------------
@@ -1824,7 +1924,7 @@ static char *pad(const char *m)
 	return mnem;
 }
 
-static char *sample = {
+static char *sample1 =
 "	ORG FEFEh\r\n"\
 "	; no need to di, Z80 does this automatically\r\n"\
 "	push af ; save carry flag\r\n"\
@@ -1855,23 +1955,131 @@ static char *sample = {
 "	pop bc; restore bc\r\n"\
 "	pop af; restore af\r\n"\
 "	ei; re - enable interrupts\r\n"\
-"	reti; return\r\n"\
-};
+"	reti; return\r\n";
+
+static char *sample2 =
+"        ORG     0FF5Ah\r\n"\
+"\r\n"\
+"        DI\r\n"\
+"        LD      HL,0FFFFh\r\n"\
+"        LD      (HL),18h\r\n"\
+"        LD      A,3Bh\r\n"\
+"        LD      I,A\r\n"\
+"        IM      2\r\n"\
+"        EI\r\n"\
+"        RET\r\n"\
+"\r\n"\
+"LFF68:  DI\r\n"\
+"        LD      A,3Fh\r\n"\
+"        LD      I,A\r\n"\
+"        IM      1\r\n"\
+"        EI\r\n"\
+"        RET\r\n"\
+"\r\n"\
+"LFF71:  NOP\r\n"\
+"LFF72:  JR      LFF74\r\n"\
+"\r\n"\
+"LFF74:  NOP\r\n"\
+"LFF75:  NOP\r\n"\
+"        NOP\r\n"\
+"        NOP\r\n"\
+"        NOP\r\n"\
+"LFF79:  PUSH    BC\r\n"\
+"        PUSH    DE\r\n"\
+"        PUSH    HL\r\n"\
+"        PUSH    AF\r\n"\
+"        LD      (LFF75),SP\r\n"\
+"        LD      SP,0FF79h\r\n"\
+"        LD      BC,0218h\r\n"\
+"LFF87:  DEC     BC\r\n"\
+"        LD      A,B\r\n"\
+"        OR      C\r\n"\
+"        JR      NZ,LFF87\r\n"\
+"        LD      A,(LFF71)\r\n"\
+"        ADD     A,A\r\n"\
+"        ADD     A,A\r\n"\
+"        ADD     A,A\r\n"\
+"        JP      Z,LFFA0\r\n"\
+"LFF95:  LD      B,0Fh\r\n"\
+"LFF97:  DJNZ    LFF97\r\n"\
+"        NOP\r\n"\
+"        NOP\r\n"\
+"        RET     Z\r\n"\
+"        DEC     A\r\n"\
+"        JP      NZ,LFF95\r\n"\
+"LFFA0:  LD      L,A\r\n"\
+"        LD      A,(LFF71)\r\n"\
+"        LD      H,A\r\n"\
+"        SRL     H\r\n"\
+"        RR      L\r\n"\
+"        SRL     H\r\n"\
+"        RR      L\r\n"\
+"        SRL     H\r\n"\
+"        RR      L\r\n"\
+"        LD      DE,580Ch\r\n"\
+"        ADD     HL,DE\r\n"\
+"        EX      DE,HL\r\n"\
+"        LD      HL,(LFF72+1)\r\n"\
+"        LD      A,(LFF72)\r\n"\
+"LFFBC:  LD      BC,0040h\r\n"\
+"LFFBF:  PUSH    DE\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        LDI\r\n"\
+"        POP     DE\r\n"\
+"        JP      PO,LFFDB\r\n"\
+"        JR      LFFD6\r\n"\
+"\r\n"\
+"LFFD6:  NOP\r\n"\
+"        AND     0FFh\r\n"\
+"        JR      LFFBF\r\n"\
+"\r\n"\
+"LFFDB:  EX      DE,HL\r\n"\
+"        LD      C,20h\r\n"\
+"        ADD     HL,BC\r\n"\
+"        EX      DE,HL\r\n"\
+"        DEC     A\r\n"\
+"        JP      NZ,LFFBC\r\n"\
+"        LD      SP,(LFF75)\r\n"\
+"        POP     AF\r\n"\
+"        POP     HL\r\n"\
+"        POP     DE\r\n"\
+"        POP     BC\r\n"\
+"        EI\r\n"\
+"        JP      0038h\r\n"\
+"\r\n"\
+"LFFF0:  NOP\r\n"\
+"        NOP\r\n"\
+"        NOP\r\n"\
+"        NOP\r\n"\
+"        DI\r\n"\
+"        JP      LFF79\r\n";
 
 static void test_sample(void)
 {
-	assemble(sample);
+	//assemble(sample1);
+	assemble(sample2);
 }
 
-int asm_tests_enabled = 1;
+int asm_tests_enabled = 4;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
 		return;
 
+	if (!(asm_tests_enabled & 1)) goto test2;
+
 	asm1("\tld a,(hl)");
 	asm1(" ld a,(hl)");
 	asm1("\t \tld a,(hl);this is a comment");
+
+test2:
+	if (!(asm_tests_enabled & 2)) goto test4;
 
 	elog("[TEST] Unextended\n");
 	for (int i = 0; i < 256; i++)
@@ -1933,5 +2141,11 @@ void test_asm(void)
 		asm1(mnem);
 	}
 
+test4:
+	if (!(asm_tests_enabled & 4)) goto end;
+	
 	test_sample();
+
+end:
+	return;
 }
