@@ -1722,7 +1722,7 @@ static char is_numeric(char *mem, size_t *len)
 	val = strtol(mem, &end, 16);
 	if (end != NULL && *end == 'h')
 	{
-		*len = end - mem;
+		*len = end - mem + 1;
 		return 1;
 	}
 	val = strtol(mem, &end, 10);
@@ -1739,11 +1739,54 @@ static int number(ASTATE *s, char *mem, size_t len)
 	char *end;
 	int number;
 	if (mem[len - 1] == 'h')
-		number = strtol(mem, &end, 16);
+		{ number = strtol(mem, &end, 16); len--; }
 	else
 		number = strtol(mem, &end, 10);
 	assert(end - mem == (ptrdiff_t)len);
 	return number;
+}
+
+static char is_operator(char *mem, size_t *len)
+{
+	if (mem == 0) return 0;
+	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&')
+	{
+		*len = 1;
+		return 1;
+	}
+	else if ((mem[0] == '<' && mem[1] == '<') || (mem[0] == '>' && mem[1] == '>'))
+	{
+		*len = 2;
+		return 1;
+	}
+	return 0;
+}
+
+static char operator(char *mem)
+{
+	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&')
+		return *mem;
+	else if (mem[0] == '<' && mem[1] == '<')
+		return '<';
+	else if (mem[0] == '>' && mem[1] == '>')
+		return '>';
+	assert(0);
+	return 0;
+}
+
+static char is_unary_operator(char *mem, size_t *len)
+{
+	if (*mem == '~' || *mem == '?')
+	{
+		*len = 1;
+		return 1;
+	}
+	return 0;
+}
+
+static char unary_operator(char *mem)
+{
+	return *mem;
 }
 
 typedef struct
@@ -1763,22 +1806,23 @@ typedef struct
 
 static RPN rpn;
 static void reset_rpn() { rpn.n_ops = rpn.n_outputs = 0; }
-
+#define UNARY_MINUS '?'
 static void push_op(char op) { rpn.opstack[rpn.n_ops++] = op; }
 static char pop_op(void) { return rpn.opstack[--rpn.n_ops]; }
 static char peek_op(void){ return rpn.opstack[rpn.n_ops - 1]; }
 static char has_op(void) { return rpn.n_ops > 0; }
-static char is_right(char op) { return op == '^'; }
-static char prec(char op)
+static char is_right(char op) { return op == '^' || op == '~' || op == UNARY_MINUS; }
+static char priority(char op)
 {
-	static const char ops[] = "-+*/^";
-	for (int i = 0; i < sizeof ops; i++)
-		if (op == ops[i]) return (char)(i|1);
+	if (op == '-' || op == '+') return 1;
+	if (op == '*' || op == '/') return 2;
+	if (op == '^') return 3;
+	if (op == '~' || op == UNARY_MINUS) return 4;
 	assert(0);
 	return 0;
 }
 
-static char is_less_than_op_top(char op) { return is_right(op) ? (prec(op) < prec(peek_op())) : (prec(op) <= prec(peek_op())); }
+static char is_less_than_op_top(char op) { return is_right(op) ? (priority(op) < priority(peek_op())) : (priority(op) <= priority(peek_op())); }
 
 static void output_op(char op)
 {
@@ -1809,6 +1853,18 @@ static int apply_op(EXPR_STATE *state, char op, int v0, int v1)
 		return v0 / v1;
 	}
 	if (op == '^') return (int)pow((double)v0, (double)v1);
+	if (op == '|') return v0 | v1;
+	if (op == '&') return v0 & v1;
+	if (op == '<') return v0 << v1;
+	if (op == '>') return v0 >> v1;
+	assert(0);
+	return 0;
+}
+
+static int apply_unary_op(EXPR_STATE *state, char op, int v)
+{
+	if (op == '~') return ~v;
+	if (op == UNARY_MINUS) return -v;
 	assert(0);
 	return 0;
 }
@@ -1825,10 +1881,11 @@ static void dump_rpn(void)
 	elog("\n");
 }
 
+int trace_rpn = 0;
 static int evalrpn(EXPR_STATE *state)
 {
-	//elog("%s \n", state->expr);
-	//dump_rpn();
+	if (trace_rpn) elog("%s \n", state->expr);
+	if (trace_rpn) dump_rpn();
 
 	if (rpn.n_outputs == 0)
 	{
@@ -1843,15 +1900,24 @@ static int evalrpn(EXPR_STATE *state)
 		{
 			if (rpn.output[i].is_op)
 			{
-				if (i < 2)
+
+				size_t len;
+				if (is_unary_operator(&rpn.output[i].op, &len))
 				{
-					state->error = 7;
-					return 0;
+					if (i < 1) { state->error = 7; return 0; }
+					rpn.output[i - 1].value = apply_unary_op(state, rpn.output[i].op, rpn.output[i - 1].value);
+					rpn.output[i - 1].is_op = 0;
+					memmove(rpn.output + i, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i));
+					rpn.n_outputs -= 1;
 				}
-				rpn.output[i - 2].value = apply_op(state, rpn.output[i].op, rpn.output[i - 2].value, rpn.output[i - 1].value);
-				rpn.output[i - 2].is_op = 0;
-				memmove(rpn.output + i - 1, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i - 1));
-				rpn.n_outputs -= 2;
+				else
+				{
+					if (i < 2) { state->error = 7; return 0; }
+					rpn.output[i - 2].value = apply_op(state, rpn.output[i].op, rpn.output[i - 2].value, rpn.output[i - 1].value);
+					rpn.output[i - 2].is_op = 0;
+					memmove(rpn.output + i - 1, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i - 1));
+					rpn.n_outputs -= 2;
+				}
 				no_op = 0;
 				break;
 			}
@@ -1861,9 +1927,9 @@ static int evalrpn(EXPR_STATE *state)
 			state->error = 7;
 			return 0;
 		}
-		dump_rpn();
+		if (trace_rpn) dump_rpn();
 	};
-	//elog("=%d\n", rpn.output[0].value);
+	if (trace_rpn) elog("=%d\n", rpn.output[0].value);
 	return rpn.output[0].value;
 }
 
@@ -1872,6 +1938,7 @@ static int process_expr(EXPR_STATE *state)
 	reset_rpn();
 
 	size_t len;
+	int last_symbol_type = -1;
 
 	for (;;)
 	{
@@ -1886,24 +1953,43 @@ static int process_expr(EXPR_STATE *state)
 				return 0;
 			}
 			state->expr += len;
+			last_symbol_type = 1;
 		}
-		else if (*state->expr == '+' || *state->expr == '-' || *state->expr == '*' || *state->expr == '/' || *state->expr == '^')
+		else if (is_unary_operator(state->expr, &len))
 		{
-			char this_op = *state->expr;
-			while (has_op() && peek_op() != '(' && is_less_than_op_top(this_op))
-				output_op(pop_op());
-			push_op(this_op);
-			state->expr++;
+			push_op(unary_operator(state->expr));
+			state->expr += len;
+			last_symbol_type = 2;
+		}
+		else if (is_operator(state->expr, &len))
+		{
+			char this_op = operator(state->expr);
+			if (this_op == '-' && (last_symbol_type == 3 || last_symbol_type == 5))
+			{
+				push_op(UNARY_MINUS);
+				state->expr++;
+				last_symbol_type = 2;
+			}
+			else
+			{
+				while (has_op() && peek_op() != '(' && is_less_than_op_top(this_op))
+					output_op(pop_op());
+				push_op(this_op);
+				state->expr += len;
+				last_symbol_type = 3;
+			}
 		}
 		else if (is_numeric(state->expr, &len))
 		{
 			output_value(number(NULL, state->expr, len));
 			state->expr += len;
+			last_symbol_type = 4;
 		}
 		else if (*state->expr == '(')
 		{
 			push_op('(');
 			state->expr++;
+			last_symbol_type = 5;
 		}
 		else if (*state->expr == ')')
 		{
@@ -1918,6 +2004,7 @@ static int process_expr(EXPR_STATE *state)
 			pop_op();
 
 			state->expr++;
+			last_symbol_type = 6;
 		}
 		else if (*state->expr == '\0')
 		{
@@ -2291,7 +2378,40 @@ static void test_sample(void)
 	assemble(sample2);
 }
 
-int asm_tests_enabled = 4;
+
+static struct
+{
+	char *expr;
+	int value;
+} test_expressions[] =
+{
+	{"5 - -5", 10},
+	{"80h >> 4", 0x8},
+	{"~80h", 0xffffff7f},
+	{"5 - -(2+3)", 10},
+	{"5 - -(-2+-3)", 0},
+	{"4h<<1",0x8},
+	{"4<<1",0x8},
+	{"10/2+3",8}
+};
+
+static void test_expr(void)
+{
+	EXPR_STATE state;
+	for (int i = 0; i < sizeof test_expressions / sizeof test_expressions[0]; i++)
+	{
+		memset(&state, 0, sizeof state);
+		state.expr = test_expressions[i].expr;
+		elog("%s expected: %d, ", test_expressions[i].expr, test_expressions[i].value);
+		int value = process_expr(&state);
+		if (state.error)
+			elog("got: error %d\n", state.error);
+		else
+			elog("got: %d\n", value);
+	}
+}
+
+int asm_tests_enabled = 8;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
@@ -2367,9 +2487,14 @@ test2:
 	}
 
 test4:
-	if (!(asm_tests_enabled & 4)) goto end;
+	if (!(asm_tests_enabled & 4)) goto test5;
 	
 	test_sample();
+
+test5:
+	if (!(asm_tests_enabled & 8)) goto end;
+
+	test_expr();
 
 end:
 	return;
