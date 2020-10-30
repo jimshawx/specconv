@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <assert.h>
 #include <stdio.h>
+#include <math.h>
 
 #include "logger.h"
 #include "dasm.h"
@@ -288,8 +289,9 @@ static char is_AFalt(char *reg)
 
 static char is_expr(char *mem)
 {
-	//if it starts with a ( then that's indirection
-	if (mem[0] == '(') return 0;
+	//if it starts/ends with a () then that's indirection
+	size_t len = strlen(mem);
+	if (mem[0] == '(' && mem[len-1]==')') return 0;
 
 	//it it's a register name, that's not an expression
 	if (is_R8(mem) || is_R16sp(mem) || is_IX(mem) || is_IY(mem) ||
@@ -1744,11 +1746,131 @@ static int number(ASTATE *s, char *mem, size_t len)
 	return number;
 }
 
-//valid tokens are +-() hexnumber decnumber label
-static int process_expr(EXPR_STATE *state, int depth)
+typedef struct
 {
-	int sign = 1;
-	int value = 0;
+	char opstack[100];
+	int n_ops;
+
+	struct
+	{
+		char is_op;
+		char op;
+		int value;
+	} output[100];
+
+	int n_outputs;
+} RPN;
+
+static RPN rpn;
+static void reset_rpn() { rpn.n_ops = rpn.n_outputs = 0; }
+
+static void push_op(char op) { rpn.opstack[rpn.n_ops++] = op; }
+static char pop_op(void) { return rpn.opstack[--rpn.n_ops]; }
+static char peek_op(void){ return rpn.opstack[rpn.n_ops - 1]; }
+static char has_op(void) { return rpn.n_ops > 0; }
+static char is_right(char op) { return op == '^'; }
+static char prec(char op)
+{
+	static const char ops[] = "-+*/^";
+	for (int i = 0; i < sizeof ops; i++)
+		if (op == ops[i]) return (char)(i|1);
+	assert(0);
+	return 0;
+}
+
+static char is_less_than_op_top(char op) { return is_right(op) ? (prec(op) < prec(peek_op())) : (prec(op) <= prec(peek_op())); }
+
+static void output_op(char op)
+{
+	rpn.output[rpn.n_outputs].is_op = 1;
+	rpn.output[rpn.n_outputs].op = op;
+	rpn.n_outputs++;
+}
+
+static void output_value(int value)
+{
+	rpn.output[rpn.n_outputs].is_op = 0;
+	rpn.output[rpn.n_outputs].value = value;
+	rpn.n_outputs++;
+}
+
+static int apply_op(EXPR_STATE *state, char op, int v0, int v1)
+{
+	if (op == '+') return v0 + v1;
+	if (op == '-') return v0 - v1;
+	if (op == '*') return v0 * v1;
+	if (op == '/')
+	{
+		if (v1 == 0)
+		{
+			state->error = 8;
+			return 0;
+		}
+		return v0 / v1;
+	}
+	if (op == '^') return (int)pow((double)v0, (double)v1);
+	assert(0);
+	return 0;
+}
+
+static void dump_rpn(void)
+{
+	for (int i = 0; i < rpn.n_outputs; i++)
+	{
+		if (rpn.output[i].is_op)
+			elog("%c ", rpn.output[i].op);
+		else
+			elog("%04X ", rpn.output[i].value);
+	}
+	elog("\n");
+}
+
+static int evalrpn(EXPR_STATE *state)
+{
+	//elog("%s \n", state->expr);
+	//dump_rpn();
+
+	if (rpn.n_outputs == 0)
+	{
+		state->error = 7;
+		return 0;
+	}
+
+	while (rpn.n_outputs > 1)
+	{
+		char no_op = 1;
+		for (int i = 0; i < rpn.n_outputs; i++)
+		{
+			if (rpn.output[i].is_op)
+			{
+				if (i < 2)
+				{
+					state->error = 7;
+					return 0;
+				}
+				rpn.output[i - 2].value = apply_op(state, rpn.output[i].op, rpn.output[i - 2].value, rpn.output[i - 1].value);
+				rpn.output[i - 2].is_op = 0;
+				memmove(rpn.output + i - 1, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i - 1));
+				rpn.n_outputs -= 2;
+				no_op = 0;
+				break;
+			}
+		}
+		if (no_op)
+		{
+			state->error = 7;
+			return 0;
+		}
+		dump_rpn();
+	};
+	//elog("=%d\n", rpn.output[0].value);
+	return rpn.output[0].value;
+}
+
+static int process_expr(EXPR_STATE *state)
+{
+	reset_rpn();
+
 	size_t len;
 
 	for (;;)
@@ -1757,50 +1879,59 @@ static int process_expr(EXPR_STATE *state, int depth)
 
 		if (is_label(state->expr, &len))
 		{
-			value += sign * labelv(state, len);
+			output_value(labelv(state, len));
+			if (state->error)
+			{
+				state->errorpos = state->expr;
+				return 0;
+			}
 			state->expr += len;
+		}
+		else if (*state->expr == '+' || *state->expr == '-' || *state->expr == '*' || *state->expr == '/' || *state->expr == '^')
+		{
+			char this_op = *state->expr;
+			while (has_op() && peek_op() != '(' && is_less_than_op_top(this_op))
+				output_op(pop_op());
+			push_op(this_op);
+			state->expr++;
 		}
 		else if (is_numeric(state->expr, &len))
 		{
-			value += sign * number(NULL, state->expr, len);
+			output_value(number(NULL, state->expr, len));
 			state->expr += len;
 		}
 		else if (*state->expr == '(')
 		{
-			state->expr++;
-
-			EXPR_STATE new_state = *state;
-			value += sign * process_expr(&new_state, depth+1);
-
-			state->error = new_state.error;
-			state->errorpos = new_state.errorpos;
-			if (state->error)
-				return 0;
-			
-			state->expr = new_state.expr;
-		}
-		else if (*state->expr == '-')
-		{
-			state->expr++;
-			sign = -sign;
-		}
-		else if (*state->expr == '+')
-		{
+			push_op('(');
 			state->expr++;
 		}
 		else if (*state->expr == ')')
 		{
+			while (has_op() && peek_op() != '(')
+				output_op(pop_op());
+			if (!has_op())
+			{
+				state->error = 5;
+				state->errorpos = state->expr;
+				return 0;
+			}
+			pop_op();
+
 			state->expr++;
-			return value;
 		}
 		else if (*state->expr == '\0')
 		{
-			if (depth != 0)
+			while (has_op())
 			{
-				state->error = 2;
-				return 0;
+				char op = pop_op();
+				if (op == '(' || op == ')')
+				{
+					state->error = 6;
+					return 0;
+				}
+				output_op(op);
 			}
-			return value;
+			return evalrpn(state);
 		}
 		else
 		{
@@ -1814,7 +1945,7 @@ static int process_expr(EXPR_STATE *state, int depth)
 static void evalfixup(ASM_FIXUP *fixup, EXPR_STATE *state)
 {
 	state->expr = fixup->evalfixup;
-	int value = process_expr(state, 0);
+	int value = process_expr(state);
 
 	if (fixup->size == 8)
 	{
@@ -1856,10 +1987,14 @@ static int run_fixups(ASTATE *s)
 
 		if (state.error != 0)
 		{
-			if (state.error == 1) elog("unknown label");
+			if (state.error == 1) elog("unknown label at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
 			else if (state.error == 2) elog("unexpected EOL");
 			else if (state.error == 3) elog("expression out of range for immediate %d - %04X (%d) - ", s->fixups[i].size, s->fixups[i].value, s->fixups[i].value);
 			else if (state.error == 4) elog("unexpected symbol at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
+			else if (state.error == 5) elog("unmatched close bracket at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
+			else if (state.error == 6) elog("mismatched parenthesis");
+			else if (state.error == 7) elog("invalid expression");
+			else if (state.error == 8) elog("division by zero");
 			else elog("error");
 			elog(" at line %d : expression %s\n", s->fixups[i].lineno, s->fixups[i].evalfixup);
 			return -1;
@@ -2156,7 +2291,7 @@ static void test_sample(void)
 	assemble(sample2);
 }
 
-int asm_tests_enabled = 2;
+int asm_tests_enabled = 4;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
