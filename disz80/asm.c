@@ -65,6 +65,9 @@ typedef struct
 	DECODER decode;
 
 	//current address to assemble to
+	unsigned short pc;
+
+	//start address
 	unsigned short org;
 
 	//error detail
@@ -368,7 +371,7 @@ static unsigned char imm8R(ASTATE *s, char *mem)
 	int n_fixups = s->n_fixups;
 	unsigned char i8 = imm8(s,mem);
 	if (s->n_fixups != n_fixups)
-		s->fixups[n_fixups].i8offset = s->org + s->n_bytes + 1;
+		s->fixups[n_fixups].i8offset = s->pc + s->n_bytes + 1;
 	return i8;
 }
 
@@ -1413,7 +1416,7 @@ static void defw(ASTATE *s)
 static void org(ASTATE *s) {
 
 	if (is_imm16(s->decode.dst))
-		s->org = imm16(s, s->decode.dst);
+		s->org = s->pc = imm16(s, s->decode.dst);
 	else
 		s->error = 1;
 }
@@ -1548,11 +1551,14 @@ static int asm(char *line, ASTATE *status)
 	//first character on line is a letter. make it a label.
 	if (isalpha(ins[0]))
 	{
-		status->labels[status->n_labels].address = status->org;
+		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
 		status->n_labels++;
 		bits = strtok_s(NULL, sep, &ctx);
 	}
+
+	if (bits == NULL)
+		return 0;
 
 	int bitidx = 0;
 	while (bits != NULL && bitidx < 4)
@@ -1582,7 +1588,7 @@ static int asm(char *line, ASTATE *status)
 		return -1;
 	}
 
-	status->org += status->n_bytes;
+	status->pc += status->n_bytes;
 
 	return 0;
 }
@@ -1652,7 +1658,7 @@ static void dump_bytes(ASTATE *status)
 {
 	DASM_RES res = { 0 };
 	unsigned char *p = status->program;
-	unsigned short pc = 0xfefe;
+	unsigned short pc = status->org;
 	int line = 2;
 	elog("1  \torg %04X\n", pc);
 	while (p < status->program + status->n_program)
@@ -1691,16 +1697,39 @@ static void whitespace(EXPR_STATE *state)
 		state->expr++;
 }
 
-//letter followed by letters, numbers, _
-static char is_label(char *s, size_t *len)
+static char search_label(EXPR_STATE *state, char *name, size_t len)
+{
+	for (int i = 0; i < state->n_labels; i++)
+	{
+		if (strncmp(name, state->labels[i].label, len) == 0)
+			return 1;
+	}
+	return 0;
+}
+
+//letter followed by letters, numbers, _, -
+//maximum munch to deal with labels that have '-' in them
+static char is_label(EXPR_STATE *state, char *s, size_t *len)
 {
 	if (s == NULL) return 0;
 	if (s[0] == '\0') return 0;
 	if (!isalpha(*s)) return 0;
-	char *start = s++;
-	while (isalnum(*s) || *s == '_') s++;
-	*len = s - start;
-	return 1;
+	char label[100];
+	char *m;
+	strcpy_s(label, 100, s);
+	do
+	{
+		s = label;
+		char *start = s++;
+		while (isalnum(*s) || *s == '_' || *s == '-') s++;
+		*len = s - start;
+		//if we find it, then it's a label
+		if (search_label(state, label, *len)) return 1;
+		//else, if there's a '-' in the name, try again up to the '-'
+		m = strrchr(label, '-');
+		if (m) *m = '\0';
+	} while (m);
+	return 0;
 }
 
 static int labelv(EXPR_STATE *state, size_t len)
@@ -1734,7 +1763,7 @@ static char is_numeric(char *mem, size_t *len)
 	return 0;
 }
 
-static int number(ASTATE *s, char *mem, size_t len)
+static int number(EXPR_STATE *s, char *mem, size_t len)
 {
 	char *end;
 	int number;
@@ -1814,6 +1843,7 @@ static char has_op(void) { return rpn.n_ops > 0; }
 static char is_right(char op) { return op == '^' || op == '~' || op == UNARY_MINUS; }
 static char priority(char op)
 {
+	if (op == '|' || op == '&') return 0;
 	if (op == '-' || op == '+') return 1;
 	if (op == '*' || op == '/') return 2;
 	if (op == '^') return 3;
@@ -1944,7 +1974,7 @@ static int process_expr(EXPR_STATE *state)
 	{
 		whitespace(state);
 
-		if (is_label(state->expr, &len))
+		if (is_label(state, state->expr, &len))
 		{
 			output_value(labelv(state, len));
 			if (state->error)
@@ -2372,10 +2402,21 @@ static char *sample2 =
 "        DI\r\n"\
 "        JP      LFF79\r\n";
 
+static char *sample3 =
+"	ORG 1000h\r\n"\
+"L0000:\r\n"\
+"	LD A,(L0000)\r\n"\
+"L0000-1:\r\n"
+"	LD A,(L0000-1)\r\n"\
+"	LD A,(L0000)\r\n"\
+"	LD A,(L0000-1-1)\r\n";
+
 static void test_sample(void)
 {
 	//assemble(sample1);
-	assemble(sample2);
+	//assemble(sample2);
+	elog("%s", sample3);
+	assemble(sample3);
 }
 
 
@@ -2392,7 +2433,10 @@ static struct
 	{"5 - -(-2+-3)", 0},
 	{"4h<<1",0x8},
 	{"4<<1",0x8},
-	{"10/2+3",8}
+	{"10/2+3",8},
+	{"1|2|8",11},
+	{"89h&10h",0},
+	{"89h&8h",8},
 };
 
 static void test_expr(void)
@@ -2411,7 +2455,7 @@ static void test_expr(void)
 	}
 }
 
-int asm_tests_enabled = 8;
+int asm_tests_enabled = 12;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
