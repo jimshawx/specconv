@@ -1548,8 +1548,12 @@ static int asm(char *line, ASTATE *status)
 	if (bits == NULL)
 		return 0;
 
-	//first character on line is a letter. make it a label.
-	if (isalpha(ins[0]))
+	//first character on line is an assembler directive
+	if (ins[0] == '#')
+		return 0;
+
+	//first character on line is a letter. make it a label, unless it's org.
+	if (isalpha(ins[0] && _stnicmp(ins, "ORG") != 0))
 	{
 		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
@@ -1775,10 +1779,15 @@ static int number(EXPR_STATE *s, char *mem, size_t len)
 	return number;
 }
 
+//to add an operator:
+//fix is_operator()
+//fix operator()
+//fix priority()
+//fix apply_op()
 static char is_operator(char *mem, size_t *len)
 {
 	if (mem == 0) return 0;
-	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&')
+	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&' || *mem == '%')
 	{
 		*len = 1;
 		return 1;
@@ -1793,7 +1802,7 @@ static char is_operator(char *mem, size_t *len)
 
 static char operator(char *mem)
 {
-	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&')
+	if (*mem == '+' || *mem == '-' || *mem == '*' || *mem == '/' || *mem == '^' || *mem == '|' || *mem == '&' || *mem == '%')
 		return *mem;
 	else if (mem[0] == '<' && mem[1] == '<')
 		return '<';
@@ -1845,7 +1854,7 @@ static char priority(char op)
 {
 	if (op == '|' || op == '&') return 0;
 	if (op == '-' || op == '+') return 1;
-	if (op == '*' || op == '/') return 2;
+	if (op == '*' || op == '/' || op == '%') return 2;
 	if (op == '^') return 3;
 	if (op == '~' || op == UNARY_MINUS) return 4;
 	assert(0);
@@ -1881,6 +1890,15 @@ static int apply_op(EXPR_STATE *state, char op, int v0, int v1)
 			return 0;
 		}
 		return v0 / v1;
+	}
+	if (op == '%')
+	{
+		if (v1 == 0)
+		{
+			state->error = 8;
+			return 0;
+		}
+		return v0 % v1;
 	}
 	if (op == '^') return (int)pow((double)v0, (double)v1);
 	if (op == '|') return v0 | v1;
