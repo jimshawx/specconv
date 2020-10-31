@@ -75,7 +75,7 @@ typedef struct
 	int position;
 
 	//the assembled instruction
-	unsigned char asm[4];
+	unsigned char asm[256];
 	unsigned short n_bytes;
 
 	//the full payload
@@ -667,6 +667,23 @@ static char is_bitN(char *bit)
 static char bitN(char *bit)
 {
 	return bit[0] - '0';
+}
+
+static int escape_to_char(char c)
+{
+	if (c == '0') return 0;
+	if (c == 'a') return 7;
+	if (c == 'b') return 8;
+	if (c == 't') return 9;
+	if (c == 'n') return 10;
+	if (c == 'v') return 11;
+	if (c == 'f') return 12;
+	if (c == 'r') return 13;
+	if (c == 'e') return 27;
+	if (c == '\'') return '\'';
+	if (c == '\\') return '\\';
+	if (c == '"') return '"';
+	return -1;
 }
 
 #define EMIT(x) s->asm[s->n_bytes++] = x
@@ -1429,6 +1446,31 @@ static void defw(ASTATE *s)
 		s->error = 1;
 	}
 }
+static void defm(ASTATE *s)
+{
+	if (s->decode.dst)
+	{
+		//tokenisation might have split up the string, so need to grab the string from the original source.
+		char *txt = strchr(s->src, '"')+1;
+		while (*txt != '"' && *txt != '\0')
+		{
+			int t = *txt++;
+			if (t == '\\')
+			{
+				t = escape_to_char(*txt++);
+				if (t == -1) { s->error = 1; break; }
+			}
+			EMIT((unsigned char)t);
+		}
+		if (*txt != '"')
+			s->error = 1;
+	}
+	else
+	{
+		s->error = 1;
+	}
+}
+
 static void org(ASTATE *s) {
 
 	if (is_imm16(s->decode.dst))
@@ -1516,9 +1558,32 @@ static const PARSER parsers[] =
 	{"otdr",otdr},
 	{"defb", defb},
 	{"defw", defw},
+	{"defm", defm},
 	{"org", org},
 	{NULL,NULL}
 };
+
+static char *find_comment(char *line)
+{
+	char *c = line;
+	int in_literal = 0;//1 double quotes, 2 single quotes
+	while (*c != '\0')
+	{
+		if (*c == '\'' && in_literal == 0) in_literal = 2;
+		if (*c == '\'' && in_literal == 2) in_literal = 0;
+
+		if (*c == '"' && in_literal == 0) in_literal = 1;
+		if (*c == '"' && in_literal == 1) in_literal = 0;
+
+		if (*c == '\\' && in_literal) { c++; if (*c == '\0') return NULL; }
+
+		if (*c == ';' && !in_literal) return c;
+		if (*c == '/' && *(c + 1) == '/') return c;
+
+		c++;
+	}
+	return NULL;
+}
 
 static int asm(char *line, ASTATE *status)
 {
@@ -1530,7 +1595,7 @@ static int asm(char *line, ASTATE *status)
 
 	//copy other the useful bit of the line
 	char ins[100];
-	char *c = strchr(line, ';');
+	char *c = find_comment(line);
 	if (c == NULL)
 	{
 		if (strlen(line) >= 100)
@@ -1569,7 +1634,7 @@ static int asm(char *line, ASTATE *status)
 		return 0;
 
 	//first character on line is a letter. make it a label, unless it's org.
-	if (isalpha(ins[0] && _strnicmp(ins, "ORG", 3) != 0))
+	if (isalpha((unsigned char)ins[0]) && _strnicmp(ins, "ORG", 3) != 0)
 	{
 		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
@@ -1711,9 +1776,12 @@ typedef struct
 	char *errorpos;
 } EXPR_STATE;
 
+#define UNARY_MINUS '}'
+#define UNARY_PLUS '{'
+
 static void whitespace(EXPR_STATE *state)
 {
-	while (isspace(*state->expr))
+	while (isspace((unsigned char)*state->expr))
 		state->expr++;
 }
 
@@ -1741,7 +1809,7 @@ static char is_label(EXPR_STATE *state, char *s, size_t *len)
 	{
 		s = label;
 		char *start = s++;
-		while (isalnum(*s) || *s == '_' || *s == '-') s++;
+		while (isalnum((unsigned char)*s) || *s == '_' || *s == '-') s++;
 		*len = s - start;
 		//if we find it, then it's a label
 		if (search_label(state, label, *len)) return 1;
@@ -1786,6 +1854,8 @@ static char is_numeric(char *mem, size_t *len)
 		*len = end - mem;
 		return 1;
 	}
+	if (mem[0] == '\'' && mem[1]>0 && mem[2] == '\'') return 1;
+	if (mem[0] == '\'' && mem[1] == '\\' && mem[2] > 0 && mem[3] == '\'') return 1;
 	return 0;
 }
 
@@ -1797,6 +1867,15 @@ static int number(EXPR_STATE *s, char *mem, size_t len)
 		{ number = strtol(mem, &end, 16); len--; }
 	else if (mem[0] == '#' || mem[0] == '$')
 		number = strtol(mem+1, &end, 16);
+	else if (len == 3 && mem[0] == '\'' && mem[2] == '\'') return mem[1];
+	else if (len == 4 && mem[0] == '\'' && mem[1] == '\\' && mem[3] == '\'')
+	{
+		int c = escape_to_char(mem[2]);
+		if (c != -1) return c;
+		s->error = 9;
+		s->errorpos = mem+1;
+		return 0;
+	}
 	else
 		number = strtol(mem, &end, 10);
 	assert(end - mem == (ptrdiff_t)len);
@@ -1808,6 +1887,7 @@ static int number(EXPR_STATE *s, char *mem, size_t len)
 //fix operator()
 //fix priority()
 //fix apply_op()
+//fix operation_type()
 static char is_operator(char *mem, size_t *len)
 {
 	if (mem == 0) return 0;
@@ -1838,7 +1918,7 @@ static char operator(char *mem)
 
 static char is_unary_operator(char *mem, size_t *len)
 {
-	if (*mem == '~' || *mem == '?')
+	if (*mem == '~' || *mem == '-' || *mem == '+')
 	{
 		*len = 1;
 		return 1;
@@ -1848,7 +1928,21 @@ static char is_unary_operator(char *mem, size_t *len)
 
 static char unary_operator(char *mem)
 {
+	if (*mem == '-') return UNARY_MINUS;
+	if (*mem == '+') return UNARY_PLUS;
 	return *mem;
+}
+
+static char operator_type(char op)
+{
+	static char ops[] = "+-*/^|&%><";
+	static char uops[] = { '~', UNARY_MINUS, UNARY_PLUS };
+	for (int i = 0; i < sizeof ops; i++)
+		if (op == ops[i]) return 2;
+	for (int i = 0; i < sizeof uops; i++)
+		if (op == uops[i]) return 1;
+	assert(0);
+	return -1;
 }
 
 typedef struct
@@ -1868,7 +1962,6 @@ typedef struct
 
 static RPN rpn;
 static void reset_rpn() { rpn.n_ops = rpn.n_outputs = 0; }
-#define UNARY_MINUS '?'
 static void push_op(char op) { rpn.opstack[rpn.n_ops++] = op; }
 static char pop_op(void) { return rpn.opstack[--rpn.n_ops]; }
 static char peek_op(void){ return rpn.opstack[rpn.n_ops - 1]; }
@@ -1880,7 +1973,7 @@ static char priority(char op)
 	if (op == '-' || op == '+') return 1;
 	if (op == '*' || op == '/' || op == '%') return 2;
 	if (op == '^') return 3;
-	if (op == '~' || op == UNARY_MINUS) return 4;
+	if (op == '~' || op == UNARY_MINUS || op == UNARY_PLUS) return 4;
 	assert(0);
 	return 0;
 }
@@ -1937,6 +2030,7 @@ static int apply_unary_op(EXPR_STATE *state, char op, int v)
 {
 	if (op == '~') return ~v;
 	if (op == UNARY_MINUS) return -v;
+	if (op == UNARY_PLUS) return v;
 	assert(0);
 	return 0;
 }
@@ -1972,23 +2066,26 @@ static int evalrpn(EXPR_STATE *state)
 		{
 			if (rpn.output[i].is_op)
 			{
+				switch (operator_type(rpn.output[i].op))
+				{
+					case 1:
+						if (i < 1) { state->error = 7; return 0; }
+						rpn.output[i - 1].value = apply_unary_op(state, rpn.output[i].op, rpn.output[i - 1].value);
+						rpn.output[i - 1].is_op = 0;
+						memmove(rpn.output + i, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i));
+						rpn.n_outputs -= 1;
+						break;
 
-				size_t len;
-				if (is_unary_operator(&rpn.output[i].op, &len))
-				{
-					if (i < 1) { state->error = 7; return 0; }
-					rpn.output[i - 1].value = apply_unary_op(state, rpn.output[i].op, rpn.output[i - 1].value);
-					rpn.output[i - 1].is_op = 0;
-					memmove(rpn.output + i, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i));
-					rpn.n_outputs -= 1;
-				}
-				else
-				{
-					if (i < 2) { state->error = 7; return 0; }
-					rpn.output[i - 2].value = apply_op(state, rpn.output[i].op, rpn.output[i - 2].value, rpn.output[i - 1].value);
-					rpn.output[i - 2].is_op = 0;
-					memmove(rpn.output + i - 1, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i - 1));
-					rpn.n_outputs -= 2;
+					case 2:
+						if (i < 2) { state->error = 7; return 0; }
+						rpn.output[i - 2].value = apply_op(state, rpn.output[i].op, rpn.output[i - 2].value, rpn.output[i - 1].value);
+						rpn.output[i - 2].is_op = 0;
+						memmove(rpn.output + i - 1, rpn.output + i + 1, sizeof rpn.output[0] * (rpn.n_outputs - i - 1));
+						rpn.n_outputs -= 2;
+						break;
+					default:
+						state->error = 7;
+						return 0;
 				}
 				no_op = 0;
 				break;
@@ -2010,7 +2107,8 @@ static int process_expr(EXPR_STATE *state)
 	reset_rpn();
 
 	size_t len;
-	int last_symbol_type = -1;
+	size_t len2;
+	int last_symbol_type = 5;
 
 	for (;;)
 	{
@@ -2027,7 +2125,7 @@ static int process_expr(EXPR_STATE *state)
 			state->expr += len;
 			last_symbol_type = 1;
 		}
-		else if (is_unary_operator(state->expr, &len))
+		else if (is_unary_operator(state->expr, &len) && !is_operator(state->expr, &len2))
 		{
 			push_op(unary_operator(state->expr));
 			state->expr += len;
@@ -2035,15 +2133,15 @@ static int process_expr(EXPR_STATE *state)
 		}
 		else if (is_operator(state->expr, &len))
 		{
-			char this_op = operator(state->expr);
-			if (this_op == '-' && (last_symbol_type == 3 || last_symbol_type == 5))
+			if (is_unary_operator(state->expr, &len2) && (last_symbol_type == 3 || last_symbol_type == 5))
 			{
-				push_op(UNARY_MINUS);
-				state->expr++;
+				push_op(unary_operator(state->expr));
+				state->expr += len2;
 				last_symbol_type = 2;
 			}
 			else
 			{
+				char this_op = operator(state->expr);
 				while (has_op() && peek_op() != '(' && is_less_than_op_top(this_op))
 					output_op(pop_op());
 				push_op(this_op);
@@ -2154,6 +2252,7 @@ static int run_fixups(ASTATE *s)
 			else if (state.error == 6) elog("mismatched parenthesis");
 			else if (state.error == 7) elog("invalid expression");
 			else if (state.error == 8) elog("division by zero");
+			else if (state.error == 9) elog("invalid control character at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
 			else elog("error");
 			elog(" at line %d : expression %s\n", s->fixups[i].lineno, s->fixups[i].evalfixup);
 			return -1;
@@ -2453,7 +2552,12 @@ static char *sample3 =
 "	LD A,(L0000)\r\n"\
 "	LD A,(L0000-1-1)\r\n"\
 "	LD A,$123A\r\n"\
-"	LD A,#567B\r\n";
+"	LD A,#567B\r\n"\
+"	DEFM \"1 2 3\"\r\n"\
+"	DEFM \"1; 2\t 3\"\r\n"\
+"	DEFM \"1; 2\t 3\";comment\r\n"\
+"	DEFM \"1 \\\" 2 3\";comment\r\n"\
+"";
 
 static void test_sample(void)
 {
@@ -2463,6 +2567,24 @@ static void test_sample(void)
 	assemble(sample3);
 }
 
+static void test_rom(void)
+{
+	FILE *f;
+	char *mem;
+	long len;
+	fopen_s(&f, "../resources/tests/rom48k.asm", "rb");
+	if (f == NULL) return;
+
+	fseek(f, 0, SEEK_END);
+	len = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	mem = malloc(len);
+	if (mem == NULL) return;
+	fread(mem, len, 1, f);
+	fclose(f);
+	assemble(mem);
+	free(mem);
+}
 
 static struct
 {
@@ -2470,6 +2592,8 @@ static struct
 	int value;
 } test_expressions[] =
 {
+	{"+$40", 64},
+	{"-$40", -64},
 	{"5 - -5", 10},
 	{"80h >> 4", 0x8},
 	{"~80h", 0xffffff7f},
@@ -2506,7 +2630,7 @@ static void test_expr(void)
 	}
 }
 
-int asm_tests_enabled = 12;
+int asm_tests_enabled = 8;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
@@ -2587,9 +2711,14 @@ test4:
 	test_sample();
 
 test5:
-	if (!(asm_tests_enabled & 8)) goto end;
+	if (!(asm_tests_enabled & 8)) goto test6;
 
 	test_expr();
+
+test6:
+	if (!(asm_tests_enabled & 16)) goto end;
+
+	test_rom();
 
 end:
 	return;
