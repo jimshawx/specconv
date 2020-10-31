@@ -1750,7 +1750,7 @@ static int asm(char *line, ASTATE *status)
 	}
 	if (p->fn == NULL)
 	{
-		elog("error, unknown op %s\n", ins);
+		elog("error, unknown op %s : %s\n", ins, status->src);
 		return -1;
 	}
 	else if (status->error)
@@ -2691,10 +2691,11 @@ static void test_rom(void)
 	fseek(f, 0, SEEK_END);
 	len = ftell(f);
 	fseek(f, 0, SEEK_SET);
-	mem = malloc(len);
+	mem = malloc(len+1);
 	if (mem == NULL) return;
 	fread(mem, len, 1, f);
 	fclose(f);
+	mem[len] = '\0';
 	assemble(mem);
 	free(mem);
 }
@@ -2750,7 +2751,7 @@ static void test_expr(void)
 	}
 }
 
-int asm_tests_enabled = 4;
+int asm_tests_enabled = 16;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)
