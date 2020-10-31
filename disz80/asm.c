@@ -332,6 +332,12 @@ static char is_numerici8(char *mem)
 		if (val < -128 || val > 255) return 0;
 		if (end != NULL && (*end == 'h' || *end == 'H')) return 1;
 	}
+	else if (mem[0] == '#' || mem[0] == '$')
+	{
+		int val = strtol(mem+1, &end, 16);
+		if (val < -128 || val > 255) return 0;
+		if (end != NULL && *end == '\0') return 1;
+	}
 	else
 	{
 		int val = strtol(mem, &end, 10);
@@ -357,7 +363,9 @@ static unsigned char imm8(ASTATE *s, char *mem)
 	unsigned char i8;
 	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 		i8 = (unsigned char)strtol(mem, &end, 16);
-	else	
+	else if (mem[0] == '$' || mem[0] == '#')
+		i8 = (unsigned char)strtol(mem+1, &end, 16);
+	else
 		i8 = (unsigned char)strtol(mem, &end, 10);
 	if (*end == '\0' || *end == 'h' || *end == 'H')
 		return i8;
@@ -386,6 +394,12 @@ static char is_numerici16(char *mem)
 		if (val < -32768 || val > 65535) return 0;
 		if (end != NULL && (*end == 'h' || *end == 'H')) return 1;
 	}
+	else if (mem[0] == '#' || mem[0] == '$')
+	{
+		int val = strtol(mem + 1, &end, 16);
+		if (val < -32768 || val > 65535) return 0;
+		if (end != NULL && *end == '\0') return 1;
+	}
 	else
 	{
 		int val = strtol(mem, &end, 10);
@@ -410,6 +424,8 @@ static unsigned short imm16(ASTATE *s, char *mem)
 	unsigned short i16;
 	if (mem[len - 1] == 'h' || mem[len - 1] == 'H')
 		i16 = (unsigned short)strtol(mem, &end, 16);
+	else if (mem[0] == '$' || mem[0] == '#')
+		i16 = (unsigned short)strtol(mem+1, &end, 16);
 	else
 		i16 = (unsigned short)strtol(mem, &end, 10);
 	if (*end == '\0' || *end == 'h' || *end == 'H')
@@ -1764,6 +1780,12 @@ static char is_numeric(char *mem, size_t *len)
 		*len = end - mem;
 		return 1;
 	}
+	val = strtol(mem + 1, &end, 16);
+	if ((mem[0] == '$' || mem[0] == '#') && end != NULL && end != mem + 1)
+	{
+		*len = end - mem;
+		return 1;
+	}
 	return 0;
 }
 
@@ -1773,6 +1795,8 @@ static int number(EXPR_STATE *s, char *mem, size_t len)
 	int number;
 	if (mem[len - 1] == 'h')
 		{ number = strtol(mem, &end, 16); len--; }
+	else if (mem[0] == '#' || mem[0] == '$')
+		number = strtol(mem+1, &end, 16);
 	else
 		number = strtol(mem, &end, 10);
 	assert(end - mem == (ptrdiff_t)len);
@@ -2427,7 +2451,9 @@ static char *sample3 =
 "L0000-1:\r\n"
 "	LD A,(L0000-1)\r\n"\
 "	LD A,(L0000)\r\n"\
-"	LD A,(L0000-1-1)\r\n";
+"	LD A,(L0000-1-1)\r\n"\
+"	LD A,$123A\r\n"\
+"	LD A,#567B\r\n";
 
 static void test_sample(void)
 {
@@ -2457,7 +2483,11 @@ static struct
 	{"89h&8h",8},
 	{"1000%9",1},
 	{"5+1000%9",6 },
-	{"1000%(7+2)",1}
+	{"1000%(7+2)",1},
+	{ "$89&$8",8 },
+	{ "#89&#8",8 },
+	{ "#89&$8",8 },
+	{ "$89&#8",8 },
 };
 
 static void test_expr(void)
