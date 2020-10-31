@@ -11,24 +11,29 @@
 #include "logger.h"
 #include "dasm.h"
 
-typedef union
+#define MAX_BITS 256
+typedef struct
 {
-	char *bits[4];
-	struct
+	int n_bits;
+	union
 	{
-		char *ins;
-		union
+		char *bits[MAX_BITS];
+		struct
 		{
-			struct
+			char *ins;
+			union
 			{
-				char *dst;
-				char *src;
-				char *extra;
-			};
-			struct
-			{
-				char *cond;
-				char *target;
+				struct
+				{
+					char *dst;
+					char *src;
+					char *extra;
+				};
+				struct
+				{
+					char *cond;
+					char *target;
+				};
 			};
 		};
 	};
@@ -42,12 +47,13 @@ typedef struct
 
 typedef struct
 {
-	unsigned short address;
-	unsigned short i8offset;
-	char size;
-	char *evalfixup;
-	int value;
-	int lineno;
+	unsigned short address;//location within 'program' of where to poke the fixup
+	unsigned short i8offset;//jr/djnz offsetting from this address
+	unsigned short pc;//the pc of the start of the instruction
+	char size;//8 or 16 (bit)
+	int lineno;//the source line number
+	char *evalfixup;//the expression to parse
+	int value;//the calculated value of the expression 
 } ASM_FIXUP;
 
 #define MAX_LABELS 65536
@@ -319,6 +325,7 @@ static void add_fixup(ASTATE *s, char *expr, char size)
 	s->fixups[s->n_fixups].evalfixup = _strdup(expr);
 	s->fixups[s->n_fixups].size = size;
 	s->fixups[s->n_fixups].lineno = s->lineno;
+	s->fixups[s->n_fixups].pc = s->pc;
 	s->n_fixups++;
 }
 
@@ -1426,48 +1433,69 @@ static void rld(ASTATE *s) { EMIT(0xED); EMIT(0x6F); }
 static void rrd(ASTATE *s) { EMIT(0xED); EMIT(0x67); }
 static void defb(ASTATE *s)
 {
-	if (is_imm8(s->decode.dst))
-	{
-		EMIT(imm8(s, s->decode.dst));
-	}
-	else
+	if (s->decode.n_bits <= 1)
 	{
 		s->error = 1;
+		return;
+	}
+	for (int i = 1; i < s->decode.n_bits; i++)
+	{
+		char *expr = s->decode.bits[i];
+		if (is_imm8(expr))
+		{
+			EMIT(imm8(s, expr));
+		}
+		else
+		{
+			s->error = 1;
+			break;
+		}
 	}
 }
 static void defw(ASTATE *s)
 {
-	if (is_imm16(s->decode.dst))
-	{
-		EMIT16(imm16(s, s->decode.dst));
-	}
-	else
+	if (s->decode.n_bits <= 1)
 	{
 		s->error = 1;
+		return;
+	}
+	for (int i = 1; i < s->decode.n_bits; i++)
+	{
+		char *expr = s->decode.bits[i];
+		if (is_imm16(expr))
+		{
+			EMIT16(imm16(s, expr));
+		}
+		else
+		{
+			s->error = 1;
+			break;
+		}
 	}
 }
 static void defm(ASTATE *s)
 {
-	if (s->decode.dst)
+	if (s->decode.n_bits <= 1)
 	{
-		//tokenisation might have split up the string, so need to grab the string from the original source.
-		char *txt = strchr(s->src, '"')+1;
-		while (*txt != '"' && *txt != '\0')
+		s->error = 1;
+		return;
+	}
+	for (int i = 1; i < s->decode.n_bits; i++)
+	{
+		char *txt = s->decode.bits[i];
+		size_t len = strlen(txt);
+		if (len < 2 || txt[0] != '"' || txt[len - 1] != '"') { s->error = 1; return; }
+		txt++;
+		while (*txt != '"')
 		{
 			int t = *txt++;
 			if (t == '\\')
 			{
 				t = escape_to_char(*txt++);
-				if (t == -1) { s->error = 1; break; }
+				if (t == -1) { s->error = 1; return; }
 			}
 			EMIT((unsigned char)t);
 		}
-		if (*txt != '"')
-			s->error = 1;
-	}
-	else
-	{
-		s->error = 1;
 	}
 }
 
@@ -1570,10 +1598,10 @@ static char *find_comment(char *line)
 	while (*c != '\0')
 	{
 		if (*c == '\'' && in_literal == 0) in_literal = 2;
-		if (*c == '\'' && in_literal == 2) in_literal = 0;
+		else if (*c == '\'' && in_literal == 2) in_literal = 0;
 
 		if (*c == '"' && in_literal == 0) in_literal = 1;
-		if (*c == '"' && in_literal == 1) in_literal = 0;
+		else if (*c == '"' && in_literal == 1) in_literal = 0;
 
 		if (*c == '\\' && in_literal) { c++; if (*c == '\0') return NULL; }
 
@@ -1583,6 +1611,56 @@ static char *find_comment(char *line)
 		c++;
 	}
 	return NULL;
+}
+
+static char is_delimiter(char c, const char *delimiters)
+{
+	while (*delimiters)
+		if (c == *delimiters++) return 1;
+	return 0;
+}
+
+static char *smart_strtok_s_internal(char *str, const char *delimiters, char **context)
+{
+	if (str == NULL) str = *context;
+	if (*str == '\0') { return NULL; }
+	char *c = str;
+	int in_literal = 0;//1 double quotes, 2 single quotes
+	while (*c != '\0' && is_delimiter(*c, delimiters)) c++, str++;
+	if (*str == '\0') return NULL;
+	while (*c != '\0')
+	{
+		if (*c == '\'' && in_literal == 0) in_literal = 2;
+		else if (*c == '\'' && in_literal == 2) in_literal = 0;
+
+		if (*c == '"' && in_literal == 0) in_literal = 1;
+		else if (*c == '"' && in_literal == 1) in_literal = 0;
+
+		if (*c == '\\' && in_literal) { c++; if (*c == '\0') { *context = c; return str; } }
+
+		if (is_delimiter(*c, delimiters) && !in_literal)
+		{
+			*c++ = '\0';
+			while (*c != '\0' && is_delimiter(*c, delimiters)) c++;
+			*context = c;
+			return str;
+		}
+
+		c++;
+	}
+	*context = c;
+	return str;
+}
+
+char *smart_strtok_s(char *str, const char *delimiters, char **context)
+{
+	//char *s = strtok_s(str, delimiters, context);
+	//elog("%s || %s\n", s, *context);
+	//return s;
+	//works the same as strtok_s except that it won't delimit within a string or character constant
+	char *s = smart_strtok_s_internal(str, delimiters, context);
+	//elog("%s || %s\n", s, *context);
+	return s;
 }
 
 static int asm(char *line, ASTATE *status)
@@ -1625,7 +1703,7 @@ static int asm(char *line, ASTATE *status)
 
 	const char *sep = " ,;\t\r\n";
 
-	char *bits = strtok_s(ins, sep, &ctx);
+	char *bits = smart_strtok_s(ins, sep, &ctx);
 	if (bits == NULL)
 		return 0;
 
@@ -1639,17 +1717,16 @@ static int asm(char *line, ASTATE *status)
 		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
 		status->n_labels++;
-		bits = strtok_s(NULL, sep, &ctx);
+		bits = smart_strtok_s(NULL, sep, &ctx);
 	}
 
 	if (bits == NULL)
 		return 0;
 
-	int bitidx = 0;
-	while (bits != NULL && bitidx < 4)
+	while (bits != NULL && status->decode.n_bits < MAX_BITS)
 	{
-		status->decode.bits[bitidx++] = bits;
-		bits = strtok_s(NULL,sep, &ctx);
+		status->decode.bits[status->decode.n_bits++] = bits;
+		bits = smart_strtok_s(NULL,sep, &ctx);
 	}
 
 	const PARSER *p = parsers;
@@ -1758,13 +1835,6 @@ static void dump_bytes(ASTATE *status)
 		p += len;
 		pc += (unsigned short)len;
 	}
-
-	//for (int i = 0; i < status->n_program; i += 16)
-	//{
-	//	for (int j = 0; j < 16 && j + i < status->n_program; j++)
-	//		elog("%02X ", status->program[i + j]);
-	//	elog("\n");
-	//}
 }
 
 typedef struct
@@ -1774,6 +1844,7 @@ typedef struct
 	int n_labels;
 	int error;
 	char *errorpos;
+	unsigned short pc;
 } EXPR_STATE;
 
 #define UNARY_MINUS '}'
@@ -1789,8 +1860,11 @@ static char search_label(EXPR_STATE *state, char *name, size_t len)
 {
 	for (int i = 0; i < state->n_labels; i++)
 	{
-		if (strncmp(name, state->labels[i].label, len) == 0)
+		if (strncmp(name, state->labels[i].label, len) == 0 && strlen(state->labels[i].label) <= len)
+		{
+			//elog(">1 matching expr %s (%d) with label %s\n", name, len, state->labels[i].label);
 			return 1;
+		}
 	}
 	return 0;
 }
@@ -1801,7 +1875,7 @@ static char is_label(EXPR_STATE *state, char *s, size_t *len)
 {
 	if (s == NULL) return 0;
 	if (s[0] == '\0') return 0;
-	if (!isalpha(*s)) return 0;
+	if (!isalpha((unsigned char)*s)) return 0;
 	char label[100];
 	char *m;
 	strcpy_s(label, 100, s);
@@ -1824,8 +1898,11 @@ static int labelv(EXPR_STATE *state, size_t len)
 {
 	for (int i = 0; i < state->n_labels; i++)
 	{
-		if (strncmp(state->expr, state->labels[i].label, len) == 0)
+		if (strncmp(state->expr, state->labels[i].label, len) == 0 && strlen(state->labels[i].label) <= len)
+		{
+			//elog(">2 matching expr %s (%d) with label %s\n", state->expr, len, state->labels[i].label);
 			return state->labels[i].address;
+		}
 	}
 	state->error = 1;
 	return 0;
@@ -2058,7 +2135,6 @@ static void dump_rpn(void)
 int trace_rpn = 0;
 static int evalrpn(EXPR_STATE *state)
 {
-	if (trace_rpn) elog("%s \n", state->expr);
 	if (trace_rpn) dump_rpn();
 
 	if (rpn.n_outputs == 0)
@@ -2118,6 +2194,8 @@ static int process_expr(EXPR_STATE *state)
 	size_t len2;
 	int last_symbol_type = 5;
 
+	if (trace_rpn) elog("processing expression: %s\n", state->expr);
+
 	for (;;)
 	{
 		whitespace(state);
@@ -2161,6 +2239,12 @@ static int process_expr(EXPR_STATE *state)
 		{
 			output_value(number(NULL, state->expr, len));
 			state->expr += len;
+			last_symbol_type = 4;
+		}
+		else if (*state->expr == '$')
+		{
+			output_value(state->pc);
+			state->expr++;
 			last_symbol_type = 4;
 		}
 		else if (*state->expr == '(')
@@ -2248,6 +2332,7 @@ static int run_fixups(ASTATE *s)
 	//evaluate the fixups
 	for (int i = 0; i < s->n_fixups; i++)
 	{
+		state.pc = s->fixups[i].pc;
 		evalfixup(&s->fixups[i], &state);
 
 		if (state.error != 0)
@@ -2553,18 +2638,28 @@ static char *sample2 =
 
 static char *sample3 =
 "	ORG 1000h\r\n"\
+"	DEFM \"1 2 3\"\r\n"\
+"	NOP\r\n"\
+"	NOP\r\n"\
+"	NOP\r\n"\
+"	NOP\r\n"\
+"L0000-5: LD IXH,4\r\n"
 "L0000:\r\n"\
 "	LD A,(L0000)\r\n"\
 "L0000-1:\r\n"
 "	LD A,(L0000-1)\r\n"\
 "	LD A,(L0000)\r\n"\
 "	LD A,(L0000-1-1)\r\n"\
+"	LD BC,$\r\n"\
+"	LD BC,$-L0000\r\n"\
+"	LD BC,-(L0000-$)\r\n"\
 "	LD A,$123A\r\n"\
 "	LD A,#567B\r\n"\
-"	DEFM \"1 2 3\"\r\n"\
 "	DEFM \"1; 2\t 3\"\r\n"\
 "	DEFM \"1; 2\t 3\";comment\r\n"\
 "	DEFM \"1 \\\" 2 3\";comment\r\n"\
+"	DEFB $-L0000-1;comment\r\n"\
+"	DEFB $-L0000,5,$,'3','\t',5--5;comment\r\n"\
 "";
 
 static void test_sample(void)
@@ -2623,7 +2718,9 @@ static struct
 	{ "$89&#8",8 },
 	{"'\t'",9},
 	{"'\\t'",9},
-	{ "'m'", 'm' }
+	{ "'m'", 'm'},
+	{"$-c9c9h",0},
+	{"-c9c9h+$+1",1},
 };
 
 static void test_expr(void)
@@ -2633,6 +2730,7 @@ static void test_expr(void)
 	{
 		memset(&state, 0, sizeof state);
 		state.expr = test_expressions[i].expr;
+		state.pc = 0xC9C9;
 		elog("%s expected: %d, ", test_expressions[i].expr, test_expressions[i].value);
 		int value = process_expr(&state);
 		if (state.error)
@@ -2642,7 +2740,7 @@ static void test_expr(void)
 	}
 }
 
-int asm_tests_enabled = 8;
+int asm_tests_enabled = 4;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)

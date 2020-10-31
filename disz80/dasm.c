@@ -530,6 +530,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 	char *P;
 	const char *T;
 	unsigned char offset;
+	char have_offset = 0;
 	unsigned short start_address;
 	unsigned short pc = address;
 	start_address = address;
@@ -572,6 +573,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			if (ins != 0xCB)
 			{
 				offset = peeker(address++);
+				have_offset = 1;
 				*code = mnemtypeXX[ins];
 				T = mnemonicsXX[ins];
 				res->cycles = mnemtimeXX[ins];
@@ -621,7 +623,11 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm8
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		unsigned char d = peeker(address++);
+		unsigned char d;
+		if (have_offset)
+			d = offset;
+		else
+			d = peeker(address++);
 		*bytes++ = d;
 		sprintf(H, "%02X", d);
 		strcat(instr, H);
