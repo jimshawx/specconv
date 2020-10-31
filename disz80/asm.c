@@ -1553,7 +1553,7 @@ static int asm(char *line, ASTATE *status)
 		return 0;
 
 	//first character on line is a letter. make it a label, unless it's org.
-	if (isalpha(ins[0] && _stnicmp(ins, "ORG") != 0))
+	if (isalpha(ins[0] && _strnicmp(ins, "ORG", 3) != 0))
 	{
 		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
@@ -2455,6 +2455,9 @@ static struct
 	{"1|2|8",11},
 	{"89h&10h",0},
 	{"89h&8h",8},
+	{"1000%9",1},
+	{"5+1000%9",6 },
+	{"1000%(7+2)",1}
 };
 
 static void test_expr(void)
