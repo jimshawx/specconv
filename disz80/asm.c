@@ -1854,8 +1854,16 @@ static char is_numeric(char *mem, size_t *len)
 		*len = end - mem;
 		return 1;
 	}
-	if (mem[0] == '\'' && mem[1]>0 && mem[2] == '\'') return 1;
-	if (mem[0] == '\'' && mem[1] == '\\' && mem[2] > 0 && mem[3] == '\'') return 1;
+	if (mem[0] == '\'' && mem[1] > 0 && mem[2] == '\'')
+	{
+		*len = 3;
+		return 1;
+	}
+	if (mem[0] == '\'' && mem[1] == '\\' && mem[2] > 0 && mem[3] == '\'')
+	{
+		*len = 4;
+		return 1;
+	}
 	return 0;
 }
 
@@ -2598,6 +2606,7 @@ static struct
 	{"80h >> 4", 0x8},
 	{"~80h", 0xffffff7f},
 	{"5 - -(2+3)", 10},
+	{"5 - -(2++3)", 10},
 	{"5 - -(-2+-3)", 0},
 	{"4h<<1",0x8},
 	{"4<<1",0x8},
@@ -2612,6 +2621,9 @@ static struct
 	{ "#89&#8",8 },
 	{ "#89&$8",8 },
 	{ "$89&#8",8 },
+	{"'\t'",9},
+	{"'\\t'",9},
+	{ "'m'", 'm' }
 };
 
 static void test_expr(void)
