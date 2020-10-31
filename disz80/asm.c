@@ -73,6 +73,8 @@ typedef struct
 	//current address to assemble to
 	unsigned short pc;
 
+	char have_seen_org;
+
 	//start address
 	unsigned short org;
 
@@ -1499,12 +1501,40 @@ static void defm(ASTATE *s)
 	}
 }
 
-static void org(ASTATE *s) {
+static void org(ASTATE *s)
+{
 
 	if (is_imm16(s->decode.dst))
-		s->org = s->pc = imm16(s, s->decode.dst);
+	{
+		if (s->have_seen_org)
+		{
+			unsigned short newpc = imm16(s, s->decode.dst);
+			if (newpc >= s->pc)
+			{
+				//pad with NOPs
+				while (s->pc++ < newpc)
+					EMIT(0x00);
+			}
+			else
+			{
+				//new pc is less than current pc!
+				//s->error = 1;
+				elog("new ORG specified, but it's %d bytes behind current pc (old: %04X new: %04X)\n", s->pc-newpc, s->pc, newpc);
+				//this is an error! but temporarily, just step back
+				s->n_program -= s->pc - newpc;
+				s->pc = newpc;
+			}
+		}
+		else
+		{
+			s->have_seen_org = 1;
+			s->org = s->pc = imm16(s, s->decode.dst);
+		}
+	}
 	else
+	{
 		s->error = 1;
+	}
 }
 
 typedef struct
