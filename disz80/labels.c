@@ -1086,7 +1086,7 @@ void loadcsrd()
 	while (!feof(f))
 	{
 		fgets((char *)line, 1000, f);
-		if (isxdigit(line[0]) && isxdigit(line[1]) && isxdigit(line[2]) && isxdigit(line[3]))
+		if (isxdigit((unsigned char)line[0]) && isxdigit((unsigned char)line[1]) && isxdigit((unsigned char)line[2]) && isxdigit((unsigned char)line[3]))
 		{
 			if (line[4] == '\t')
 			{
@@ -1101,12 +1101,12 @@ void loadcsrd()
 					l = line;
 				}
 				unsigned char *k = l;
-				while (!isspace(*k)) k++;
+				while (!isspace((unsigned char)*k)) k++;
 				char label[1000];
 				strncpy_s(label, 1000, (char *)l, k - l);
 				label[k - l] = '\0';
 
-				if (isdigit(label[0]))
+				if (isdigit((unsigned char)label[0]))
 					continue;
 
 				elog("\t{0x%04X, \"%s\"},\n", (unsigned int)address, label);

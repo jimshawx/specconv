@@ -1046,7 +1046,7 @@ int whitespace(TSTATE *t)
 int whitespacenl(TSTATE *t)
 {
 	TSTATE w = *t;
-	while (isspace(*w.src))
+	while (isspace((unsigned char)*w.src))
 		w.src++;
 	return copy_error(t, &w);
 }
@@ -1126,7 +1126,7 @@ int get_linenumber(TSTATE *t)
 	t->line_start = w.src;
 
 	unsigned short num = 0;
-	while (isdigit(*w.src))
+	while (isdigit((unsigned char)*w.src))
 	{
 		num *= 10;
 		num += *w.src - '0';
@@ -1172,10 +1172,10 @@ int get_keyword_internal(TSTATE *t, KEYWORD **k, int emit_keyword)
 	w.src += whitespace(&w);
 
 	char *q = tmp;
-	if (isalpha(*w.src) && isupper(*w.src))
+	if (isalpha((unsigned char)*w.src) && isupper((unsigned char)*w.src))
 	{
 		*q++ = *w.src++;
-		while ((isalpha(*w.src) && isupper(*w.src)) || *w.src == '$' || *w.src == ' ')
+		while ((isalpha((unsigned char)*w.src) && isupper((unsigned char)*w.src)) || *w.src == '$' || *w.src == ' ')
 			*q++ = *w.src++;
 	}
 	*q = '\0';
@@ -1264,19 +1264,19 @@ int get_number(TSTATE *t)
 	TSTATE w = *t;
 	char *q = tmp;
 
-	while (isdigit(*w.src))
+	while (isdigit((unsigned char)*w.src))
 		*q++ = *w.src++;
 	if (*w.src == '.')
 	{
 		*q++ = *w.src++;
-		while (isdigit(*w.src))
+		while (isdigit((unsigned char)*w.src))
 			*q++ = *w.src++;
 	}
 	if (*w.src == 'e' || *w.src == 'E')
 	{
 		*q++ = *w.src++;
 		int c = 0;
-		while (isdigit(*w.src) && c < 2)
+		while (isdigit((unsigned char)*w.src) && c < 2)
 		{
 			*q++ = *w.src++;
 			c++;
@@ -1331,7 +1331,7 @@ int get_class_01_variable_name(TSTATE *t)
 	// or a letter followed by letters numbers and spaces
 
 	char *q = tmp;
-	if (isalpha(*w.src))
+	if (isalpha((unsigned char)*w.src))
 	{
 		*q++ = *w.src++;
 		if (*w.src == '$')
@@ -1340,7 +1340,7 @@ int get_class_01_variable_name(TSTATE *t)
 		}
 		else
 		{
-			while (isalnum(*w.src) || *w.src == ' ')
+			while (isalnum((unsigned char)*w.src) || *w.src == ' ')
 			{
 				*q++ = *w.src++;
 
@@ -1432,7 +1432,7 @@ int get_class_04_single_character(TSTATE *t)
 	TSTATE w = *t;
 	w.src += whitespace(&w);
 
-	if (!isalpha(*w.src))
+	if (!isalpha((unsigned char)*w.src))
 		set_error(&w, EXPECTED_LETTER, 0, 0);
 
 	emit(TT_VARIABLE, NULL, NULL, 0.0, *w.src);
@@ -1490,7 +1490,7 @@ int get_class_06_expression_numeric(TSTATE *t)
 			w.src += get_class_06_expression_numeric(&w);
 		}
 		else if (*w.src == '"') w.src += get_string(&w);
-		else if (isdigit(*w.src) || *w.src == '.') w.src += get_number(&w);
+		else if (isdigit((unsigned char)*w.src) || *w.src == '.') w.src += get_number(&w);
 		else if (is_numeric_operator(&w))
 		{
 			w.src += get_operator(&w);
@@ -1519,7 +1519,7 @@ int get_class_06_expression_numeric(TSTATE *t)
 					}
 				}
 			}
-			else if (isalpha(*w.src))
+			else if (isalpha((unsigned char)*w.src))
 			{
 				//it's a variable
 				w.src += get_class_01_variable_name(&w);
@@ -1596,7 +1596,7 @@ int get_class_0A_expression_string(TSTATE *t)
 			w.src += get_class_0A_expression_string(&w);
 		}
 		else if (*w.src == '"') w.src += get_string(&w);
-		else if (isalpha(*w.src) && w.src[1] == '$') w.src += get_class_01_variable_name(&w);
+		else if (isalpha((unsigned char)*w.src) && w.src[1] == '$') w.src += get_class_01_variable_name(&w);
 		else if (is_string_operator(&w))
 		{
 			w.src += get_operator(&w);

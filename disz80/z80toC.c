@@ -248,7 +248,7 @@ int id_line(char *p, int len)
 		return TYP_DATA;
 	}
 
-	while (isspace(*p)) p++;
+	while (isspace((unsigned char)*p)) p++;
 
 	if (p[0] == 'd' && p[1] == 'b')
 		return TYP_DB;
@@ -259,7 +259,7 @@ int id_line(char *p, int len)
 	if (p[0] == 'd' && p[1] == 'd')
 		return TYP_DD;
 
-	if (isdigit(p[0]))
+	if (isdigit((unsigned char)p[0]))
 		return TYP_DONE;
 
 return TYP_CODE;
@@ -358,7 +358,7 @@ char *fixnum(char *p, int bytes)
 	l = (int)strlen(fixnum_wks);
 	for (x = 0; x < l; x++)
 	{
-		if (!isxdigit(fixnum_wks[x]) && fixnum_wks[x] != 'h')
+		if (!isxdigit((unsigned char)fixnum_wks[x]) && fixnum_wks[x] != 'h')
 		{
 			fecked = 1;
 			break;
@@ -677,7 +677,7 @@ char *get_reg(char *p, char *dest)
 		l = (int)strlen(dest);
 		for (x = 0; x < l; x++)
 		{
-			if (!isxdigit(dest[x]) && dest[x] != 'h')
+			if (!isxdigit((unsigned char)dest[x]) && dest[x] != 'h')
 			{
 				fecked = 1;
 				break;
@@ -702,7 +702,7 @@ char *get_reg(char *p, char *dest)
 			{
 				for (x = l-2; x > 0; x--)
 				{
-					if (!isxdigit(dest[x]))
+					if (!isxdigit((unsigned char)dest[x]))
 					{
 						//what is it?
 
@@ -765,7 +765,7 @@ void getretcallflags(char *p, int is_call)
 	char flags[256];
 	char *q;
 
-	if (!isalpha(*p))
+	if (!isalpha((unsigned char)*p))
 		return;
 
 	strcpy_s(flags, sizeof flags, p);
@@ -1565,7 +1565,7 @@ void stripit(char *line)
 			break;
 		}
 
-		if (!isspace(*s))
+		if (!isspace((unsigned char)*s))
 			*d++ = *s;
 		s++;
 	}
