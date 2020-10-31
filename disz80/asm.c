@@ -1597,7 +1597,11 @@ static char *find_comment(char *line)
 	int in_literal = 0;//1 double quotes, 2 single quotes
 	while (*c != '\0')
 	{
-		if (*c == '\'' && in_literal == 0) in_literal = 2;
+		if (*c == '\'' && in_literal == 0)
+		{
+			if (c - line <= 1 || !((c[-2] == 'A' && c[-1] == 'F') || (c[-2] == 'a' && c[-1] == 'f')))
+				in_literal = 2;
+		}
 		else if (*c == '\'' && in_literal == 2) in_literal = 0;
 
 		if (*c == '"' && in_literal == 0) in_literal = 1;
@@ -1605,7 +1609,8 @@ static char *find_comment(char *line)
 
 		if (*c == '\\' && in_literal) { c++; if (*c == '\0') return NULL; }
 
-		if (*c == ';' && !in_literal) return c;
+		if (*c == ';' && !in_literal)
+			return c;
 		if (*c == '/' && *(c + 1) == '/') return c;
 
 		c++;
@@ -1630,7 +1635,11 @@ static char *smart_strtok_s_internal(char *str, const char *delimiters, char **c
 	if (*str == '\0') return NULL;
 	while (*c != '\0')
 	{
-		if (*c == '\'' && in_literal == 0) in_literal = 2;
+		if (*c == '\'' && in_literal == 0)
+		{
+			if (c - str <= 1 || !((c[-2] == 'A' && c[-1] == 'F') || (c[-2] == 'a' && c[-1] == 'f')))
+				in_literal = 2;
+		}
 		else if (*c == '\'' && in_literal == 2) in_literal = 0;
 
 		if (*c == '"' && in_literal == 0) in_literal = 1;
@@ -2638,6 +2647,7 @@ static char *sample2 =
 
 static char *sample3 =
 "	ORG 1000h\r\n"\
+"L04D0:  EX      AF,AF'          ; save flag\r\n"\
 "	DEFM \"1 2 3\"\r\n"\
 "	NOP\r\n"\
 "	NOP\r\n"\
