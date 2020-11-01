@@ -697,7 +697,7 @@ char *pc_to_label(unsigned short target, signed char offset, char is_offset)
 
 nolabelfound:
 	if (is_offset)
-		sprintf_s(labeltext, 1000, "%c%02X", offset < 0 ? '-' : '+', (offset < 0 ? -offset:offset) & 0x7f);
+		sprintf_s(labeltext, 1000, "%c%02Xh", offset < 0 ? '-' : '+', (offset < 0 ? -offset:offset) & 0x7f);
 	else
 		sprintf_s(labeltext, 1000, "%04Xh", target);
 
@@ -1021,14 +1021,14 @@ void disassemble_advanced(void)
 			//asm
 			static char defb[100];
 			unsigned char b = peek_fast((unsigned short)pc);
-			sprintf_s(defb, 100, "defb %02Xh,%s", b, get_calculator_label(b));
+			sprintf_s(defb, 100, "defb %02Xh", b);
 			row.asm = defb;
 
 			//cycles
 			row.cycles = NULL;
 
 			//autocomment
-			row.autocomment = NULL;
+			row.autocomment = get_calculator_label(b);
 
 			//breakpoint
 			row.breakpoint = NULL;
@@ -1047,26 +1047,7 @@ void disassemble_advanced(void)
 			row.cycles = NULL;
 
 			//autocomment
-			row.autocomment = NULL;
-
-			//breakpoint
-			row.breakpoint = NULL;
-
-			size = 2;
-		}
-		else if (types[pc]->type == DEFA)
-		{
-			//asm
-			static char defw[100];
-			unsigned short b = peek_fastw((unsigned short)pc);
-			sprintf_s(defw, 100, "defw %s", pc_to_label(b, 0, 0));
-			row.asm = defw;
-
-			//cycles
-			row.cycles = NULL;
-
-			//autocomment
-			row.autocomment = NULL;
+			row.autocomment = pc_to_label(b, 0, 0);
 
 			//breakpoint
 			row.breakpoint = NULL;

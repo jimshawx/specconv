@@ -1165,7 +1165,7 @@ static void gen_rom_data_48k(void)
 		{0x2795,0x27af, DEFB},//table of operators
 		{0x2780,0x27bc, DEFB},//table of priorities
 		{0x32c5,0x32d6, DEFB},//fp constants
-		{0x32d7,0x335a, DEFA},//fp routines (words)
+		{0x32d7,0x335a, DEFW},//fp routines (words)
 		{0x386e,0x3cff, DEFB},//spare
 		{0x3d00,0x3fff, DEFB},//character set
 	};

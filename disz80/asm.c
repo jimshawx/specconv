@@ -1859,16 +1859,16 @@ void assemble(char *originalsrc)
 	//dump_bytes(status);
 
 xit:
-	dump_bytes(status);
-	{
-		FILE *f;
-		fopen_s(&f, "rom48.bin", "wb");
-		if (f != NULL)
-		{
-			fwrite(status->program, status->n_program, 1, f);
-			fclose(f);
-		}
-	}
+	//dump_bytes(status);
+	//{
+	//	FILE *f;
+	//	fopen_s(&f, "rom48.bin", "wb");
+	//	if (f != NULL)
+	//	{
+	//		fwrite(status->program, status->n_program, 1, f);
+	//		fclose(f);
+	//	}
+	//}
 
 	if (status != NULL)
 	{
@@ -2775,14 +2775,14 @@ static void test_rom(void)
 {
 	FILE *f;
 	char *mem;
-	long len;
+	size_t len;
 	fopen_s(&f, "../resources/tests/rom48k.asm", "rb");
 	if (f == NULL) return;
 
 	fseek(f, 0, SEEK_END);
 	len = ftell(f);
 	fseek(f, 0, SEEK_SET);
-	mem = malloc((size_t)(len+1));
+	mem = malloc(len+1);
 	if (mem == NULL) return;
 	fread(mem, len, 1, f);
 	fclose(f);
@@ -2882,7 +2882,7 @@ static void test_expr(void)
 	}
 }
 
-int asm_tests_enabled = 16;
+int asm_tests_enabled = 0;
 void test_asm(void)
 {
 	if (!asm_tests_enabled)

@@ -26,6 +26,7 @@
 // * - immediate byte
 // @ - immediate byte offset
 // # - immediate word (load)
+// ! - immediate word (load relative)
 // & - immediate word (call/jump)
 // ^ - immediate byte offset from IX/IY
 
@@ -35,10 +36,10 @@ const char * const mnemonics[256] =
 	"ex af,af'", "add hl,bc", "ld a,(bc)", "dec bc", "inc c", "dec c", "ld c,*", "rrca",
 	"djnz @", "ld de,#", "ld (de),a", "inc de", "inc d", "dec d", "ld d,*", "rla",
 	"jr @", "add hl,de", "ld a,(de)", "dec de", "inc e", "dec e", "ld e,*", "rra",
-	"jr nz,@", "ld hl,#", "ld (#),hl", "inc hl", "inc h", "dec h", "ld h,*", "daa",
-	"jr z,@", "add hl,hl", "ld hl,(#)", "dec hl", "inc l", "dec l", "ld l,*", "cpl",
-	"jr nc,@", "ld sp,#", "ld (#),a", "inc sp", "inc (hl)", "dec (hl)", "ld (hl),*", "scf",
-	"jr c,@", "add hl,sp", "ld a,(#)", "dec sp", "inc a", "dec a", "ld a,*", "ccf",
+	"jr nz,@", "ld hl,#", "ld (!),hl", "inc hl", "inc h", "dec h", "ld h,*", "daa",
+	"jr z,@", "add hl,hl", "ld hl,(!)", "dec hl", "inc l", "dec l", "ld l,*", "cpl",
+	"jr nc,@", "ld sp,#", "ld (!),a", "inc sp", "inc (hl)", "dec (hl)", "ld (hl),*", "scf",
+	"jr c,@", "add hl,sp", "ld a,(!)", "dec sp", "inc a", "dec a", "ld a,*", "ccf",
 	"ld b,b", "ld b,c", "ld b,d", "ld b,e", "ld b,h", "ld b,l", "ld b,(hl)", "ld b,a",
 	"ld c,b", "ld c,c", "ld c,d", "ld c,e", "ld c,h", "ld c,l", "ld c,(hl)", "ld c,a",
 	"ld d,b", "ld d,c", "ld d,d", "ld d,e", "ld d,h", "ld d,l", "ld d,(hl)", "ld d,a",
@@ -231,14 +232,14 @@ const char * const mnemonicsED[256] =
 	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
 	"edh,30h", "edh,31h", "edh,32h", "edh,33h",	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
 	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
-	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (#),bc",	"neg", "retn", "im 0", "ld i,a",
-	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(#)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
-	"in d,(c)", "out (c),d", "sbc hl,de", "ld (#),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
-	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(#)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
-	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (#),hl",	"edh,64h", "edh,65h", "edh,66h", "rrd",
-	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(#)",	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
-	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (#),sp",	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
-	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(#)",	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
+	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (!),bc",	"neg", "retn", "im 0", "ld i,a",
+	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(!)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
+	"in d,(c)", "out (c),d", "sbc hl,de", "ld (!),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
+	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(!)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
+	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (!),hl",	"edh,64h", "edh,65h", "edh,66h", "rrd",
+	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(!)",	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
+	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (!),sp",	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
+	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(!)",	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
 	"edh,80h", "edh,81h", "edh,82h", "edh,83h",	"edh,84h", "edh,85h", "edh,86h", "edh,87h",
 	"edh,88h", "edh,89h", "edh,8ah", "edh,8bh",	"edh,8ch", "edh,8dh", "edh,8eh", "edh,8fh",
 	"edh,90h", "edh,91h", "edh,92h", "edh,93h",	"edh,94h", "edh,95h", "edh,96h", "edh,97h",
@@ -321,8 +322,8 @@ const char * const mnemonicsXX[256] =
 	"fdh", "add i%,bc", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "add i%,de", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
-	"fdh", "ld i%,#", "ld (#),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*", "fdh",
-	"fdh", "add i%,i%", "ld i%,(#)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*", "fdh",
+	"fdh", "ld i%,#", "ld (!),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*", "fdh",
+	"fdh", "add i%,i%", "ld i%,(!)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "inc (i%^)", "dec (i%^)", "ld (i%^),*", "fdh",
 	"fdh", "add i%,sp", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "ld b,i%h", "ld b,i%l", "ld b,(i%^)", "fdh",
@@ -629,7 +630,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		else
 			d = peeker(address++);
 		*bytes++ = d;
-		sprintf(H, "%02X", d);
+		sprintf(H, "%02Xh", d);
 		strcat(instr, H);
 		strcat(instr, P+1);
 	}
@@ -640,9 +641,6 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		instr[P-R] = '\0';
 		offset = peeker(address++);
 		*bytes++ = offset;
-		//strcat(instr, offset&0x80? "-":"+");
-		//J = (byte)(offset&0x80?256-offset:offset);
-		//sprintf(H, "%02X", J);
 		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, 1));
 		
 		strcat(instr, H);
@@ -669,7 +667,19 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
-		sprintf(H, "%04X", *loc);
+		sprintf(H, "%04Xh", *loc);
+		strcat(instr, H);
+		strcat(instr, P + 1);
+	}
+	else if (P = strchr(R, '!'))
+	{
+		// imm16 (ld, ref)
+		strncpy(instr, R, P - R);
+		instr[P - R] = '\0';
+		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
+		*bytes++ = (unsigned char)*loc;
+		*bytes++ = (unsigned char)(*loc >> 8);
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
 		strcat(instr, H);
 		strcat(instr, P + 1);
 	}

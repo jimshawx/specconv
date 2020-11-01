@@ -53,8 +53,8 @@ typedef enum
 	CODE=1,//code
 	DEFB=2,//byte
 	DEFW=3,//word
-	DEFA=4,//address (word, but might be a label)
-	DEFM=5,//message (unterminated, 0 terminated or +80h terminated)
+	unused=4,//was address (word, but might be a label)
+	DEFM=5,//message (unterminated, 0 terminated or +80h terminated) (usually DEFM followed by DEFB 'c'+80h)
 	DEFS=6,//space
 	STRUCT=7,//pre-defined structure
 	DEFC=8,//calculator byte
