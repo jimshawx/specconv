@@ -356,10 +356,12 @@ static char is_numerici8(char *mem)
 	return 0;
 }
 
+static char is_numerici16(char *mem);
 static char is_imm8(char *mem)
 {
 	if (mem == NULL) return 0;
 	if (is_numerici8(mem)) return 1;
+	if (is_numerici16(mem)) return 0;
 	if (is_expr(mem))
 		return 1;
 	return 0;
@@ -1648,6 +1650,22 @@ static char *find_comment(char *line)
 	return NULL;
 }
 
+static char *trim(char *line)
+{
+	if (line != NULL)
+	{
+		char *c = line + strlen(line) - 1;
+		while (c > line && isspace((unsigned char)*c))
+			c--;
+		*(c+1) = '\0';
+		c = line;
+		while (*c != '\0' && isspace((unsigned char)*c))
+			c++;
+		return c;
+	}
+	return line;
+}
+
 static char is_delimiter(char c, const char *delimiters)
 {
 	while (*delimiters)
@@ -1712,7 +1730,7 @@ static int asm(char *line, ASTATE *status)
 
 	//copy other the useful bit of the line
 	char ins[100];
-	char *c = find_comment(line);
+	char *c = trim(find_comment(line));
 	if (c == NULL)
 	{
 		if (strlen(line) >= 100)
@@ -1742,7 +1760,7 @@ static int asm(char *line, ASTATE *status)
 
 	const char *sep = " ,;\t\r\n";
 
-	char *bits = smart_strtok_s(ins, sep, &ctx);
+	char *bits = trim(smart_strtok_s(ins, sep, &ctx));
 	if (bits == NULL)
 		return 0;
 
@@ -1756,7 +1774,7 @@ static int asm(char *line, ASTATE *status)
 		status->labels[status->n_labels].address = status->pc;
 		status->labels[status->n_labels].label = _strdup(bits);
 		status->n_labels++;
-		bits = smart_strtok_s(NULL, sep, &ctx);
+		bits = trim(smart_strtok_s(NULL, sep, &ctx));
 	}
 
 	if (bits == NULL)
@@ -1764,8 +1782,9 @@ static int asm(char *line, ASTATE *status)
 
 	while (bits != NULL && status->decode.n_bits < MAX_BITS)
 	{
+		sep = ",;\r\n";
 		status->decode.bits[status->decode.n_bits++] = bits;
-		bits = smart_strtok_s(NULL,sep, &ctx);
+		bits = trim(smart_strtok_s(NULL,sep, &ctx));
 	}
 
 	const PARSER *p = parsers;
@@ -1785,7 +1804,7 @@ static int asm(char *line, ASTATE *status)
 	}
 	else if (status->error)
 	{
-		elog("############# error %d : %s\n", status->error, status->position, status->src);
+		elog("############# error %d at column %d: %s\n", status->error, status->position, status->src);
 		return -1;
 	}
 
@@ -1814,7 +1833,7 @@ void assemble(char *originalsrc)
 	
 	while (ins != NULL)
 	{
-		status->lineno++;
+		status->lineno++;//no good. strtok removes blank lines
 
 		asm(ins, status);
 		if (status->error) break;
@@ -1832,14 +1851,25 @@ void assemble(char *originalsrc)
 		goto xit;
 	}
 
-	dump_bytes(status);
+	//dump_bytes(status);
 
 	if (run_fixups(status) != 0)
 		goto xit;
 
-	dump_bytes(status);
+	//dump_bytes(status);
 
 xit:
+	dump_bytes(status);
+	{
+		FILE *f;
+		fopen_s(&f, "rom48.bin", "wb");
+		if (f != NULL)
+		{
+			fwrite(status->program, status->n_program, 1, f);
+			fclose(f);
+		}
+	}
+
 	if (status != NULL)
 	{
 #pragma warning(push)
@@ -1870,6 +1900,10 @@ static void dump_bytes(ASTATE *status)
 		elog("\t%-20s", res.instr);
 		for (int i = 0; i < len; i++)
 			elog("%02X ", res.bytes[i]);
+		for (int i = len; i < 4; i++)
+			elog("   ");
+		for (int i = 0; i < len; i++)
+			elog("%c", (res.bytes[i]>=32&&res.bytes[i]<=127) ? res.bytes[i]:'.');
 		elog("\n");
 		p += len;
 		pc += (unsigned short)len;
@@ -1965,6 +1999,7 @@ static char is_numeric(char *mem, size_t *len)
 		return 1;
 	}
 	val = strtol(mem + 1, &end, 16);
+	if (mem[0] == '$' && !isxdigit(mem[1])) return 0;
 	if ((mem[0] == '$' || mem[0] == '#') && end != NULL && end != mem + 1)
 	{
 		*len = end - mem;
@@ -2387,7 +2422,8 @@ static int run_fixups(ASTATE *s)
 			else if (state.error == 9) elog("invalid control character at character %d", state.errorpos - s->fixups[i].evalfixup + 1);
 			else elog("error");
 			elog(" at line %d : expression %s\n", s->fixups[i].lineno, s->fixups[i].evalfixup);
-			return -1;
+			//return -1;
+			s->n_fixups = i - 1;
 		}
 	}
 
@@ -2677,6 +2713,7 @@ static char *sample2 =
 
 static char *sample3 =
 "	ORG 1000h\r\n"\
+"	LD A,$123A\r\n"\
 "L04D0:  EX      AF,AF'          ; save flag\r\n"\
 "	DEFM \"1 2 3\"\r\n"\
 "	NOP\r\n"\
@@ -2721,13 +2758,53 @@ static void test_rom(void)
 	fseek(f, 0, SEEK_END);
 	len = ftell(f);
 	fseek(f, 0, SEEK_SET);
-	mem = malloc(len+1);
+	mem = malloc((size_t)(len+1));
 	if (mem == NULL) return;
 	fread(mem, len, 1, f);
 	fclose(f);
 	mem[len] = '\0';
 	assemble(mem);
 	free(mem);
+
+	unsigned char *originalrom = malloc(16384);
+	fopen_s(&f, "../resources/roms/48.rom", "rb");
+	if (f != NULL && originalrom != NULL)
+	{
+		fread(originalrom, 16384, 1, f);
+		fclose(f);
+	}
+	unsigned char *testrom = malloc(16384);
+	fopen_s(&f, "rom48.bin", "rb");
+	if (f != NULL && testrom != NULL)
+	{
+		fread(testrom, 16384, 1, f);
+		fclose(f);
+	}
+
+	if (testrom && originalrom)
+	{
+		int match = 1;
+		for (int x = 0; x < 16384; x++)
+		{
+			if (testrom[x] != originalrom[x])
+			{
+				//elog("ROMS differ at offset %04X %d\n", x, x);
+				
+				int k = x;
+				//int j = x;
+				//while (testrom[j] != originalrom[j] && j < 16384) j++;
+				//for (int k = max(x - 1, 0); k < min(j + 1, 16384); k++)
+				//for (int k = x; k < j; k++)
+					elog("%04X: %02X %02X\n", k, testrom[k], originalrom[k]);
+				match = 0;
+				//break;
+			}
+		}
+		if (match)
+			elog("ROMS match!!\n");
+	}
+	if (originalrom) free(originalrom);
+	if (testrom) free(testrom);
 }
 
 static struct
