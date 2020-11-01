@@ -1981,6 +1981,22 @@ static int labelv(EXPR_STATE *state, size_t len)
 	return 0;
 }
 
+static char is_binary_numeric(char *mem, size_t *len)
+{
+	//% followed by 8 or 16 0/1s
+	if (mem[0] != '%') return 0;
+	for (int i = 0; i < 8; i++)
+		if (mem[i + 1] != '0' && mem[i + 1] != '1') return 0;
+	*len = 9;
+	if (mem[9] == '1' || mem[9] == '0')
+	{
+		for (int i = 0; i < 8; i++)
+			if (mem[i + 1+8] != '0' && mem[i + 1+8] != '1') return 0;
+		*len = 16;
+	}
+	return 1;
+}
+
 static char is_numeric(char *mem, size_t *len)
 {
 	if (mem == NULL) return 0;
@@ -2026,6 +2042,8 @@ static int number(EXPR_STATE *s, char *mem, size_t len)
 		{ number = strtol(mem, &end, 16); len--; }
 	else if (mem[0] == '#' || mem[0] == '$')
 		number = strtol(mem+1, &end, 16);
+	else if (mem[0] == '%')
+		number = strtol(mem + 1, &end, 2);
 	else if (len == 3 && mem[0] == '\'' && mem[2] == '\'') return mem[1];
 	else if (len == 4 && mem[0] == '\'' && mem[1] == '\\' && mem[3] == '\'')
 	{
@@ -2284,6 +2302,12 @@ static int process_expr(EXPR_STATE *state)
 			}
 			state->expr += len;
 			last_symbol_type = 1;
+		}
+		else if (is_binary_numeric(state->expr, &len))
+		{
+			output_value(number(NULL, state->expr, len));
+			state->expr += len;
+			last_symbol_type = 4;
 		}
 		else if (is_unary_operator(state->expr, &len) && !is_operator(state->expr, &len2))
 		{
