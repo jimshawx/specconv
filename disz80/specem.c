@@ -244,9 +244,12 @@ static void stepinto(void)
 	emulating = EMU_STEPINTO;
 }
 
+static unsigned short stepout_sp = 0;
 static void stepout(void)
 {
 	remove_all_temp_breakpoints();
+	REG_PACK *r = get_regs();
+	stepout_sp = r->sp;
 	emulating = EMU_STEPOUT;
 }
 
@@ -1803,6 +1806,9 @@ static int is_returning(void)
 {
 	//need to know if this is a ret instruction where the condition code is met
 	REG_PACK *regs = get_regs();
+
+	//need to know if we are at the same stack depth as the original stepout request
+	if (regs->sp != stepout_sp) return 0;
 
 	//C0 ret nz
 	//C8 ret z
