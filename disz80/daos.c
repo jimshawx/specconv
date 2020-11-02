@@ -161,6 +161,11 @@ void close_db(void)
 	databaseid = -1;
 }
 
+char is_db_open(void)
+{
+	return databaseid != -1;
+}
+
 char *get_db_name()
 {
 	static char dbname[MAX_DB_NAME_LEN];

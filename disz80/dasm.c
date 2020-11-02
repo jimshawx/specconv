@@ -526,6 +526,7 @@ const char *const *mnemtab[7] =
 //---------------------------------------------------------------------------------------
 static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(unsigned short))
 {
+	memset(res, 0, sizeof *res);
 	char R[128], H[100];
 	char C;
 	char *P;
@@ -642,7 +643,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		offset = peeker(address++);
 		*bytes++ = offset;
 		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, 1));
-		
+		sprintf_s(res->autocomment, 100, "REF %04Xh", (signed char)offset + pc + 2);
 		strcat(instr, H);
 		strcat(instr, P+1);
 		*loc = offset;
@@ -656,6 +657,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc>>8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
+		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P+1);
 	}
@@ -680,6 +682,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
+		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P + 1);
 	}

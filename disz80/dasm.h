@@ -27,6 +27,7 @@ typedef struct
 	M_TYPE type;
 	int target;
 	int cycles;
+	char autocomment[100];
 } DASM_RES;
 
 //try to use DAsmEx instead

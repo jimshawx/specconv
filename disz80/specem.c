@@ -822,6 +822,7 @@ LRESULT CALLBACK LabelDialogProc(
 					make_label(labelname, MANUAL, address);
 
 					update_display();
+					disview_get_labels();
 
 					EndDialog(hwndDlg, 0);
 					return 1;
@@ -1272,7 +1273,7 @@ LRESULT CALLBACK RegDialogProc(
 			charfmt.cbSize = sizeof(CHARFORMAT);
 			charfmt.dwMask = CFM_CHARSET|CFM_FACE|CFM_SIZE;
 			charfmt.dwEffects = 0;
-			charfmt.yHeight = 8*20;
+			charfmt.yHeight = 10*20;
 			charfmt.yOffset = 0;
 			charfmt.crTextColor = 0;
 			charfmt.bCharSet = ANSI_CHARSET;
@@ -1284,6 +1285,20 @@ LRESULT CALLBACK RegDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_REGISTERS), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_REGISTERS), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
 
 		case WM_CLOSE:
 			set_dialog_status(DLG_REG, 0);
@@ -1515,6 +1530,20 @@ LRESULT CALLBACK StackDialogProc(
 			SendDlgItemMessage(hwndDlg, IDC_STACK, WM_SETTEXT, 0, (LPARAM)"");
 			}
 			return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_STACK), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_STACK), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
 
 		case WM_CLOSE:
 			set_dialog_status(DLG_STK, 0);
@@ -2255,7 +2284,6 @@ LRESULT CALLBACK DialogProc(
 return 0;
 }
 
-static char regs_text[1024];
 static char mem_text[210000+100000];
 
 extern int code_stats[7][256];
@@ -2268,11 +2296,28 @@ extern int pc_track_pos;
 #pragma warning(push)
 #pragma warning(disable: 4706)
 
+static char *peek_N(unsigned short a, int count)
+{
+	static char m8[1000];
+	char *t = m8;
+	for (int i = 0; i < count; i++)
+		t += sprintf_s(t, m8-t+1000, "%02X ", peek_fast((unsigned short)(a + i)));
+	*t++ = ' ';
+	for (int i = 0; i < count; i++)
+	{
+		unsigned char p = peek_fast((unsigned short)(a + i));
+		t += sprintf_s(t, m8 - t + 1000, "%c", (p>=32 && p<=127)?p:'.');
+	}
+	return m8;
+}
+
 void update_regs_view(void)
 {
 	//registers window
 	REG_PACK *regs = get_regs();
+	static char regs_text[1024];
 
+	/*
 	sprintf_s(regs_text, 1024,
 		"BC %04X BC' %04X\x0d\x0a"
 		"DE %04X DE' %04X\x0d\x0a"
@@ -2302,11 +2347,57 @@ void update_regs_view(void)
 		!!(regs->b.f & FLAGS_NF),
 		!!(regs->b.f & FLAGS_CF)
 	);
+	*/
+
+	char *t = regs_text;
+	t += sprintf_s(t, regs_text - t + 1024, "BC  %04x %5d %s\r\n", regs->w.bc, regs->w.bc, peek_N(regs->w.bc, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "DE  %04x %5d %s\r\n", regs->w.de, regs->w.de, peek_N(regs->w.de, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "HL  %04x %5d %s\r\n", regs->w.hl, regs->w.hl, peek_N(regs->w.hl, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "AF  %04x %5d %s\r\n", regs->w.af, regs->w.af, peek_N(regs->w.af, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "BC' %04x %5d %s\r\n", regs->exregs.bc, regs->exregs.bc, peek_N(regs->exregs.bc, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "DE' %04x %5d %s\r\n", regs->exregs.de, regs->exregs.de, peek_N(regs->exregs.de, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "HL' %04x %5d %s\r\n", regs->exregs.hl, regs->exregs.hl, peek_N(regs->exregs.hl, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "AF' %04x %5d %s\r\n", regs->exregs.af, regs->exregs.af, peek_N(regs->exregs.af, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "IX  %04x %5d %s\r\n", regs->ix[0].i, regs->ix[0].i, peek_N(regs->ix[0].i, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "IY  %04x %5d %s\r\n", regs->ix[1].i, regs->ix[1].i, peek_N(regs->ix[1].i, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "SP  %04x %5d %s\r\n", regs->sp, regs->sp, peek_N(regs->sp, 8));
+	t += sprintf_s(t, regs_text - t + 1024, "PC  %04x %5d %s\r\n", regs->pc, regs->pc, peek_N(regs->pc, 8));
+	t += sprintf_s(t, regs_text -t + 1024,
+	"I %02X  R %02X R7 %d\x0d\x0a"
+		"IM %d IFF1 %d IFF2 %d MEMPTR %04X\x0d\x0a"
+		"S Z 5 H 3 V N C\x0d\x0a"
+		"%d %d %d %d %d %d %d %d\x0d\x0a", regs->i, regs->r, !!(regs->r7),
+		regs->im, regs->iff1, regs->iff2, regs->memptr,
+		!!(regs->b.f & FLAGS_SF),
+		!!(regs->b.f & FLAGS_ZF),
+		!!(regs->b.f & FLAGS_YF),
+		!!(regs->b.f & FLAGS_HF),
+		!!(regs->b.f & FLAGS_XF),
+		!!(regs->b.f & FLAGS_PF),
+		!!(regs->b.f & FLAGS_NF),
+		!!(regs->b.f & FLAGS_CF)
+	);
+
 	SendDlgItemMessage(reg_dialog, IDC_REGISTERS, WM_SETTEXT, 0, (LPARAM)regs_text);
+}
+
+static int get_edit_current_line(HWND dlg, int ctrl)
+{
+	//4 is a fudge factor
+	int char_start = (int)SendDlgItemMessage(dlg, ctrl, EM_CHARFROMPOS, 0, 4<<16);
+	int line = HIWORD(char_start);
+	return line;
+}
+
+static void set_edit_current_line(HWND dlg, int ctrl, int line)
+{
+	SendDlgItemMessage(dlg, ctrl, EM_LINESCROLL, 0, line);
 }
 
 void update_memory_view(void)
 {
+	int line = get_edit_current_line(mem_dialog, IDC_MEMORY);
+
 	//memory window
 	char *out = mem_text;
 	for (int y = 0; y < 65536; y += 16)
@@ -2328,18 +2419,21 @@ void update_memory_view(void)
 	}
 	*out++ = '\0';
 	SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
+
+	set_edit_current_line(mem_dialog, IDC_MEMORY, line);
 }
 
 void update_stack_view(void)
 {
-	//stack window (last 16 stack entries)
+	//stack window (last 32 stack entries)
 	REG_PACK *regs = get_regs();
 	unsigned short mem;
 	char *out = mem_text;
 	mem = regs->sp;
-	for (int y = 0; y < 16; y++)
+	for (int y = 0; y < 32; y++)
 	{
-		out += sprintf(out, "%04X : %04X\x0d\x0a", mem, peek_fast(mem) + 256 * peek_fast(mem + 1));
+		unsigned short value = peek_fastw(mem);
+		out += sprintf(out, "%04X : %04X %5d %s\r\n", mem, value, value, pc_to_label(value,0,0));
 		mem += 2;
 	}
 	SendDlgItemMessage(stack_dialog, IDC_STACK, WM_SETTEXT, 0, (LPARAM)mem_text);

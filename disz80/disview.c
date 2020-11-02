@@ -593,9 +593,16 @@ void disview_database_changed(void)
 	elog("[DIS] database change\n");
 	disview_close();
 
-	labelres = search_labels();
-	typeres = search_types();
-	db_loaded = 1;
+	if (is_db_open())
+	{
+		labelres = search_labels();
+		typeres = search_types();
+		db_loaded = 1;
+	}
+	else
+	{
+		db_loaded = 0;
+	}
 
 	reset_coverage();
 	disview_get_labels();
@@ -840,6 +847,7 @@ void disassemble_advanced(void)
 	} row = { 0 };
 
 	static ZX_TYPE *types[65536];
+	memset(types, 0, sizeof types);
 	{
 		//todo: optimise this
 		ZX_TYPE *type = (ZX_TYPE *)typeres->rows;
@@ -899,7 +907,6 @@ void disassemble_advanced(void)
 		if (pc < 16384 && peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
 		{
 			unsigned int i = pc+1;
-			//while (i < (unsigned short)pc + 100)
 			while (i < 65536)
 			{
 				types[i] = &builtin_defc_type;
@@ -910,7 +917,21 @@ void disassemble_advanced(void)
 		}
 
 		int size = DAsmEx((unsigned short)pc, &asm);
+
 		target = asm.target;
+
+		char apply_type = 1;
+		if (asm.type > 0)
+		{
+			for (int i = target; i < min(65536,target + size); i++)
+			{
+				if (types[i]->source == MANUAL)
+				{
+					apply_type = 0;
+					break;
+				}
+			}
+		}
 
 		switch (asm.type)
 		{
@@ -921,24 +942,32 @@ void disassemble_advanced(void)
 			//data src
 			case M_DSRCW:
 				dxrefs[target] = pc;
-				types[target] = &builtin_defw_type;
-				types[target+1] = &builtin_defw_type;
+				if (apply_type)
+				{
+					types[target] = &builtin_defw_type;
+					types[target + 1] = &builtin_defw_type;
+				}
 				break;
 			//data src
 			case M_DSRCB:
 				dxrefs[target] = pc;
-				types[target] = &builtin_defb_type;
+				if (apply_type)
+					types[target] = &builtin_defb_type;
 				break;
 			//data dest
 			case M_DDSTW:
 				dxrefs[target] = pc;
-				types[target] = &builtin_defw_type;
-				types[target + 1] = &builtin_defw_type;
+				if (apply_type)
+				{
+					types[target] = &builtin_defw_type;
+					types[target + 1] = &builtin_defw_type;
+				}
 				break;
 			//data dest
 			case M_DDSTB:
 				dxrefs[target] = pc;
-				types[target] = &builtin_defb_type;
+				if (apply_type)
+					types[target] = &builtin_defb_type;
 				break;
 			//code dest relative
 			case M_CDSTR:
@@ -979,7 +1008,7 @@ void disassemble_advanced(void)
 			row.cycles = cyc;
 
 			//autocomment
-			row.autocomment = NULL;
+			row.autocomment = asm.autocomment[0] != '\0' ? asm.autocomment : NULL;
 
 			//breakpoint
 			row.breakpoint = (get_breakpoint_status((unsigned short)pc) & BP_ACTIVE) ? "*" : " ";
@@ -1028,7 +1057,7 @@ void disassemble_advanced(void)
 			row.cycles = NULL;
 
 			//autocomment
-			row.autocomment = get_calculator_label(b);
+			row.autocomment = (char *)get_calculator_label(b);
 
 			//breakpoint
 			row.breakpoint = NULL;

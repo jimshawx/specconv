@@ -11,6 +11,8 @@
 #include "basic.h"
 #include "daos.h"
 #include "machine.h"
+#include "logger.h"
+#include "dbgmem.h"
 
 static char basic[200000];
 extern MACHINE machine;
@@ -514,8 +516,172 @@ char *get_sysvars(void)
 			render_sysvar(sv, &t);
 	}
 
+	get_vars();
+
 	return sysvartxt;
 }
+
+static double decode_fp(unsigned short q)
+{
+	unsigned char fp[5];
+	for (int i = 0; i < 5; i++) fp[i] = peek_fast((unsigned short)(q + i));
+	return decodeFP(fp);
+}
+
+static unsigned short decode_array_of_number(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname = (peek_fast(var++)&0x1F)+0x60;
+	unsigned short size = peek_fastw(var); var += 2;
+	unsigned short rv = var + size;
+
+	unsigned char n_dims = peek_fast(var++);
+	elog("%04X %5d : DIM %c(", ovar, ovar, varname);
+	int n_entries = 1;
+	for (int i = 0; i < n_dims; i++)
+	{
+		unsigned short dim = peek_fastw(var); var += 2;
+		n_entries *= dim;
+		elog("%d,", dim);
+	}
+	elog(") = (");
+	for (int i = 0; i < n_entries; i++)
+	{
+		double d = decode_fp(var); var += 5;
+		elog("%g, ", d);
+		if (((i + 1) % 8) == 0) elog("\n");
+	}
+	elog(")\n");
+	assert(rv == var);
+
+	return rv;
+}
+
+static unsigned short decode_variable_1(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname = (peek_fast(var++) & 0x1F) + 0x60;
+	double v = decode_fp(var); var += 5;
+
+	elog("%04X %5d : LET %c = %g\n", ovar, ovar, varname, v);
+
+	return var;
+}
+
+static unsigned short decode_variable_N(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname[100];
+	int i = 0;
+	varname[i++] = (peek_fast(var++) & 0x1F) + 0x60;
+	for (;;)
+	{
+		unsigned char c = peek_fast(var++);
+		varname[i++] = c & 0x7f;
+		if (c & 0x80) break;
+	}
+	varname[i++] = '\0';
+	double v = decode_fp(var); var += 5;
+
+	elog("%04X %5d : LET %s = %g\n", ovar, ovar, varname, v);
+
+	return var;
+}
+
+static unsigned short decode_for(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname = (peek_fast(var++) & 0x1F) + 0x60;
+	double from = decode_fp(var); var += 5;
+	double to = decode_fp(var); var += 5;
+	double step = decode_fp(var); var += 5;
+	unsigned short line = peek_fastw(var); var += 2;
+	unsigned char statement = peek_fast(var++);
+
+	elog("%04X %5d : FOR %c = %g TO %g STEP %g at line %d, statement %d\n", ovar, ovar, varname, from, to, step, line, statement);
+
+	return var;
+}
+
+unsigned short decode_string(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname = (peek_fast(var++) & 0x1F) + 0x60;
+	unsigned short charcnt = peek_fastw(var); var += 2;
+	static char txt[1000];
+	char *t = txt;
+	for (unsigned short i = 0; i < charcnt; i++)
+		*t++ = peek_fast(var++);
+	*t++ = '\0';
+	elog("%04X %5d : LET %c$ = \"%s\"\n", ovar, ovar, varname, txt);
+	return var;
+}
+
+unsigned short decode_array_of_char(unsigned short var)
+{
+	unsigned short ovar = var;
+	char varname = (peek_fast(var++) & 0x1F) + 0x60;
+	unsigned short size = peek_fastw(var); var += 2;
+	unsigned short rv = var + size;
+
+	unsigned char n_dims = peek_fast(var++);
+	elog("%04X %5d : DIM %c(", ovar, ovar, varname);
+	int n_entries = 1;
+	for (int i = 0; i < n_dims; i++)
+	{
+		unsigned short dim = peek_fastw(var); var += 2;
+		n_entries *= dim;
+		elog("%d,", dim);
+	}
+	elog(") = (");
+	for (int i = 0; i < n_entries; i++)
+	{
+		unsigned char d = peek_fast(var++);
+		elog("%02X, ", d);
+		if (((i + 1) % 8) == 0) elog("\n");
+	}
+	elog(")\n");
+	assert(rv == var);
+
+	return rv;
+}
+
+char *get_vars(void)
+{
+	char *t = sysvartxt;
+
+	unsigned short VARS = peek_fastw(23627);
+	unsigned short E_LINE = peek_fastw(23641);
+
+	unsigned short var = VARS;
+	unsigned char c;
+	for(;;)
+	{
+		c = peek_fast(var);
+		if (c == 0x80 || var >= E_LINE) break;
+		switch (c & 0xE0)
+		{
+			case 0x80: // array of numbers
+				var = decode_array_of_number(var); break;
+			case 0x60: // variable whose name is 1 char
+				var = decode_variable_1(var); break;
+			case 0xA0: // variable whose name is longer than 1 char
+				var = decode_variable_N(var); break;
+			case 0xE0: // for loop
+				var = decode_for(var); break;
+			case 0x40: // string
+				var = decode_string(var); break;
+			case 0xC0: // array of characters
+				var = decode_array_of_char(var); break;
+			default:
+				elog("don't know VARS format %02x\n", c & 0xE0);
+				//assert(0);
+				var++;
+		}
+	}
+	return sysvartxt;
+}
+
 
 /*
 the name of a string variable has to be a single letter followed by $; 

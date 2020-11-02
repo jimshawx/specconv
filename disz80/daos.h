@@ -106,6 +106,7 @@ int delete_db(char *name);
 void close_db(void);
 int export_db(char *filename);
 int import_db(char *filename);
+char is_db_open(void);
 
 char *get_db_name(void);
 
