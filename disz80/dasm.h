@@ -22,11 +22,17 @@ typedef enum
 
 typedef struct
 {
+	unsigned char in, out;
+} MNEM_FLAGS;
+
+typedef struct
+{
 	char instr[100];
 	unsigned char bytes[10];
 	M_TYPE type;
 	int target;
 	int cycles;
+	MNEM_FLAGS flags;
 	char autocomment[100];
 } DASM_RES;
 

@@ -146,6 +146,44 @@ static const M_TYPE mnemtype[256]=
 	/* ret m */		0,0,M_CDST,0,M_CDSTS,0,0,0,
 };
 
+
+static const MNEM_FLAGS mnemflags[256] = {
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{FLAGS_ZF,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,ALL_FLAGS},
+	{FLAGS_ZF,0},{0,ALL_FLAGS},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF},
+	{FLAGS_CF,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{FLAGS_CF,0},{0,ALL_FLAGS},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{FLAGS_CF,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+	{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+	{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+	{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},
+
+	{FLAGS_ZF,0},{0,0},{FLAGS_ZF,0},{0,0},{FLAGS_ZF,0},{0,0},{0,ALL_FLAGS},{0,0},
+	{FLAGS_ZF,0},{0,0},{FLAGS_ZF,0},{0,0},{FLAGS_ZF,0},{0,0},{FLAGS_CF,ALL_FLAGS},{0,0},
+	{FLAGS_CF,0},{0,0},{FLAGS_CF,0},{0,0},{FLAGS_CF,0},{0,0},{0,ALL_FLAGS},{0,0},
+	{FLAGS_CF,0},{0,ALL_FLAGS},{FLAGS_CF,0},{0,0},{FLAGS_CF,0},{0,0},{FLAGS_CF,ALL_FLAGS},{0,0},
+	{FLAGS_PF,0},{0,0},{FLAGS_PF,0},{0,0},{FLAGS_PF,0},{0,0},{0,ALL_FLAGS},{0,0},
+	{FLAGS_PF,0},{0,0},{FLAGS_PF,0},{0,0},{FLAGS_PF,0},{0,0},{0,ALL_FLAGS},{0,0},
+	{FLAGS_SF,0},{0,ALL_FLAGS},{FLAGS_SF,0},{0,0},{FLAGS_SF,0},{0,0},{0,ALL_FLAGS},{0,0},
+	{FLAGS_SF,0},{0,0},{FLAGS_SF,0},{0,0},{FLAGS_SF,0},{0,0},{0,ALL_FLAGS},{0,0},
+};
+
 // CB prefix
 const char * const mnemonicsCB[256] = 
 {
@@ -221,6 +259,41 @@ static const int mnemtimeCB[256] =
 
 static const M_TYPE mnemtypeCB[256]= {0};
 
+static const MNEM_FLAGS mnemflagsCB[256] = {
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+};
+
 // ED prefix
 const char * const mnemonicsED[256] = 
 {
@@ -232,7 +305,7 @@ const char * const mnemonicsED[256] =
 	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
 	"edh,30h", "edh,31h", "edh,32h", "edh,33h",	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
 	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
-	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (!),bc",	"neg", "retn", "im 0", "ld i,a",
+	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (!),bc",	"neg",		"retn", "im 0", "ld i,a",
 	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(!)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
 	"in d,(c)", "out (c),d", "sbc hl,de", "ld (!),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
 	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(!)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
@@ -313,6 +386,41 @@ static const M_TYPE mnemtypeED[256]=
 	/* in f,(c) */	0,0,0,M_DDSTW,	/* db */		0,0,0,0,
 	/* in a,(c) */	0,0,0,M_DSRCW,
 	0
+};
+
+static const MNEM_FLAGS mnemflagsED[256] = {
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_PF | FLAGS_NF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},
+	{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_PF | FLAGS_NF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},
+	{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_PF | FLAGS_NF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},
+	{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_PF | FLAGS_NF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
 };
 
 // DD/FD prefix (IX/IY instead of HL)
@@ -425,6 +533,40 @@ static const M_TYPE mnemtypeXX[256]=
 /* ret m */			0,0,M_CDST,0,M_CDSTS,0,0,0,
 };
 
+static const MNEM_FLAGS mnemflagsXX[256] = {
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS&~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,0},
+	{0,0},{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},{0,0},{0,0},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,FLAGS_YF | FLAGS_HF | FLAGS_XF | FLAGS_NF | FLAGS_CF},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{FLAGS_CF,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,ALL_FLAGS},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+};
+
 // DD CB / FD CB prefix
 const char * const mnemonicsXXCB[256] = 
 {
@@ -499,7 +641,42 @@ static const int mnemtimeXXCB[256] =
 	23 ,23 ,23 ,23 ,23 ,23 ,23 ,23 ,
 };
 
-static const M_TYPE mnemtypeXCB[256]= {0};
+static const M_TYPE mnemtypeXXCB[256]= {0};
+
+static const MNEM_FLAGS mnemflagsXXCB[256] = {
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},{FLAGS_CF, ALL_FLAGS},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},{0,ALL_FLAGS & ~FLAGS_CF},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+	{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+};
 
 const char *const *mnemtab[7] =
 {
@@ -555,6 +732,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*code = mnemtypeCB[ins];
 			T = mnemonicsCB[ins];
 			res->cycles = mnemtimeCB[ins];
+			res->flags = mnemflagsCB[ins];
 			break;
 
 		case 0xED:
@@ -563,6 +741,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*code = mnemtypeED[ins];
 			T = mnemonicsED[ins];
 			res->cycles = mnemtimeED[ins];
+			res->flags = mnemflagsED[ins];
 			break;
 
 		case 0xDD:
@@ -579,6 +758,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 				*code = mnemtypeXX[ins];
 				T = mnemonicsXX[ins];
 				res->cycles = mnemtimeXX[ins];
+				res->flags = mnemflagsXX[ins];
 			}
 			else
 			{
@@ -586,9 +766,10 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 				ins = peeker(address++);
 				*bytes++ = offset;
 				*bytes++ = ins;
-				*code = mnemtypeXCB[ins];
+				*code = mnemtypeXXCB[ins];
 				T = mnemonicsXXCB[ins];
 				res->cycles = mnemtimeXXCB[ins];
+				res->flags = mnemflagsXXCB[ins];
 			}
 			break;
 
@@ -596,6 +777,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*code = mnemtype[ins];
 			T = mnemonics[ins];
 			res->cycles = mnemtime[ins];
+			res->flags = mnemflags[ins];
 	}
 
 	// ix/iy+dd
@@ -642,11 +824,11 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		instr[P-R] = '\0';
 		offset = peeker(address++);
 		*bytes++ = offset;
-		sprintf(H, "%s", pc_to_label((signed char)offset+pc+2, (signed char)offset, 1));
-		sprintf_s(res->autocomment, 100, "REF %04Xh", (signed char)offset + pc + 2);
+		*loc = (signed char)offset + pc + 2;
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, (signed char)offset, 1));
+		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P+1);
-		*loc = offset;
 	}
 	else if (P = strchr(R, '&'))
 	{

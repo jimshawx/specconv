@@ -4,14 +4,16 @@
 
 enum
 {
-	FLAGS_CF=1,
-	FLAGS_NF=2,
-	FLAGS_PF=4,
-	FLAGS_XF=8,
-	FLAGS_HF=16,
-	FLAGS_YF=32,
-	FLAGS_ZF=64,
-	FLAGS_SF=128,
+	FLAGS_CF = 1,
+	FLAGS_NF = 2,
+	FLAGS_PF = 4,
+	FLAGS_XF = 8,
+	FLAGS_HF = 16,
+	FLAGS_YF = 32,
+	FLAGS_ZF = 64,
+	FLAGS_SF = 128,
+
+	ALL_FLAGS = FLAGS_CF | FLAGS_NF | FLAGS_PF | FLAGS_XF | FLAGS_HF | FLAGS_YF | FLAGS_ZF | FLAGS_SF
 };
 
 //---------------------------------------------------------------------------------------
