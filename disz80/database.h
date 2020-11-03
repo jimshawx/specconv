@@ -24,6 +24,7 @@ int delete_ZXDB(sqlite3 *db, int dbid);
 
 DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name);
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid);
+DB_RES *search_ZXLABEL_by_address(sqlite3 *db, int dbid, unsigned int address);
 void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count);
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
 int delete_ZXLABEL(sqlite3 *db, int id);
@@ -36,7 +37,8 @@ int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
 int delete_ZXTYPE(sqlite3 *db, int id);
 int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
 DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address);
-DB_RES *search_ZXTYPE_address(sqlite3 *db, int dbid, unsigned int address);
+DB_RES *search_ZXTYPE_by_address(sqlite3 *db, int dbid, unsigned int address);
+DB_RES *search_ZXTYPE_by_type(sqlite3 *db, int dbid, ZX_DATA_TYPE type);
 
 //---------------------------------------------------------------------------------------
 DB_RES *search_ZXSETTING(sqlite3 *db);

@@ -414,6 +414,15 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 	SEARCH_EXECUTE(LABEL_map_in);
 }
 
+DB_RES *search_ZXLABEL_by_address(sqlite3 *db, int dbid, unsigned int address)
+{
+	SEARCH_PREAMBLE(ZX_LABEL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? and address = ? order by time;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	sqlite3_bind_int(stmt, 2, address);
+	SEARCH_EXECUTE(LABEL_map_in);
+}
+
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
@@ -467,7 +476,7 @@ int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size, dbid, source, structid) values (julianday('now'),?,?,?,?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxtype (time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight) values (julianday('now'),?,?,?,?,?,?,?,?,?);", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
 	err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE)
@@ -487,14 +496,14 @@ void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count)
 DB_RES *search_ZXTYPE(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid from zxtype order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype order by time;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
 DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid from zxtype where dbid = ? order by address;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
@@ -502,9 +511,9 @@ DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid from zxtype where dbid = ? and address < ? order by address desc limit 1),"\
-		"q as (select id, time, type, address, size, dbid, source, structid from zxtype where dbid = ? and address = ? limit 1),"\
-		"r as (select id, time, type, address, size, dbid, source, structid from zxtype where dbid = ? and address > ? order by address limit 1) "\
+	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address < ? order by address desc limit 1),"\
+		"q as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address = ? limit 1),"\
+		"r as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address > ? order by address limit 1) "\
 		"select * from p union select * from q union select * from r order by address"\
 		";", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
@@ -516,12 +525,21 @@ DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address)
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
-DB_RES *search_ZXTYPE_address(sqlite3 *db, int dbid, unsigned int address)
+DB_RES *search_ZXTYPE_by_address(sqlite3 *db, int dbid, unsigned int address)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
 	sqlite3_prepare_v2(db, "select * from zxtype where dbid = ? and address = ?;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	sqlite3_bind_int(stmt, 2, address);
+	SEARCH_EXECUTE(TYPE_map_in);
+}
+
+DB_RES *search_ZXTYPE_by_type(sqlite3 *db, int dbid, ZX_DATA_TYPE type)
+{
+	SEARCH_PREAMBLE(ZX_TYPE);
+	sqlite3_prepare_v2(db, "select * from zxtype where dbid = ? and type = ? order by address, time;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	sqlite3_bind_int(stmt, 2, type);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
@@ -537,7 +555,7 @@ int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "update zxtype set (time, type, address, size, dbid, source, structid) = (julianday('now'),?,?,?,?,?,?) where id = ?;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "update zxtype set (time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight) = (julianday('now'),?,?,?,?,?,?,?,?,?) where id = ?;", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
 	sqlite3_bind_int(stmt, 7, zx->id);
 	err = sqlite3_step(stmt);

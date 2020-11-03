@@ -104,6 +104,7 @@
 #define IDC_LIST1                       1072
 #define IDC_DBLIST                      1072
 #define IDC_LABELS                      1072
+#define IDC_GFXLIST                     1072
 #define IDC_CANCELCREATEDB              1073
 #define IDC_CREATEDB                    1074
 #define IDC_DATABASENAME                1075
@@ -127,6 +128,12 @@
 #define IDC_ADDRESSEDIT                 1095
 #define IDC_TAPEINFOCLOSE               1096
 #define IDC_TAPEINFOLIST                1097
+#define IDC_UPDATEGFX                   1098
+#define IDC_BUTTON3                     1099
+#define IDC_CANCELUPDATEGFX             1099
+#define IDC_EDIT1                       1100
+#define IDC_GFXNAME                     1100
+#define IDC_STATICGFXNAME               1101
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -177,7 +184,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        136
 #define _APS_NEXT_COMMAND_VALUE         40046
-#define _APS_NEXT_CONTROL_VALUE         1098
+#define _APS_NEXT_CONTROL_VALUE         1102
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

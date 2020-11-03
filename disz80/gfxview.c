@@ -18,24 +18,22 @@
 #include "logger.h"
 #include "dbgmem.h"
 
-int curr_width = 256;
-int curr_height = 192;
-int curr_offset = 16384;
+static int curr_width = 256;
+static int curr_height = 192;
+static int curr_offset = 16384;
 
-int screen_format = 1;
-int sprite_format = 0;
-int char_format = 0;
-int use_attributes = 1;
+static ZX_GFX_TYPE screen_format = SCREEN;
+static int use_attributes = 1;
 
-HBITMAP bitmap;
+static HBITMAP bitmap;
 static BITMAPINFO bmi;
 
-HBITMAP bitmap;
+static HBITMAP bitmap;
 
-unsigned int *gfx_out;
+static unsigned int *gfx_out;
 
-unsigned char *binary = NULL;
-int binary_size;
+static unsigned char *binary = NULL;
+static int binary_size;
 
 //---------------------------------------------------------------------------------------
 //
@@ -129,7 +127,6 @@ return;
 
 static void copy_memory(void)
 {
-
 	//hacky - copy zx spectrum memory locally for speed
 	if (binary != NULL) free(binary);
 	binary_size = 65536;
@@ -151,9 +148,9 @@ static void generate()
 {
 	unsigned int *gfx;
 
-	screen_format = SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
-	sprite_format = SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
-	char_format = SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED;
+	screen_format = ((SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*SCREEN)+
+						((SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*SPRITE)+
+						((SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*CHARACTER);
 	use_attributes = SendDlgItemMessage(zxgfx_dialog, IDC_ATTRIBUTES, BM_GETCHECK, 0, 0)==BST_CHECKED;
 
 	curr_width = GetDlgItemInt(zxgfx_dialog, IDC_WIDTH_EDIT, NULL, 0);
@@ -180,7 +177,7 @@ static void generate()
 		}
 	}
 
-	if (screen_format)
+	if (screen_format == SCREEN)
 	{
 		int size;
 		unsigned int *src;
@@ -205,7 +202,7 @@ static void generate()
 		memcpy(gfx_out, dst2, size*sizeof(unsigned int));
 		free(dst2);
 	}
-	else if (sprite_format)
+	else if (screen_format == SPRITE)
 	{
 		int size;
 		unsigned int *src;
@@ -231,7 +228,7 @@ static void generate()
 		memcpy(gfx_out, dst2, size*sizeof(unsigned int));
 		free(dst2);
 	}
-	else if (char_format)
+	else if (screen_format == CHARACTER)
 	{
 		int size;
 		unsigned int *src;
@@ -362,11 +359,57 @@ static void savegfx()
 return;
 }
 
-int gfx_size(ZX_GFX_TYPE type, int width, int height)
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int get_gfx_size(ZX_GFX_TYPE type, int width, int height)
 {
-	type;
-	return (width * height) / 8;
+	return (width * height) / 8 + (!!(type&ATTRIBUTES))*(width * height) / 64;
 }
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+char *get_gfx_type(ZX_GFX_TYPE type)
+{
+	type &= ~ATTRIBUTES;
+	switch (type)
+	{
+		case SCREEN: return "SCREEN";
+		case SPRITE: return "SPRITE";
+		case CHARACTER: return "CHARACTER";
+		default: assert(0);
+	}
+	return "UNKNOWN";
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void load_gfx_list(HWND hwndDlg)
+{
+	SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_RESETCONTENT, 0, 0);
+	DB_RES *gfx = search_types_by_type(GFX);
+	ZX_TYPE *type = gfx->rows;
+	while (gfx->count--)
+	{
+		ZX_LABEL label;
+		if (get_label_by_address(type->address, &label))
+		{
+			SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_ADDSTRING, 0, label.name);
+		}
+		else
+		{
+			char text[100];
+			sprintf_s(text, 100, "GFX_%04X", type->address);
+			SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_ADDSTRING, 100, (LPARAM)text);
+		}
+		type++;
+	}
+	free_result(gfx);
+
+}
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -406,9 +449,9 @@ LRESULT CALLBACK GfxDialogProc(
 
 			bitmap = CreateBitmap(32,32,1,32,NULL);
 			SendDlgItemMessage(hwndDlg, IDC_PICCY, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
-			SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format?BST_CHECKED:BST_UNCHECKED, 0);
-			SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, sprite_format?BST_CHECKED:BST_UNCHECKED, 0);
-			SendDlgItemMessage(hwndDlg, IDC_CHAR_FORMAT, BM_SETCHECK, char_format?BST_CHECKED:BST_UNCHECKED, 0);
+			SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format==SCREEN?BST_CHECKED:BST_UNCHECKED, 0);
+			SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, screen_format==SPRITE ?BST_CHECKED:BST_UNCHECKED, 0);
+			SendDlgItemMessage(hwndDlg, IDC_CHAR_FORMAT, BM_SETCHECK, screen_format== CHARACTER ?BST_CHECKED:BST_UNCHECKED, 0);
 
 			SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes?BST_CHECKED:BST_UNCHECKED, 0);
 
@@ -419,7 +462,10 @@ LRESULT CALLBACK GfxDialogProc(
 
 		case WM_SHOWWINDOW:
 			if (wParam)
+			{
 				generate();
+				load_gfx_list(hwndDlg);
+			}
 			break;
 
 		case WM_COMMAND:
@@ -435,10 +481,41 @@ LRESULT CALLBACK GfxDialogProc(
 
 				case IDC_SCREEN_FORMAT:
 				case IDC_SPRITE_FORMAT:
-				case IDC_RAW_FORMAT:
 				case IDC_CHAR_FORMAT:
 				case IDC_ATTRIBUTES:
 					generate();
+					break;
+
+				case IDC_UPDATEGFX:
+					{
+					ZX_TYPE type = { 0 };
+					type.address = (unsigned short)curr_offset;
+					type.gfxwidth = (unsigned short)curr_width;
+					type.gfxheight = (unsigned short)curr_height;
+					type.size = get_gfx_size(screen_format + use_attributes*ATTRIBUTES, curr_width, curr_height);
+					type.source = MANUAL;
+					type.type = GFX;
+					save_type(&type);
+
+					static char text[100];
+					SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_GETTEXT, 100, (LPARAM)text);
+					if (text[0] == '\0')
+					{
+						sprintf_s(text, 100, "GFX_%04X", curr_offset);
+						SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_SETTEXT, 100, (LPARAM)text);
+					}
+					ZX_LABEL label = { 0 };
+					label.address = (unsigned short)curr_offset;
+					label.source = MANUAL;
+					label.name = text;
+					save_label(&label);
+
+					SendMessage(hwndDlg, WM_CLOSE, 0, 0);
+					}
+					break;
+
+				case IDC_CANCELUPDATEGFX:
+					SendMessage(hwndDlg, WM_CLOSE, 0, 0);
 					break;
 
 				//problem - how to detect if user did it, or code did it.

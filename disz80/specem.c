@@ -969,11 +969,14 @@ static void make_current_line_data(void)
 	int line = get_current_line();
 	unsigned short address = get_pc_at_line(line);
 
-	ZX_DATA_TYPE type = search_type(address);
-	if (type != DEFB)
-		make_data(MANUAL, address, DAsmEx(address, NULL));
-	else
-		make_dataw(MANUAL, address, DAsmEx(address, NULL));
+	ZX_TYPE type;
+	if (get_type_by_address(address, &type))
+	{
+		if (type.type != DEFB)
+			make_data(MANUAL, address, DAsmEx(address, NULL));
+		else
+			make_dataw(MANUAL, address, DAsmEx(address, NULL));
+	}
 }
 
 //---------------------------------------------------------------------------------------

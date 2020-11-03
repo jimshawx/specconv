@@ -28,6 +28,7 @@ extern HWND dis_dialog;
 #include "coverage.h"
 #include "trace.h"
 #include "breakpoint.h"
+#include "gfxview.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -1138,11 +1139,11 @@ void disassemble_advanced(void)
 		{
 			ZX_TYPE *curr_type = types[pc];
 
-			size = gfx_size(curr_type->gfxtype, curr_type->gfxwidth, curr_type->gfxheight);
+			size = get_gfx_size(curr_type->gfxtype, curr_type->gfxwidth, curr_type->gfxheight);
 
 			//asm
 			static char defs[100];
-			sprintf_s(defs, 100, "gfx %d x %d %s (%d bytes) ", curr_type->gfxwidth, curr_type->gfxheight, "gfxtype", size);
+			sprintf_s(defs, 100, "gfx %d x %d %s (%d bytes) ", curr_type->gfxwidth, curr_type->gfxheight, get_gfx_type(curr_type->gfxtype), size);
 			row.asm = defs;
 
 			//cycles

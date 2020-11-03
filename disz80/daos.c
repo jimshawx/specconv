@@ -56,6 +56,16 @@ int get_label_by_name(char *name, ZX_LABEL *zx)
 	return count == 1;
 }
 
+int get_label_by_address(unsigned int address, ZX_LABEL *zx)
+{
+	DB_RES *res = search_ZXLABEL_by_address(database, databaseid, address);
+	int count = res->count;
+	if (count == 1)
+		*zx = *(ZX_LABEL *)res->rows;
+	free_result(res);
+	return count == 1;
+}
+
 DB_RES *search_types(void)
 {
 	return search_ZXTYPE_by_dbid(database, databaseid);
@@ -106,17 +116,19 @@ DB_RES *search_types_neighbour(unsigned int address)
 	return search_ZXTYPE_neighbours(database, databaseid, address);
 }
 
-ZX_DATA_TYPE search_type(unsigned int address)
+int get_type_by_address(unsigned int address, ZX_TYPE *zx)
 {
-	DB_RES *res = search_ZXTYPE_address(database, databaseid, address);
-	if (res->count == 1)
-	{
-		ZX_DATA_TYPE type = ((ZX_TYPE *)res->rows)->type;
-		free_result(res);
-		return type;
-	}
+	DB_RES *res = search_ZXTYPE_by_address(database, databaseid, address);
+	int count = res->count;
+	if (count == 1)
+		*zx = *(ZX_TYPE *)res->rows;
 	free_result(res);
-	return UNKNOWN;
+	return count == 1;
+}
+
+DB_RES *search_types_by_type(ZX_DATA_TYPE type)
+{
+	return search_ZXTYPE_by_type(database, databaseid, type);
 }
 
 void free_result(DB_RES *res)

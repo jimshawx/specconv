@@ -57,7 +57,7 @@ typedef enum
 	DEFM=5,//message (unterminated, 0 terminated or +80h terminated) (usually DEFM followed by DEFB 'c'+80h)
 	DEFS=6,//space
 	STRUCT=7,//pre-defined structure
-	DEFC=8,//calculator byte
+	DEFC=8,//calculator byte (not persisted)
 } ZX_DATA_TYPE;
 
 typedef enum
@@ -65,7 +65,7 @@ typedef enum
 	SCREEN=0,
 	SPRITE=1,
 	CHARACTER=2,
-	ATTRIBUTES = 0x80000000
+	ATTRIBUTES = 0x8000
 } ZX_GFX_TYPE;
 
 typedef struct
@@ -96,9 +96,11 @@ void daos_shutdown(void);
 DB_RES *search_databases(void);
 DB_RES *search_labels(void);
 int get_label_by_name(char *name, ZX_LABEL *zx);
+int get_label_by_address(unsigned int addres, ZX_LABEL *zx);
 DB_RES *search_types(void);
 DB_RES *search_types_neighbour(unsigned int address);
-ZX_DATA_TYPE search_type(unsigned int address);
+int get_type_by_address(unsigned int address, ZX_TYPE *type);
+DB_RES *search_types_by_type(ZX_DATA_TYPE type);
 int delete_type(ZX_TYPE *type);
 int update_type(ZX_TYPE *type);
 DB_RES *search_settings(char *name);
