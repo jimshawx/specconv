@@ -2469,10 +2469,13 @@ static int run_fixups(ASTATE *s)
 //---------------------------------------------------------------------------------------
 // Test Cases
 //---------------------------------------------------------------------------------------
-static void asm1(char *ins)
+static void asm1(char *ins2)
 {
 	ASTATE *status = calloc(1, sizeof * status);
 	if (status == NULL) return;
+
+	char *ins = _strdup(ins2);
+	if (ins == NULL) return;
 
 	int err = asm(ins, status);
 	if (err != 0)
@@ -2487,6 +2490,7 @@ static void asm1(char *ins)
 	elog("%-20s", res.instr);
 	elog("\n");
 	free(status);
+	free(ins);
 }
 
 extern const char *const mnemonics[256];
@@ -2544,6 +2548,7 @@ static char *pad(const char *m)
 	char *hash = strchr(mnem, '#');
 	char *and = strchr(mnem, '&');
 	char *caret = strchr(mnem, '^');
+	char *pling = strchr(mnem, '!');
 
 	if (pc)
 		*pc = xy;
@@ -2590,6 +2595,12 @@ static char *pad(const char *m)
 		*caret = (rand() & 1) ? '+' : '-';
 		num1(caret + 1, (unsigned char)(rand() % 127));
 		*(caret + 3) = 'h';
+	}
+	if (pling)
+	{
+		memmove(pling + 4, pling, strlen(mnem));
+		num2(pling, (unsigned short)rand());
+		*(pling + 4) = 'h';
 	}
 
 	//make uppercase
@@ -2890,6 +2901,7 @@ void test_asm(void)
 
 	if (!(asm_tests_enabled & 1)) goto test2;
 
+	asm1(" ld (0x1244h),ix");
 	asm1("\tld a,(hl)");
 	asm1(" ld a,(hl)");
 	asm1("\t \tld a,(hl);this is a comment");

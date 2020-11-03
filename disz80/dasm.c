@@ -787,7 +787,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		R[P-T] = '\0';
 		signed char d = offset;
 		*bytes++ = (unsigned char)d;
-		sprintf(H, "%c%02X", d<0?'-':'+', d<0?-d:d);
+		sprintf(H, "%c%02Xh", d<0?'-':'+', d<0?-d:d);
 		strcat(R, H);
 		strcat(R, P+1);
 	}
@@ -848,7 +848,10 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm16 (ld)
 		strncpy(instr, R, P - R);
 		instr[P - R] = '\0';
-		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
+		if (have_offset)
+			*loc = offset | ((unsigned short)peeker(address++) << 8);
+		else
+			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%04Xh", *loc);
@@ -860,7 +863,10 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm16 (ld, ref)
 		strncpy(instr, R, P - R);
 		instr[P - R] = '\0';
-		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
+		if (have_offset)
+			*loc = offset | ((unsigned short)peeker(address++) << 8);
+		else
+			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
