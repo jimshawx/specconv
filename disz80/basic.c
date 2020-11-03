@@ -14,6 +14,9 @@
 #include "logger.h"
 #include "dbgmem.h"
 
+//---------------------------------------------------------------------------------------
+// ZX Spectrum BASIC decoder
+//---------------------------------------------------------------------------------------
 static char basic[200000];
 extern MACHINE machine;
 
@@ -261,15 +264,12 @@ the third and fourth bytes are the less and more significant bytes of the number
 the fifth byte is 0.
 	*/
 
-	//char fp[100];
-	//sprintf_s(fp, 100, "%02X %02X %02X %02X %02X -> ", (int)q[0], (int)q[1], (int)q[2], (int)q[3], (int)q[4]);
-	//OutputDebugString(fp);
+	//elog("%02X %02X %02X %02X %02X -> ", (int)q[0], (int)q[1], (int)q[2], (int)q[3], (int)q[4]);
 
 	double answer;
 
 	if (q[0] == 0 && (q[1] == 0 || q[1] == 0xff))
 	{
-		//assert(q[4] == 0);
 		if (q[4] != 0)
 			answer = NAN;
 		else
@@ -278,12 +278,12 @@ the fifth byte is 0.
 	else
 	{
 		//can stick it all in a double
-		//a double is 1:11:53
+		//a double is 1:11:53 (really, 1:11:'1'52
 
 		unsigned long long sign = ((unsigned long long)q[1] & 0x80) << 56;
 
 		int unbiasedE = (int)q[0] - 128 - 1;//ZX fp is biased +128
-		//why do we need the extra -1?
+		//Why do we need the extra -1?
 		//I think it's because of the implied 1.x in double ie. we end up with 100.1 being 2^7*1.788b2 instead of 2^7*0.788b2
 		//So we compensate and make it 2^6*1.782b2
 
@@ -299,19 +299,18 @@ the fifth byte is 0.
 		//ZX mantissa has 31 bits, so we need to shift up 21
 		mantissa <<= 21;
 
-		//double d = 100.1;
-		//unsigned long long compare = *(unsigned long long *)&d;
-
 		unsigned long long result = sign | exponent | mantissa;
 		answer = *(double *)&result;
 	}
 
-	//sprintf_s(fp, 100, "%lf\n", answer);
-	//OutputDebugString(fp);
+	//elog("%lf\n", answer);
 
 	return answer;
 }
 
+//---------------------------------------------------------------------------------------
+// SYSVARS
+//---------------------------------------------------------------------------------------
 typedef struct
 {
 	char size;
@@ -521,6 +520,9 @@ char *get_sysvars(void)
 	return sysvartxt;
 }
 
+//---------------------------------------------------------------------------------------
+// BASIC VARS
+//---------------------------------------------------------------------------------------
 static double decode_fp(unsigned short q)
 {
 	unsigned char fp[5];
@@ -528,7 +530,9 @@ static double decode_fp(unsigned short q)
 	return decodeFP(fp);
 }
 
-static unsigned short decode_array_of_number(unsigned short var)
+#pragma warning(push)
+#pragma warning(disable: 4996)
+static unsigned short decode_array_of_number(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname = (peek_fast(var++)&0x1F)+0x60;
@@ -536,39 +540,39 @@ static unsigned short decode_array_of_number(unsigned short var)
 	unsigned short rv = var + size;
 
 	unsigned char n_dims = peek_fast(var++);
-	elog("%04X %5d : DIM %c(", ovar, ovar, varname);
+	*t += sprintf(*t, "%04X %5d : DIM %c(", ovar, ovar, varname);
 	int n_entries = 1;
 	for (int i = 0; i < n_dims; i++)
 	{
 		unsigned short dim = peek_fastw(var); var += 2;
 		n_entries *= dim;
-		elog("%d,", dim);
+		*t += sprintf(*t, "%d,", dim);
 	}
-	elog(") = (");
+	*t += sprintf(*t, ") = (");
 	for (int i = 0; i < n_entries; i++)
 	{
 		double d = decode_fp(var); var += 5;
-		elog("%g, ", d);
-		if (((i + 1) % 8) == 0) elog("\n");
+		*t += sprintf(*t, "%g, ", d);
+		if (((i + 1) % 8) == 0) *t += sprintf(*t, "\n");
 	}
-	elog(")\n");
+	*t += sprintf(*t, ")\n");
 	assert(rv == var);
 
 	return rv;
 }
 
-static unsigned short decode_variable_1(unsigned short var)
+static unsigned short decode_variable_1(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname = (peek_fast(var++) & 0x1F) + 0x60;
 	double v = decode_fp(var); var += 5;
 
-	elog("%04X %5d : LET %c = %g\n", ovar, ovar, varname, v);
+	*t += sprintf(*t, "%04X %5d : LET %c = %g\n", ovar, ovar, varname, v);
 
 	return var;
 }
 
-static unsigned short decode_variable_N(unsigned short var)
+static unsigned short decode_variable_N(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname[100];
@@ -583,12 +587,12 @@ static unsigned short decode_variable_N(unsigned short var)
 	varname[i++] = '\0';
 	double v = decode_fp(var); var += 5;
 
-	elog("%04X %5d : LET %s = %g\n", ovar, ovar, varname, v);
+	*t += sprintf(*t, "%04X %5d : LET %s = %g\n", ovar, ovar, varname, v);
 
 	return var;
 }
 
-static unsigned short decode_for(unsigned short var)
+static unsigned short decode_for(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname = (peek_fast(var++) & 0x1F) + 0x60;
@@ -598,26 +602,26 @@ static unsigned short decode_for(unsigned short var)
 	unsigned short line = peek_fastw(var); var += 2;
 	unsigned char statement = peek_fast(var++);
 
-	elog("%04X %5d : FOR %c = %g TO %g STEP %g at line %d, statement %d\n", ovar, ovar, varname, from, to, step, line, statement);
+	*t += sprintf(*t, "%04X %5d : FOR %c = %g TO %g STEP %g at line %d, statement %d\n", ovar, ovar, varname, from, to, step, line, statement);
 
 	return var;
 }
 
-unsigned short decode_string(unsigned short var)
+unsigned short decode_string(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname = (peek_fast(var++) & 0x1F) + 0x60;
 	unsigned short charcnt = peek_fastw(var); var += 2;
 	static char txt[1000];
-	char *t = txt;
+	char *n = txt;
 	for (unsigned short i = 0; i < charcnt; i++)
-		*t++ = peek_fast(var++);
-	*t++ = '\0';
-	elog("%04X %5d : LET %c$ = \"%s\"\n", ovar, ovar, varname, txt);
+		*n++ = peek_fast(var++);
+	*n++ = '\0';
+	*t += sprintf(*t, "%04X %5d : LET %c$ = \"%s\"\n", ovar, ovar, varname, txt);
 	return var;
 }
 
-unsigned short decode_array_of_char(unsigned short var)
+unsigned short decode_array_of_char(char **t, unsigned short var)
 {
 	unsigned short ovar = var;
 	char varname = (peek_fast(var++) & 0x1F) + 0x60;
@@ -625,26 +629,27 @@ unsigned short decode_array_of_char(unsigned short var)
 	unsigned short rv = var + size;
 
 	unsigned char n_dims = peek_fast(var++);
-	elog("%04X %5d : DIM %c(", ovar, ovar, varname);
+	*t += sprintf(*t, "%04X %5d : DIM %c(", ovar, ovar, varname);
 	int n_entries = 1;
 	for (int i = 0; i < n_dims; i++)
 	{
 		unsigned short dim = peek_fastw(var); var += 2;
 		n_entries *= dim;
-		elog("%d,", dim);
+		*t += sprintf(*t, "%d,", dim);
 	}
-	elog(") = (");
+	*t += sprintf(*t, ") = (");
 	for (int i = 0; i < n_entries; i++)
 	{
 		unsigned char d = peek_fast(var++);
-		elog("%02X, ", d);
-		if (((i + 1) % 8) == 0) elog("\n");
+		*t += sprintf(*t, "%02X, ", d);
+		if (((i + 1) % 8) == 0) *t += sprintf(*t, "\n");
 	}
-	elog(")\n");
+	*t += sprintf(*t, ")\n");
 	assert(rv == var);
 
 	return rv;
 }
+#pragma warning(pop)
 
 char *get_vars(void)
 {
@@ -662,27 +667,30 @@ char *get_vars(void)
 		switch (c & 0xE0)
 		{
 			case 0x80: // array of numbers
-				var = decode_array_of_number(var); break;
+				var = decode_array_of_number(&t, var); break;
 			case 0x60: // variable whose name is 1 char
-				var = decode_variable_1(var); break;
+				var = decode_variable_1(&t, var); break;
 			case 0xA0: // variable whose name is longer than 1 char
-				var = decode_variable_N(var); break;
+				var = decode_variable_N(&t, var); break;
 			case 0xE0: // for loop
-				var = decode_for(var); break;
+				var = decode_for(&t, var); break;
 			case 0x40: // string
-				var = decode_string(var); break;
+				var = decode_string(&t, var); break;
 			case 0xC0: // array of characters
-				var = decode_array_of_char(var); break;
+				var = decode_array_of_char(&t, var); break;
 			default:
 				elog("don't know VARS format %02x\n", c & 0xE0);
-				//assert(0);
+				assert(0);
 				var++;
 		}
 	}
+	elog("%s\n", sysvartxt);
 	return sysvartxt;
 }
 
-
+//---------------------------------------------------------------------------------------
+// ZX Spectrum BASIC Parser
+//---------------------------------------------------------------------------------------
 /*
 the name of a string variable has to be a single letter followed by $; 
 and the name of the control variable of a FOR-NEXT loop must be a single letter;

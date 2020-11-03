@@ -67,8 +67,6 @@ BEGIN
         MENUITEM "&Stack",                      ID_VIEW_STACK
         MENUITEM "&Gfx",                        ID_VIEW_GFX
         MENUITEM "Ta&pe Info",                  ID_VIEW_TAPEINFO
-        MENUITEM SEPARATOR
-        MENUITEM "Startup Registers",           40005
     END
     POPUP "D&isplay"
     BEGIN

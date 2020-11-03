@@ -11,7 +11,6 @@ enum
 	EMU_STEPOUT
 };
 
-void set_emu_state(int state);
 void set_rom_menu(int machine_no);
 char *get_working_folder(void);
 typedef enum

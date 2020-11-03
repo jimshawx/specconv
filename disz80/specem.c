@@ -69,7 +69,6 @@ char specconv_class[] = "specconvCLASS";
 char emu_class[] = "specemuCLASS";
 char coverage_class[] = "speccovCLASS";
 
-void show_startup(void);
 void update_display(void);
 static void update_status_bar(void);
 
@@ -251,6 +250,11 @@ static void stepout(void)
 	REG_PACK *r = get_regs();
 	stepout_sp = r->sp;
 	emulating = EMU_STEPOUT;
+}
+
+static void set_emu_state(int state)
+{
+	emulating = state;
 }
 
 //---------------------------------------------------------------------------------------
@@ -1113,28 +1117,20 @@ LRESULT CALLBACK WindowProc(
 						toggle_dialog(sysvar_dialog, DLG_SYSVAR, ~GetMenuState(main_menu, ID_VIEW_SYSVARS, 0)&MF_CHECKED);
 						break;
 
-					case ID_VIEW_STARTUP:
-						show_startup();
-						break;
-
 					case ID_VIEW_TAPEINFO:
 						toggle_dialog(tapeinfo_dialog, DLG_TAPEINFO, ~GetMenuState(main_menu, ID_VIEW_TAPEINFO, 0)&MF_CHECKED);
 						break;
 
 					case ID_EMULATE_GO:
-//						if (code)
-						{
-							//emulate_init(&start_regs);
-							update_display();
-							emulating = EMU_RUN;
-							SetFocus(emu_window);
-						}
+						update_display();
+						emulating = EMU_RUN;
+						SetFocus(emu_window);
 						break;
 
 					//help menu
 					case ID_HELP_ABOUT:
 						MessageBoxW(NULL,	L"Speccy Emulator and Decompiler.\n"
-											L"\xA9 Copyright 2002 James Shaw.\n"
+											L"\xA9 Copyright 2020 James Shaw.\n"
 											L"All Rights Reserved.\n",
 											L"About", MB_OK);
 						break;
@@ -1837,7 +1833,7 @@ static int is_returning(void)
 	REG_PACK *regs = get_regs();
 
 	//need to know if we are at the same stack depth as the original stepout request
-	if (regs->sp != stepout_sp) return 0;
+	if (regs->sp < stepout_sp) return 0;
 
 	//C0 ret nz
 	//C8 ret z
@@ -2916,58 +2912,4 @@ int WINAPI WinMain(
 	CoUninitialize();
 
 	return 0;
-}
-
-void set_emu_state(int state)
-{
-	emulating = state;
-}
-
-//extern SNA_HEADER start_regs;
-void show_startup()
-{
-	char regs[4096];
-	/*
-	const char name[16][6]=
-	{
-		"I    ",
-		"HL'  ",
-		"DE'  ",
-		"BC'  ",
-		"AF'  ",
-		"HL   ",
-		"DE   ",
-		"BC   ",
-		"IX   ",
-		"IY   ",
-		"Int  ",
-		"R    ",
-		"AF   ",
-		"SP   ",
-		"IM   ",
-		"Bord "
-	};
-
-	sprintf(regs, "%s%02X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%04X\n%s%02X\n%s%04X\n%s%04X\n%s%02X\n%s%02X\n",
-		name[0],  start_regs.I,             
-		name[1],  start_regs.HL_alt,       
-		name[2],  start_regs.DE_alt,       
-		name[3],  start_regs.BC_alt,       
-		name[4],  start_regs.AF_alt,       
-		name[5],  start_regs.HL,           
-		name[6],  start_regs.DE,           
-		name[7],  start_regs.BC,           
-		name[8],  start_regs.IX,           
-		name[9],  start_regs.IY,           
-		name[10], start_regs.interrupt,     
-		name[11], start_regs.R,             
-		name[12], start_regs.AF,           
-		name[13], start_regs.SP,           
-		name[14], start_regs.interrupt_mode,
-		name[15], start_regs.border_colour);
-	*/
-	sprintf_s(regs, 4096, "unfinished :-(");
-	MessageBox(dis_window, regs, "Startup Registers", MB_OK);
-
-return;
 }
