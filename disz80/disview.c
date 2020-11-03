@@ -618,7 +618,30 @@ void disview_apply_coverage(void)
 
 		apply_coverage();
 
-		start_pc_trace(get_regs()->pc);
+		REG_PACK *regs = get_regs();
+		start_pc_trace(regs->pc);
+
+		//if there's an im 2 interrupt running, disassemble that too
+		if (regs->im == 2)
+		{
+			unsigned short iv = ((unsigned short)regs->i << 8) | 0xff;
+			unsigned short im = peek_fastw(iv);
+			im = peek_fastw(iv);
+
+			start_pc_trace(im);
+
+			//the interrupt routine
+			char imname[100];
+			sprintf_s(imname, 100, "INT_%04X", im);
+			make_label(imname, PCTRACE, im);
+			make_code(PCTRACE, im);
+
+			//the interrupt vector table
+			iv &= 0xff00;
+			sprintf_s(imname, 100, "INTVEC_%04X", iv);
+			make_label(imname, PCTRACE, iv);
+			make_dataw(PCTRACE, iv, iv >= 0xff00 ? (65535 - iv) + 1 : 257);
+		}
 
 		dedupe();
 
@@ -971,7 +994,6 @@ void disassemble_advanced(void)
 				break;
 			//code dest relative
 			case M_CDSTR:
-				target += pc;
 				cxrefs[target] = pc;
 				break;
 			//code dest (absolute) subroutine (call)

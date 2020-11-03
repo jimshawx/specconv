@@ -1631,6 +1631,30 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 
 	if (validate_ranges("before apply", 1)) return;
 
+	//early-out - we've done this before and this range is already covered
+	for (int i = 0; i < n_ranges; i++)
+	{
+		if (ranges[i].start <= start && ranges[i].end >= start)
+		{
+			//the start of the incoming label starts within this range
+			if (ranges[i].t.type == type && ranges[i].t.source == source)
+			{
+				//it's the same type and source!
+				if (ranges[i].start <= end && ranges[i].end >= end)
+				{
+					//and the end is within the range
+					if (noisy_validate) elog("range already mapped!\n");
+					return;
+				}
+			}
+		}
+		else if (ranges[i].start > start)
+		{
+			//ranges from here on in are beyond the incoming start
+			break;
+		}
+	}
+
 	do
 	{
 		dirty = 0;
@@ -1788,7 +1812,8 @@ static int get_neighbours(unsigned int address)
 
 static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size)
 {
-	elog("[LABEL] make2 %s %04Xh %u %u\n", datatype == CODE ? "CODE" : "DEFB", address, address, size);
+	if (noisy_validate)
+		elog("[LABEL] make2 %s %04Xh %u %u\n", datatype == CODE ? "CODE" : (datatype == DEFW ? "DEFW":"DEFB"), address, address, size);
 	if (get_neighbours(address) == 0)
 		apply_new_range(address, address + size - 1, datatype, source);
 }
@@ -1834,6 +1859,11 @@ void make_code(ZX_SOURCE source, unsigned short address)
 void make_data(ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	make_type(DEFB, source, address, size);
+}
+
+void make_dataw(ZX_SOURCE source, unsigned short address, unsigned int size)
+{
+	make_type(DEFW, source, address, size);
 }
 
 static void test_begin(void)
