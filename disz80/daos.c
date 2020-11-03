@@ -106,6 +106,19 @@ DB_RES *search_types_neighbour(unsigned int address)
 	return search_ZXTYPE_neighbours(database, databaseid, address);
 }
 
+ZX_DATA_TYPE search_type(unsigned int address)
+{
+	DB_RES *res = search_ZXTYPE_address(database, databaseid, address);
+	if (res->count == 1)
+	{
+		ZX_DATA_TYPE type = ((ZX_TYPE *)res->rows)->type;
+		free_result(res);
+		return type;
+	}
+	free_result(res);
+	return UNKNOWN;
+}
+
 void free_result(DB_RES *res)
 {
 	db_free(res);

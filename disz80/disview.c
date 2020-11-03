@@ -741,7 +741,7 @@ static void scroll_to_line(int line)
 	
 	POINTL pointl;
 	pointl.x = 1;
-	pointl.y = 1;
+	pointl.y = 4;
 	int char_start = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_CHARFROMPOS, 0, (LPARAM)&pointl);
 	pointl.y = rect.bottom - rect.top - 1;
 	int char_end = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_CHARFROMPOS, 0, (LPARAM)&pointl);
@@ -911,7 +911,7 @@ void disassemble_advanced(void)
 	builtin_defw_type.size = 65536;
 	builtin_defw_type.type = DEFW;
 	builtin_defw_type.source = BUILTIN;
-
+#if 0
 	pc = 0;
 	while (pc < 65536)
 	{
@@ -939,70 +939,78 @@ void disassemble_advanced(void)
 			}
 		}
 
-		int size = DAsmEx((unsigned short)pc, &asm);
-
-		target = asm.target;
-
-		char apply_type = 1;
-		if (asm.type > 0)
+		if (types[pc]->type == CODE)
 		{
-			for (int i = target; i < min(65536,target + size); i++)
+			int size = DAsmEx((unsigned short)pc, &asm);
+
+			target = asm.target;
+
+			char apply_type = 1;
+			if (asm.type > 0)
 			{
-				if (types[i]->source == MANUAL)
+				for (int i = target; i < min(65536, target + size); i++)
 				{
-					apply_type = 0;
-					break;
+					if (types[i]->source == MANUAL)
+					{
+						apply_type = 0;
+						break;
+					}
 				}
 			}
-		}
 
-		switch (asm.type)
-		{
-			//code dest (absolute) jump (jp)
-			case M_CDST:
-				cxrefs[target] = pc;
-				break;
-			//data src
-			case M_DSRCW:
-				dxrefs[target] = pc;
-				if (apply_type)
-				{
-					types[target] = &builtin_defw_type;
-					types[target + 1] = &builtin_defw_type;
-				}
-				break;
-			//data src
-			case M_DSRCB:
-				dxrefs[target] = pc;
-				if (apply_type)
-					types[target] = &builtin_defb_type;
-				break;
-			//data dest
-			case M_DDSTW:
-				dxrefs[target] = pc;
-				if (apply_type)
-				{
-					types[target] = &builtin_defw_type;
-					types[target + 1] = &builtin_defw_type;
-				}
-				break;
-			//data dest
-			case M_DDSTB:
-				dxrefs[target] = pc;
-				if (apply_type)
-					types[target] = &builtin_defb_type;
-				break;
-			//code dest relative
-			case M_CDSTR:
-				cxrefs[target] = pc;
-				break;
-			//code dest (absolute) subroutine (call)
-			case M_CDSTS:
-				cxrefs[target] = pc;
-				break;
+			switch (asm.type)
+			{
+				//code dest (absolute) jump (jp)
+				case M_CDST:
+					cxrefs[target] = pc;
+					break;
+				//data src
+				case M_DSRCW:
+					dxrefs[target] = pc;
+					if (apply_type)
+					{
+						types[target] = &builtin_defw_type;
+						types[target + 1] = &builtin_defw_type;
+					}
+					break;
+				//data src
+				case M_DSRCB:
+					dxrefs[target] = pc;
+					if (apply_type)
+						types[target] = &builtin_defb_type;
+					break;
+				//data dest
+				case M_DDSTW:
+					dxrefs[target] = pc;
+					if (apply_type)
+					{
+						types[target] = &builtin_defw_type;
+						types[target + 1] = &builtin_defw_type;
+					}
+					break;
+				//data dest
+				case M_DDSTB:
+					dxrefs[target] = pc;
+					if (apply_type)
+						types[target] = &builtin_defb_type;
+					break;
+				//code dest relative
+				case M_CDSTR:
+					cxrefs[target] = pc;
+					break;
+				//code dest (absolute) subroutine (call)
+				case M_CDSTS:
+					cxrefs[target] = pc;
+					break;
+			}
+			pc += size;
 		}
-		pc += size;
+		else
+		{
+			pc++;
+		}
 	}
+#endif
 
 	//ui
 	pc = 0;
@@ -1126,6 +1134,27 @@ void disassemble_advanced(void)
 			//breakpoint
 			row.breakpoint = NULL;
 		}
+		else if (types[pc]->type == GFX)
+		{
+			ZX_TYPE *curr_type = types[pc];
+
+			size = gfx_size(curr_type->gfxtype, curr_type->gfxwidth, curr_type->gfxheight);
+
+			//asm
+			static char defs[100];
+			sprintf_s(defs, 100, "gfx %d x %d %s (%d bytes) ", curr_type->gfxwidth, curr_type->gfxheight, "gfxtype", size);
+			row.asm = defs;
+
+			//cycles
+			row.cycles = NULL;
+
+			//autocomment
+			row.autocomment = NULL;
+
+			//breakpoint
+			row.breakpoint = NULL;
+
+		}
 		else
 		{
 			assert(0);
@@ -1198,6 +1227,11 @@ void disassemble_advanced(void)
 	//put us back where we were
 	int currline = get_line_at_pc(linepc);
 	scroll_to_line(currline);
+
+	//put the caret there too
+	int charatline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, (WPARAM)currline, 0);
+	CHARRANGE range = { charatline, charatline };
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
 
 	free(output);
 }

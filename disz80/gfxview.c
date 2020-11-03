@@ -12,6 +12,7 @@
 #include "resource.h"
 
 #include "machine.h"
+#include "daos.h"
 #include "gfxview.h"
 #include "specem.h"
 #include "logger.h"
@@ -361,6 +362,11 @@ static void savegfx()
 return;
 }
 
+int gfx_size(ZX_GFX_TYPE type, int width, int height)
+{
+	type;
+	return (width * height) / 8;
+}
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------

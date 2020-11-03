@@ -445,6 +445,9 @@ void TYPE_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	zx->dbid = sqlite3_column_int(stmt, 5);
 	zx->source = (ZX_SOURCE)sqlite3_column_int(stmt, 6);
 	zx->structid = sqlite3_column_int(stmt, 7);
+	zx->gfxtype = (ZX_GFX_TYPE)sqlite3_column_int(stmt, 8);
+	zx->gfxwidth = (short)sqlite3_column_int(stmt, 9);
+	zx->gfxheight = (short)sqlite3_column_int(stmt, 10);
 }
 
 void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
@@ -455,6 +458,9 @@ void TYPE_map_out(ZX_TYPE *zx, sqlite3_stmt *stmt)
 	sqlite3_bind_int(stmt, 4, zx->dbid);
 	sqlite3_bind_int(stmt, 5, zx->source);
 	sqlite3_bind_int(stmt, 6, zx->structid);
+	sqlite3_bind_int(stmt, 7, zx->gfxtype);
+	sqlite3_bind_int(stmt, 8, zx->gfxwidth);
+	sqlite3_bind_int(stmt, 9, zx->gfxheight);
 }
 
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
@@ -507,6 +513,15 @@ DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address)
 	sqlite3_bind_int(stmt, 4, address);
 	sqlite3_bind_int(stmt, 5, dbid);
 	sqlite3_bind_int(stmt, 6, address);
+	SEARCH_EXECUTE(TYPE_map_in);
+}
+
+DB_RES *search_ZXTYPE_address(sqlite3 *db, int dbid, unsigned int address)
+{
+	SEARCH_PREAMBLE(ZX_TYPE);
+	sqlite3_prepare_v2(db, "select * from zxtype where dbid = ? and address = ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	sqlite3_bind_int(stmt, 2, address);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
@@ -618,7 +633,10 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 						"update zxtype set source = 0;"\
 						"alter table zxtype add column structid int;"\
 						"alter table zxlabel add column source int;"\
-						"update zxlabel set source = 0;"}
+						"update zxlabel set source = 0;"},
+	{ 6, "gfxtype",		"alter table zxtype add column gfxtype int;"\
+						"alter table zxtype add column gfxwidth int;"\
+						"alter table zxtype add column gfxheight int;" },
 };
 
 //---------------------------------------------------------------------------------------
