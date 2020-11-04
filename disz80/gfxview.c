@@ -396,18 +396,65 @@ static void load_gfx_list(HWND hwndDlg)
 		ZX_LABEL label;
 		if (get_label_by_address(type->address, &label))
 		{
-			SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_ADDSTRING, 0, label.name);
+			SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_ADDSTRING, 0, (LPARAM)label.name);
 		}
 		else
 		{
 			char text[100];
 			sprintf_s(text, 100, "GFX_%04X", type->address);
 			SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_ADDSTRING, 100, (LPARAM)text);
+			memset(&label, 0, sizeof label);
+			label.address = type->address;
+			label.name = text;
+			label.source = MANUAL;
+			save_label(&label);
 		}
 		type++;
 	}
 	free_result(gfx);
 
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void set_dialog_status(HWND hwndDlg)
+{
+	SetDlgItemInt(hwndDlg, IDC_WIDTH_EDIT, curr_width, FALSE);
+	SetDlgItemInt(hwndDlg, IDC_HEIGHT_EDIT, curr_height, FALSE);
+	SetDlgItemInt(hwndDlg, IDC_OFFSET_EDIT, curr_offset, FALSE);
+
+	{
+		SCROLLINFO si = { 0 };
+		si.cbSize = sizeof si;
+		si.fMask = SIF_POS| SIF_TRACKPOS;
+		si.nPos = si.nTrackPos = curr_offset;
+		SetScrollInfo(GetDlgItem(hwndDlg, IDC_OFFSETSCROLL), SB_CTL, &si, 1);
+	}
+
+	SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format == SCREEN ? BST_CHECKED : BST_UNCHECKED, 0);
+	SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, screen_format == SPRITE ? BST_CHECKED : BST_UNCHECKED, 0);
+	SendDlgItemMessage(hwndDlg, IDC_CHAR_FORMAT, BM_SETCHECK, screen_format == CHARACTER ? BST_CHECKED : BST_UNCHECKED, 0);
+
+	SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void gfx_database_changed(void)
+{
+	curr_width = 256;
+	curr_height = 192;
+	curr_offset = 16384;
+
+	screen_format = SCREEN;
+	use_attributes = 1;
+
+	load_gfx_list(zxgfx_dialog);
+	set_dialog_status(zxgfx_dialog);
+	copy_memory();
+	generate();
 }
 
 //---------------------------------------------------------------------------------------
@@ -426,10 +473,7 @@ LRESULT CALLBACK GfxDialogProc(
 	switch (uMsg)
 	{
 		case WM_INITDIALOG:
-			
-			SetDlgItemInt(hwndDlg, IDC_WIDTH_EDIT, curr_width, FALSE);
-			SetDlgItemInt(hwndDlg, IDC_HEIGHT_EDIT, curr_height, FALSE);
-			SetDlgItemInt(hwndDlg, IDC_OFFSET_EDIT, 16384, FALSE);
+			set_dialog_status(hwndDlg);
 
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETRANGE, 0, (1024<<16)|8);
 			SendDlgItemMessage(hwndDlg, IDC_WIDTH, UDM_SETACCEL, 3, (LPARAM)accelw);
@@ -449,11 +493,6 @@ LRESULT CALLBACK GfxDialogProc(
 
 			bitmap = CreateBitmap(32,32,1,32,NULL);
 			SendDlgItemMessage(hwndDlg, IDC_PICCY, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
-			SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format==SCREEN?BST_CHECKED:BST_UNCHECKED, 0);
-			SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, screen_format==SPRITE ?BST_CHECKED:BST_UNCHECKED, 0);
-			SendDlgItemMessage(hwndDlg, IDC_CHAR_FORMAT, BM_SETCHECK, screen_format== CHARACTER ?BST_CHECKED:BST_UNCHECKED, 0);
-
-			SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes?BST_CHECKED:BST_UNCHECKED, 0);
 
 			copy_memory();
 			generate();
@@ -488,29 +527,76 @@ LRESULT CALLBACK GfxDialogProc(
 
 				case IDC_UPDATEGFX:
 					{
-					ZX_TYPE type = { 0 };
-					type.address = (unsigned short)curr_offset;
-					type.gfxwidth = (unsigned short)curr_width;
-					type.gfxheight = (unsigned short)curr_height;
-					type.size = get_gfx_size(screen_format + use_attributes*ATTRIBUTES, curr_width, curr_height);
-					type.source = MANUAL;
-					type.type = GFX;
-					save_type(&type);
+						//save the label
+						{
+							static char text[100];
+							SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_GETTEXT, 100, (LPARAM)text);
+							if (text[0] == '\0')
+							{
+								sprintf_s(text, 100, "GFX_%04X", curr_offset);
+								SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_SETTEXT, 100, (LPARAM)text);
+							}
+							ZX_LABEL label = { 0 };
+							label.address = (unsigned short)curr_offset;
+							label.source = MANUAL;
+							label.name = text;
 
-					static char text[100];
-					SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_GETTEXT, 100, (LPARAM)text);
-					if (text[0] == '\0')
-					{
-						sprintf_s(text, 100, "GFX_%04X", curr_offset);
-						SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_SETTEXT, 100, (LPARAM)text);
-					}
-					ZX_LABEL label = { 0 };
-					label.address = (unsigned short)curr_offset;
-					label.source = MANUAL;
-					label.name = text;
-					save_label(&label);
+							ZX_LABEL existing_label;
+							if (get_label_by_name(text, &existing_label))
+							{
+								if (curr_offset != existing_label.address)
+								{
+									int mb = MessageBox(hwndDlg, "There is a label with the same name at a different address, OK to move it?", "Name Conflict", MB_OKCANCEL | MB_ICONWARNING);
+									if (mb != MB_OK)
+										break;
+									existing_label.address = (unsigned short)curr_offset;
+									existing_label.source = MANUAL;
+									save_label(&existing_label);
+								}
+							}
 
-					SendMessage(hwndDlg, WM_CLOSE, 0, 0);
+							if (get_label_by_address((unsigned short)curr_offset, &existing_label))
+							{
+								if (!compare_labels(&label, &existing_label) != 0)
+								{
+									delete_label(&existing_label);
+									save_label(&label);
+								}
+							}
+							else
+							{
+								save_label(&label);
+							}
+						}
+
+						//save the graphic type
+						{
+							ZX_TYPE type = { 0 };
+							type.address = (unsigned short)curr_offset;
+							type.gfxwidth = (unsigned short)curr_width;
+							type.gfxheight = (unsigned short)curr_height;
+							type.gfxtype = screen_format + (use_attributes * ATTRIBUTES);
+							type.size = get_gfx_size(screen_format + use_attributes * ATTRIBUTES, curr_width, curr_height);
+							type.source = MANUAL;
+							type.type = GFX;
+
+							ZX_TYPE existing_type;
+							if (get_type_by_address((unsigned short)curr_offset, &existing_type))
+							{
+								if (!compare_types(&type, &existing_type))
+								{
+									delete_type(&existing_type);
+									save_type(&type);
+								}
+							}
+							else
+							{
+								save_type(&type);
+							}
+						}
+
+						load_gfx_list(hwndDlg);
+						//SendMessage(hwndDlg, WM_CLOSE, 0, 0);
 					}
 					break;
 
@@ -543,6 +629,31 @@ LRESULT CALLBACK GfxDialogProc(
 					}
 					break;
 					*/
+				case IDC_GFXLIST:
+				{
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						char name[100];
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_GETCURSEL, 0, 0);
+						SendDlgItemMessage(hwndDlg, IDC_GFXLIST, LB_GETTEXT, sel, (LPARAM)name);
+						ZX_LABEL label;
+						if (get_label_by_name(name, &label))
+						{
+							ZX_TYPE type;
+							if (get_type_by_address(label.address, &type))
+							{
+								curr_width = type.gfxwidth;
+								curr_height = type.gfxheight;
+								curr_offset = type.address;
+								screen_format = type.gfxtype & ~ATTRIBUTES;
+								use_attributes = !!(type.gfxtype & ATTRIBUTES);
+								set_dialog_status(hwndDlg);
+								SendDlgItemMessage(hwndDlg, IDC_GFXNAME, WM_SETTEXT, 0, (LPARAM)name);
+								generate();
+							}
+						}
+					}
+				}
 			}
 			break;
 

@@ -7,3 +7,4 @@ void set_dimensions(int width, int height, int offset);
 void kill_gfxview(void);
 int get_gfx_size(ZX_GFX_TYPE type, int width, int height);
 char *get_gfx_type(ZX_GFX_TYPE type);
+void gfx_database_changed(void);

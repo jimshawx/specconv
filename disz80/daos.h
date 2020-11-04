@@ -110,6 +110,9 @@ void delete_label(ZX_LABEL *label);
 int save_label(ZX_LABEL *zx);
 int save_type(ZX_TYPE *zx);
 
+int compare_types(ZX_TYPE *t0, ZX_TYPE *t1);
+int compare_labels(ZX_LABEL *t0, ZX_LABEL *t1);
+
 void free_result(DB_RES *res);
 
 int open_db(char *name);

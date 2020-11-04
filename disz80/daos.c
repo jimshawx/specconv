@@ -46,12 +46,17 @@ DB_RES *search_labels(void)
 	return search_ZXLABEL_by_dbid(database, databaseid);
 }
 
-int get_label_by_name(char *name, ZX_LABEL *zx)
+int get_label_by_name(char *lname, ZX_LABEL *zx)
 {
-	DB_RES *res = search_ZXLABEL_by_name(database, databaseid, name);
+	DB_RES *res = search_ZXLABEL_by_name(database, databaseid, lname);
 	int count = res->count;
 	if (count == 1)
+	{
+		static char name[100];
 		*zx = *(ZX_LABEL *)res->rows;
+		strcpy_s(name, 100, zx->name);
+		zx->name = name;
+	}
 	free_result(res);
 	return count == 1;
 }
@@ -61,7 +66,12 @@ int get_label_by_address(unsigned int address, ZX_LABEL *zx)
 	DB_RES *res = search_ZXLABEL_by_address(database, databaseid, address);
 	int count = res->count;
 	if (count == 1)
+	{
+		static char name[100];
 		*zx = *(ZX_LABEL *)res->rows;
+		strcpy_s(name, 100, zx->name);
+		zx->name = name;
+	}
 	free_result(res);
 	return count == 1;
 }
@@ -129,6 +139,22 @@ int get_type_by_address(unsigned int address, ZX_TYPE *zx)
 DB_RES *search_types_by_type(ZX_DATA_TYPE type)
 {
 	return search_ZXTYPE_by_type(database, databaseid, type);
+}
+
+int compare_types(ZX_TYPE *t0, ZX_TYPE *t1)
+{
+	ZX_TYPE z0 = *t0, z1 = *t1;
+	z0.id = z1.id = 0;
+	z0.time = z1.time = 0.0;
+	return memcmp(&z0, &z1, sizeof z1) == 0;
+}
+
+int compare_labels(ZX_LABEL *t0, ZX_LABEL *t1)
+{
+	ZX_LABEL z0 = *t0, z1 = *t1;
+	z0.id = z1.id = 0;
+	z0.time = z1.time = 0.0;
+	return memcmp(&z0, &z1, sizeof z1) == 0;
 }
 
 void free_result(DB_RES *res)

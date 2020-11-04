@@ -1678,44 +1678,77 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 					case OVERLAP_ALL_B_IN_A://new type is completely enclosed by old range
 						//the old range needs to be split, possibly into two
 
-						if (ranges[i].start == start)
+						if (ranges[i].t.type == GFX)
 						{
-							//does the existing type extend past the end of the new type?
-							if (ranges[i].end > end)
-							{
-								ranges[i].start = end + 1;
-								ranges[i].t.source = source;
-							}
+							//if old range is GFX type, remove it instead of splitting
+							delete_type(&ranges[i].t);
+							memmove(&ranges[i], &ranges[i + 1], (n_ranges - i - 1) * sizeof ranges[0]);
+							memset(&ranges[n_ranges - 1], 0, sizeof ranges[0]);
+							n_ranges--;
 						}
 						else
 						{
-							//does the existing type extend past the end of the new type?
-							if (ranges[i].end > end)
+							if (ranges[i].start == start)
 							{
-								//we need a new range
-								memmove(&ranges[i + 2], &ranges[i + 1], (n_ranges - i - 1) * sizeof ranges[0]);
-								memset(&ranges[i + 1], 0, sizeof ranges[0]);
-								memcpy(&ranges[i + 1], &ranges[i], sizeof ranges[0]);
-								ranges[i + 1].start = end + 1;
-								ranges[i + 1].t.source = source;
-								ranges[i + 1].t.id = 0;
-								n_ranges++;
+								//does the existing type extend past the end of the new type?
+								if (ranges[i].end > end)
+								{
+									ranges[i].start = end + 1;
+									ranges[i].t.source = source;
+								}
 							}
+							else
+							{
+								//does the existing type extend past the end of the new type?
+								if (ranges[i].end > end)
+								{
+									//we need a new range
+									memmove(&ranges[i + 2], &ranges[i + 1], (n_ranges - i - 1) * sizeof ranges[0]);
+									memset(&ranges[i + 1], 0, sizeof ranges[0]);
+									memcpy(&ranges[i + 1], &ranges[i], sizeof ranges[0]);
+									ranges[i + 1].start = end + 1;
+									ranges[i + 1].t.source = source;
+									ranges[i + 1].t.id = 0;
+									n_ranges++;
+								}
 
-							//existing type needs to stop at the start of the new type
-							ranges[i].end = start - 1;
-							ranges[i].t.source = source;
+								//existing type needs to stop at the start of the new type
+								ranges[i].end = start - 1;
+								ranges[i].t.source = source;
+							}
 						}
 						break;
 
 					case OVERLAP_B_ENDS_IN_A://new type overlaps the start of old one
-						ranges[i].start = end + 1;
-						ranges[i].t.source = source;
+						if (ranges[i].t.type == GFX)
+						{
+							//if old range is GFX type, remove it instead
+							delete_type(&ranges[i].t);
+							memmove(&ranges[i], &ranges[i + 1], (n_ranges - i - 1) * sizeof ranges[0]);
+							memset(&ranges[n_ranges - 1], 0, sizeof ranges[0]);
+							n_ranges--;
+						}
+						else
+						{
+							ranges[i].start = end + 1;
+							ranges[i].t.source = source;
+						}
 						break;
 
 					case OVERLAP_B_STARTS_IN_A://new type overlaps the end of old one
-						ranges[i].end = start - 1;
-						ranges[i].t.source = source;
+						if (ranges[i].t.type == GFX)
+						{
+							//if old range is GFX type, remove it instead of splitting
+							delete_type(&ranges[i].t);
+							memmove(&ranges[i], &ranges[i + 1], (n_ranges - i - 1) * sizeof ranges[0]);
+							memset(&ranges[n_ranges - 1], 0, sizeof ranges[0]);
+							n_ranges--;
+						}
+						else
+						{
+							ranges[i].end = start - 1;
+							ranges[i].t.source = source;
+						}
 						break;
 				}
 				dirty = 1;
@@ -1755,7 +1788,7 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 		dirty = 0;
 		for (int i = 0; i < n_ranges - 1; i++)
 		{
-			if (ranges[i].t.type == ranges[i + 1].t.type && ranges[i].end+1 == ranges[i+1].start)
+			if (ranges[i].t.type == ranges[i + 1].t.type && ranges[i].end+1 == ranges[i+1].start && ranges[i].t.type != GFX)
 			{
 				ranges[i].end = ranges[i + 1].end;
 				ranges[i].t.source = source;

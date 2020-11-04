@@ -608,6 +608,7 @@ void disview_database_changed(void)
 	reset_coverage();
 	disview_get_labels();
 	disassemble_advanced();
+	gfx_database_changed();
 }
 
 void disview_apply_coverage(void)
@@ -888,7 +889,7 @@ void disassemble_advanced(void)
 		int count = typeres->count;
 		while (count--)
 		{
-			for (unsigned int i = type->address; i < type->address + type->size; i++)
+			for (unsigned int i = type->address; i < min(65536,type->address + type->size); i++)
 				types[i] = type;
 			type++;
 		}
