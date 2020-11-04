@@ -2526,14 +2526,24 @@ void update_stats_view(void)
 
 			last = out;
 			//out += sprintf(out, "%-8.8s %4d ", mnemtab[x][y], code_stats[x][y]);
-			out += sprintf(out, "%-*.*s %7d | ", 12, 12, mnemtab[x][y], code_stats[x][y]);
+			out += sprintf(out, "%-*.*s %8d | ", 13, 13, mnemtab[x][y], code_stats[x][y]);
 
-			if (p = strstr(last, "*h")) *p = 'N', *(p + 1) = ' ';
-			if (p = strstr(last, "#h")) *p = 'N', *(p + 1) = 'N';
-			if (p = strstr(last, "i%")) *(p + 1) = ((x - 3) & 1) ? 'y' : 'x';
-			if (p = strstr(last, "i%")) *(p + 1) = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
-			if (p = strstr(last, "@h")) *p = '+', *(p + 1) = 'd';
-			if (p = strstr(last, "^h")) *p = '+', *p = 'd', *(p + 1) = ')', *(p + 2) = ' ';
+			// % - IX or IY
+			// * - immediate byte
+			// @ - immediate byte offset
+			// # - immediate word (load)
+			// ! - immediate word (load relative)
+			// & - immediate word (call/jump)
+			// ^ - immediate byte offset from IX/IY
+
+			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';
+			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
+			if (p = strstr(last, "*")) *p = 'N';
+			if (p = strstr(last, "@")) *p = 'N';
+			if (p = strstr(last, "#")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strstr(last, "!")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strstr(last, "&")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strstr(last, "^")) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
 		}
 		out -= 3;
 		out += sprintf(out, "\x0d\x0a");
