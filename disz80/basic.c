@@ -222,6 +222,8 @@ char *update_basic(void)
 		*t = '\0';
 	}
 
+	get_vars();
+
 	return basic;
 }
 
@@ -515,8 +517,6 @@ char *get_sysvars(void)
 			render_sysvar(sv, &t);
 	}
 
-	get_vars();
-
 	return sysvartxt;
 }
 
@@ -654,6 +654,7 @@ unsigned short decode_array_of_char(char **t, unsigned short var)
 char *get_vars(void)
 {
 	char *t = sysvartxt;
+	*t = '\0';
 
 	unsigned short VARS = peek_fastw(23627);
 	unsigned short E_LINE = peek_fastw(23641);

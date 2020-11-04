@@ -70,6 +70,7 @@ char emu_class[] = "specemuCLASS";
 char coverage_class[] = "speccovCLASS";
 
 void update_display(void);
+void update_aux_display(void);
 static void update_status_bar(void);
 
 extern void paint_screen(HDC hdc);
@@ -1246,7 +1247,7 @@ LRESULT CALLBACK WindowProc(
 
 		case WM_TIMER:
 			if (auto_update)
-				update_display();
+				update_aux_display();
 			break;
 
 		default:
@@ -2612,6 +2613,20 @@ void update_display(void)
 
 	return;
 }
+
+void update_aux_display(void)
+{
+	for (int i = 0; i < sizeof dialog_status / sizeof dialog_status[0]; i++)
+	{
+		if (dialog_status[i].shown)
+			dialog_status[i].update();
+	}
+
+	//update_disassembly_view();
+	//update_screen();
+
+	return;
+}
 #pragma warning(pop)
 
 static void update_status_bar(void)
@@ -2871,7 +2886,7 @@ int WINAPI WinMain(
 				if (check_breakpoints())
 				{
 					emulating = EMU_STOP;
-					update_display();
+					update_aux_display();
 					disview_skip_to_pc();
 					break;
 				}
@@ -2880,7 +2895,7 @@ int WINAPI WinMain(
 		else if (emulating==EMU_STEPINTO)
 		{
 			emulate_next();
-			update_display();
+			update_aux_display();
 			disview_skip_to_pc();
 			emulating = EMU_STOP;
 		}
