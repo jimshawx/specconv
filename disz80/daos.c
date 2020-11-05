@@ -100,6 +100,11 @@ void delete_label(ZX_LABEL *label)
 	delete_ZXLABEL(database, label->id);
 }
 
+int update_label(ZX_LABEL *zx)
+{
+	return update_ZXLABEL(database, zx);
+}
+
 int save_type(ZX_TYPE *zx)
 {
 	zx->dbid = databaseid;

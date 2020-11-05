@@ -66,7 +66,7 @@ static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
 	return c;
 }
 
-static void trace(BRANCH_NODE *curr);
+static void trace(BRANCH_NODE *curr, int depth);
 
 int nc(const void *s0, const void *s1)
 {
@@ -81,7 +81,7 @@ void start_pc_trace(unsigned short pc)
 	memset(nodes, 0, sizeof nodes);
 	node_idx = 0;
 
-	trace(new_node(pc, BT_FALLTHROUGH));
+	trace(new_node(pc, BT_FALLTHROUGH), 0);
 
 	elog("found %d blocks...fixing overlaps...", node_idx);
 
@@ -89,13 +89,14 @@ void start_pc_trace(unsigned short pc)
 	//split those blocks and link everything up
 	//elog("\n");
 
-	//static BRANCH_NODE *sorter[65536];
-	//for (int i = 0; i < node_idx; i++)
-	//	sorter[i] = nodes[i];
-	//qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+	static BRANCH_NODE *sorter[65536];
+	for (int i = 0; i < node_idx; i++)
+		sorter[i] = nodes[i];
+	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
 	//for (int i = 0; i < node_idx; i++)
 	//	elog("%04X->%04X\n", sorter[i]->start, sorter[i]->end);
 	//elog("\n");
+	//BRANCH_NODE **sorter = nodes;
 
 	BRANCH_NODE *curr, *over;
 	char dirty;
@@ -104,11 +105,14 @@ void start_pc_trace(unsigned short pc)
 		dirty = 0;
 		for (int i = 0; i < node_idx; i++)
 		{
-			curr = nodes[i];
+			curr = sorter[i];
 
 			for (int j = i + 1; j < node_idx; j++)
 			{
-				over = nodes[j];
+				over = sorter[j];
+
+				//early out (only works if sorted
+				//if (curr->end < curr->start) break;
 
 				if (over->start >= curr->start && over->start < curr->end)
 				{
@@ -183,10 +187,11 @@ void start_pc_trace(unsigned short pc)
 	elog("done!\n");
 }
 
-static void trace(BRANCH_NODE *curr)
+static void trace(BRANCH_NODE *curr, int depth)
 {
 	if (curr == NULL) return;
 	if (curr->visited) return;
+	if (depth > 50) { elog("[TRACE] too deep!\n"); curr->end = curr->start + 1; return; }
 
 	static char disasm[256];
 	M_TYPE type;//extended code
@@ -230,13 +235,13 @@ static void trace(BRANCH_NODE *curr)
 				curr->end = pc;
 
 				curr->taken = new_node(target, BT_JP);
-				trace(curr->taken);
+				trace(curr->taken, depth+1);
 
 				//if it's an unconditional jump (jp NN, C3 (195)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0xC3)
 				{
 					curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-					trace(curr->nottaken);
+					trace(curr->nottaken, depth+1);
 				}
 
 				return;
@@ -248,10 +253,10 @@ static void trace(BRANCH_NODE *curr)
 				curr->end = pc;
 
 				curr->taken = new_node(target, BT_JR);
-				trace(curr->taken);
+				trace(curr->taken, depth+1);
 
 				curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-				trace(curr->nottaken);
+				trace(curr->nottaken, depth+1);
 
 				return;
 
@@ -261,10 +266,10 @@ static void trace(BRANCH_NODE *curr)
 				curr->end = pc;
 
 				curr->taken = new_node(target, BT_CALL);
-				trace(curr->taken);
+				trace(curr->taken, depth+1);
 
 				curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-				trace(curr->nottaken);
+				trace(curr->nottaken, depth+1);
 
 				return;
 		}

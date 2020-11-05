@@ -1220,6 +1220,8 @@ void gen_rom_labels(void)
 
 		bulk_insert_end();
 	}
+
+	fill_type_gaps();
 }
 
 //at 32d7h
@@ -1488,7 +1490,7 @@ void make_label(const char *labelname, ZX_SOURCE source, unsigned short address)
 			//go ahead and overwrite the existing one
 			existing_label.name = (char *)labelname;
 			existing_label.source = source;
-			save_label(&existing_label);
+			update_label(&existing_label);
 		}
 		return;
 	}
@@ -1511,8 +1513,8 @@ typedef struct
 	int end;
 } TYPE_RANGE;
 
-static TYPE_RANGE ranges[10];
-
+#define MAX_RANGES 64
+static TYPE_RANGE ranges[MAX_RANGES];
 int n_ranges;
 
 static void test_dump_type(const char *name, ZX_TYPE *type);
@@ -1847,6 +1849,8 @@ static int get_neighbours(unsigned int address, unsigned int size)
 	ZX_TYPE *type = typeres->rows;
 
 	memset(ranges, 0, sizeof ranges);
+
+	assert(typeres->count < MAX_RANGES);
 
 	n_ranges = 0;
 	while (typeres->count--)
@@ -2285,5 +2289,127 @@ void typetest(void)
 		test_begin();
 		testcases[i]();
 		test_end();
+	}
+}
+
+void fill_type_gaps(void)
+{
+	ZX_TYPE **types = calloc(1, 65536 * sizeof * types);
+	{
+		DB_RES *res = search_types();
+		ZX_TYPE *type = res->rows;
+		while (res->count--)
+		{
+			for (int i = (int)type->address; i < min(65536, (int)type->address + (int)type->size); i++)
+				types[i] = type;
+			type++;
+		}
+		free_result(res);
+	}
+
+	{
+		elog("[LABEL] filling in the blanks...");
+
+		bulk_insert_begin();
+		int i = 0;
+		int counter = 0;
+		while (i < 65536)
+		{
+			if (types[i] == NULL)
+			{
+				int start = i++;
+				while (types[i] == NULL && i < 65536) i++;
+				int end = i;
+
+				ZX_TYPE t = { 0 };
+				if (i >= 16384)
+					t.type = DEFB;
+				else
+					t.type = CODE;
+				t.address = (unsigned short)start;
+				t.size = (unsigned short)(end - start + 1);
+				t.source = LIBRARY;
+				save_type(&t);
+				counter++;
+			}
+			i++;
+		}
+		bulk_insert_end();
+
+		elog("%d\n", counter);
+	}
+	free(types);
+	types = NULL;
+
+	{
+		elog("[LABEL] repairing overlaps...");
+		DB_RES *res = search_types();
+		ZX_TYPE *type = res->rows;
+		int counter = 0;
+		bulk_insert_begin();
+		for (int i = 0; i < res->count - 1; i++)
+		{
+			if (type[i].address + type[i].size - 1 >= type[i + 1].address)
+			{
+				type[i].size = type[i + 1].address - type[i].address;
+				update_type(&type[i]);
+				counter++;
+			}
+		}
+		bulk_insert_end();
+		free_result(res);
+		elog("%d\n", counter);
+	}
+
+	{
+		elog("[LABEL] repairing zero sized types...");
+		DB_RES *res = search_types();
+		ZX_TYPE *type = res->rows;
+		int counter = 0;
+		bulk_insert_begin();
+		for (int i = 0; i < res->count - 1; i++)
+		{
+			if (type[i].size == 0)
+				delete_type(&type[i]);
+		}
+		bulk_insert_end();
+		free_result(res);
+		elog("%d\n", counter);
+	}
+
+	{
+		elog("[LABEL] merging neighbours...");
+		
+		int counter = 0;
+		for (;;)
+		{
+			char dirty = 0;
+
+			bulk_insert_begin();
+
+			DB_RES *res = search_types();
+			ZX_TYPE *type = res->rows;
+
+			for (int i = 0; i < res->count - 1; i++)
+			{
+				if (type[i].source == type[i + 1].source && type[i].type == type[i + 1].type)
+				{
+
+					type[i].size += type[i + 1].size;
+					update_type(&type[i]);
+					delete_type(&type[i + 1]);
+					counter++;
+					dirty = 1;
+					i++;//skip merging the deleted block with its neighbour
+				}
+			}
+
+			free_result(res);
+			bulk_insert_end();
+
+			if (!dirty) break;
+		}
+
+		elog("%d\n", counter);
 	}
 }

@@ -439,6 +439,19 @@ int delete_ZXLABEL(sqlite3 *db, int id)
 	return execstatement(db, stmt);
 }
 
+int update_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
+{
+	int err;
+	sqlite3_stmt *stmt;
+	sqlite3_prepare_v2(db, "update zxlabel set (time, address, name, dbid, source) = (julianday('now'),?,?,?,?) where id = ?;", -1, &stmt, NULL);
+	LABEL_map_out(zx, stmt);
+	sqlite3_bind_int(stmt, 5, zx->id);
+	err = sqlite3_step(stmt);
+	if (err != SQLITE_DONE)
+		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
+	sqlite3_finalize(stmt);
+	return (err == SQLITE_DONE) ? zx->id : -1;
+}
 //---------------------------------------------------------------------------------------
 
 const char TYPE_create[] = "create table zxtype (id integer primary key autoincrement, time real not null, type integer not null, address integer not null, size integer not null, dbid integer not null, foreign key (dbid) references zxdb(id));";

@@ -855,7 +855,8 @@ void out(unsigned short p, unsigned char d)
 		return;
 	}
 
-	elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+	if (p != 0xBFFD && p != 0xFFFD)
+		elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
 }
 
 //---------------------------------------------------------------------------------------

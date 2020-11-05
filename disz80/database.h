@@ -28,6 +28,7 @@ DB_RES *search_ZXLABEL_by_address(sqlite3 *db, int dbid, unsigned int address);
 void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count);
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
 int delete_ZXLABEL(sqlite3 *db, int id);
+int update_ZXLABEL(sqlite3 *db, ZX_LABEL *zx);
 
 //---------------------------------------------------------------------------------------
 

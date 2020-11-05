@@ -107,7 +107,7 @@ int update_type(ZX_TYPE *type);
 DB_RES *search_settings(char *name);
 int save_or_update_setting(ZX_SETTING *setting);
 void delete_label(ZX_LABEL *label);
-
+int update_label(ZX_LABEL *label);
 int save_label(ZX_LABEL *zx);
 int save_type(ZX_TYPE *zx);
 
