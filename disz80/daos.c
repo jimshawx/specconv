@@ -121,9 +121,9 @@ int save_or_update_setting(ZX_SETTING *setting)
 	return save_or_update_ZXSETTING(database, setting);
 }
 
-DB_RES *search_types_neighbour(unsigned int address)
+DB_RES *search_types_neighbour(unsigned int address, unsigned int size)
 {
-	return search_ZXTYPE_neighbours(database, databaseid, address);
+	return search_ZXTYPE_neighbours(database, databaseid, address, size);
 }
 
 int get_type_by_address(unsigned int address, ZX_TYPE *zx)

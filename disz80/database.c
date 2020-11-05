@@ -508,20 +508,22 @@ DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
-DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address)
+DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address, unsigned int size)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address < ? order by address desc limit 1),"\
+	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address < ? and address + size >= ? order by address desc limit 1),"\
 		"q as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address = ? limit 1),"\
-		"r as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address > ? order by address limit 1) "\
+		"r as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address > ? and address <= ? order by address) "\
 		"select * from p union select * from q union select * from r order by address"\
 		";", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	sqlite3_bind_int(stmt, 2, address);
-	sqlite3_bind_int(stmt, 3, dbid);
-	sqlite3_bind_int(stmt, 4, address);
-	sqlite3_bind_int(stmt, 5, dbid);
-	sqlite3_bind_int(stmt, 6, address);
+	sqlite3_bind_int(stmt, 3, address);
+	sqlite3_bind_int(stmt, 4, dbid);
+	sqlite3_bind_int(stmt, 5, address);
+	sqlite3_bind_int(stmt, 6, dbid);
+	sqlite3_bind_int(stmt, 7, address);
+	sqlite3_bind_int(stmt, 8, address+size);
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 

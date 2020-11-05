@@ -13,6 +13,7 @@
 #include "machine.h"
 #include "logger.h"
 #include "dbgmem.h"
+#include "labels.h"
 
 //---------------------------------------------------------------------------------------
 // ZX Spectrum BASIC decoder

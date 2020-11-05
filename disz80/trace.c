@@ -81,7 +81,7 @@ void start_pc_trace(unsigned short pc)
 	memset(nodes, 0, sizeof nodes);
 	node_idx = 0;
 
-	trace(new_node(pc, 0));
+	trace(new_node(pc, BT_FALLTHROUGH));
 
 	elog("found %d blocks...fixing overlaps...", node_idx);
 
@@ -156,10 +156,7 @@ void start_pc_trace(unsigned short pc)
 		zxt.size = nodes[i]->end - nodes[i]->start;
 		zxt.source = PCTRACE;
 		if (zxt.address >= 16384)
-		{
-			//save_type(&zxt);
 			make_code_with_size(zxt.source, zxt.address, zxt.size);
-		}
 
 		char name[100];
 		if (nodes[i]->branchtype == BT_CALL)
@@ -172,10 +169,7 @@ void start_pc_trace(unsigned short pc)
 		zxl.name = name;
 		zxl.source = PCTRACE;
 		if (zxl.address >= 16384)
-		{
-			//save_label(&zxl);
 			make_label(zxl.name, zxl.source, zxl.address);
-		}
 	}
 
 	bulk_insert_end();
@@ -250,10 +244,10 @@ static void trace(BRANCH_NODE *curr)
 			case M_CDSTR: //jump rel
 				//care, because pc+target can wrap over the end of memory
 				curr->from = (unsigned short)(pc - size);
-				curr->to = (unsigned short)pc + (signed char)target;
+				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(pc + (signed char)target, BT_JR);
+				curr->taken = new_node(target, BT_JR);
 				trace(curr->taken);
 
 				curr->nottaken = new_node(pc, BT_FALLTHROUGH);

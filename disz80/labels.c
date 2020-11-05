@@ -1475,26 +1475,28 @@ static char is_null_or_whitespace(const char *s)
 
 void make_label(const char *labelname, ZX_SOURCE source, unsigned short address)
 {
-	DB_RES *labelres = search_labels();
-	int count = labelres->count;
-	ZX_LABEL *labels = labelres->rows;
-	while (count--)
+	ZX_LABEL existing_label;
+	if (get_label_by_address(address, &existing_label))
 	{
-		if (labels->address == address)
+		if (is_null_or_whitespace(labelname))
+		{
+			delete_label(&existing_label);
+		}
+		else if (source == MANUAL || existing_label.source != MANUAL)
 		{
 			//if new label is manual, or the existing label wasn't manual
-			//go ahead and delete the existing one
-			if (source == MANUAL || labels->source != MANUAL)
-				delete_label(labels);
-			break;
+			//go ahead and overwrite the existing one
+			existing_label.name = (char *)labelname;
+			existing_label.source = source;
+			save_label(&existing_label);
 		}
-		labels++;
+		return;
 	}
-	free_result(labelres);
 
 	if (is_null_or_whitespace(labelname))
 		return;
 
+	//it's a new one
 	ZX_LABEL label = { 0 };
 	label.name = (char *)labelname;
 	label.source = source;
@@ -1627,7 +1629,6 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 {
 	//the blocks are in address order. intersect the new block with each row
 	char dirty;
-
 
 	if (validate_ranges("before apply", 1)) return;
 
@@ -1821,9 +1822,9 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 	validate_ranges("after save", 1);
 }
 
-static int get_neighbours(unsigned int address)
+static int get_neighbours(unsigned int address, unsigned int size)
 {
-	DB_RES *typeres = search_types_neighbour(address);
+	DB_RES *typeres = search_types_neighbour(address, size);
 	ZX_TYPE *type = typeres->rows;
 
 	memset(ranges, 0, sizeof ranges);
@@ -1847,7 +1848,7 @@ static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short ad
 {
 	if (noisy_validate)
 		elog("[LABEL] make2 %s %04Xh %u %u\n", datatype == CODE ? "CODE" : (datatype == DEFW ? "DEFW":"DEFB"), address, address, size);
-	if (get_neighbours(address) == 0)
+	if (get_neighbours(address, size) == 0)
 		apply_new_range(address, address + size - 1, datatype, source);
 }
 

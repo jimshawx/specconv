@@ -36,7 +36,7 @@ void save_ZXTYPE_batch(sqlite3 *db, ZX_TYPE *types, int count);
 int save_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
 int delete_ZXTYPE(sqlite3 *db, int id);
 int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx);
-DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address);
+DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address, unsigned int size);
 DB_RES *search_ZXTYPE_by_address(sqlite3 *db, int dbid, unsigned int address);
 DB_RES *search_ZXTYPE_by_type(sqlite3 *db, int dbid, ZX_DATA_TYPE type);
 

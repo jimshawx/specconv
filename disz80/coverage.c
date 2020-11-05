@@ -78,6 +78,7 @@ void apply_coverage(void)
 			while (scan < 65536 && coverage[scan] & MK_CODE)
 				scan++;
 
+			zx.id = 0;
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc;
 			zx.source = COVERAGE;
@@ -94,6 +95,7 @@ void apply_coverage(void)
 			while (scan < 65536 && coverage[scan] & (MK_DATA_RD | MK_DATA_WR))
 				scan++;
 
+			zx.id = 0;
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc;
 			zx.source = COVERAGE;
@@ -131,7 +133,6 @@ void apply_coverage(void)
 			zx.address = (unsigned short)i;
 			zx.name = label;
 			zx.source = COVERAGE;
-			//save_label(&zx);
 			make_label(zx.name, zx.source, zx.address);
 		}
 	}
