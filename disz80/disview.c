@@ -879,12 +879,20 @@ void disassemble_advanced(void)
 
 		static ZX_TYPE builtin_code_type = { 0 };
 		builtin_code_type.address = 0;
-		builtin_code_type.size = 65536;
+		builtin_code_type.size = 16384;
 		builtin_code_type.type = CODE;
 		builtin_code_type.source = BUILTIN;
+
+		static ZX_TYPE builtin_default_type = { 0 };
+		builtin_default_type.address = 16384;
+		builtin_default_type.size = 49152;
+		builtin_default_type.type = DEFB;
+		builtin_default_type.source = BUILTIN;
 		
-		for (int i = 0; i < 65536; i++)
+		for (int i = 0; i < 16384; i++)
 			types[i] = &builtin_code_type;
+		for (int i = 16384; i < 65536; i++)
+			types[i] = &builtin_default_type;
 
 		int count = typeres->count;
 		while (count--)
@@ -913,7 +921,7 @@ void disassemble_advanced(void)
 	builtin_defw_type.size = 65536;
 	builtin_defw_type.type = DEFW;
 	builtin_defw_type.source = BUILTIN;
-#if 0
+#if 1
 	pc = 0;
 	while (pc < 65536)
 	{
@@ -927,32 +935,40 @@ void disassemble_advanced(void)
 		builtin_defc_type.source = BUILTIN;
 
 		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
-			types[pc + 1] = &builtin_defb_type;
-
-		if (pc < 16384 && peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
 		{
-			unsigned int i = pc+1;
+			types[pc + 1] = &builtin_defb_type;
+			pc+=2;
+		}
+		else if (pc < 16384 && peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
+		{
+			pc++;
+			unsigned int i = pc;
 			while (i < 65536)
 			{
 				types[i] = &builtin_defc_type;
 				if (peek_fast((unsigned short)i) == 0x38)
 					break;
 				i++;
+				pc++;
 			}
 		}
-
-		if (types[pc]->type == CODE)
+		else if (types[pc]->type == CODE)
 		{
 			int size = DAsmEx((unsigned short)pc, &asm);
 
 			target = asm.target;
 
+			//NB. TRACE should have picked up all of this stuff already.
+			//todo: work on where else to get xrefs from.
+
+			//does any of the instruction overlap something that was defined MANUALLY or comes from LIBRARY?
+			//if so, do not apply the guessed type information
 			char apply_type = 1;
-			if (asm.type > 0)
+			if (asm.type != M_UNKNOWN)
 			{
 				for (int i = target; i < min(65536, target + size); i++)
 				{
-					if (types[i]->source == MANUAL)
+					if (types[i]->source == MANUAL || types[i]->source == LIBRARY)
 					{
 						apply_type = 0;
 						break;

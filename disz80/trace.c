@@ -21,7 +21,7 @@ typedef enum
 	BT_CALL = 3
 } BRANCH_TYPE;
 
-typedef struct __BRANCH_NODE__
+typedef struct BRANCH_NODE
 {
 	unsigned short start;	//start of this block
 	unsigned short ret;		//address of the ending ret instruction
@@ -30,8 +30,8 @@ typedef struct __BRANCH_NODE__
 	unsigned short from;	//address of the branch/jump instruction
 	unsigned short to;		//target of the branch/jump
 
-	struct __BRANCH_NODE__ *taken;
-	struct __BRANCH_NODE__ *nottaken;
+	struct BRANCH_NODE *taken;
+	struct BRANCH_NODE *nottaken;
 
 	BRANCH_TYPE branchtype;	//type af branch taken to get here
 	char visited;

@@ -11,6 +11,7 @@
 //code dest (absolute) subroutine (call)
 typedef enum
 {
+	M_UNKNOWN=0,
 	M_CDST = 1,
 	M_DDSTB = 2,
 	M_DSRCB = 4,
