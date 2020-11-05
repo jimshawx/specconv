@@ -971,12 +971,20 @@ static void make_current_line_data(void)
 	unsigned short address = get_pc_at_line(line);
 
 	ZX_TYPE type;
-	if (get_type_by_address(address, &type))
+	if (get_type_at_address(address, &type))
 	{
-		if (type.type != DEFB)
+		if (type.type == CODE)
 			make_data(MANUAL, address, DAsmEx(address, NULL));
+		else if (type.type == DEFW)
+			make_data(MANUAL, address, 2);
+		else if (type.type != DEFB)
+			make_data(MANUAL, address, 1);
 		else
-			make_dataw(MANUAL, address, DAsmEx(address, NULL));
+			make_dataw(MANUAL, address, 2);
+	}
+	else
+	{
+		make_dataw(MANUAL, address, 2);
 	}
 }
 

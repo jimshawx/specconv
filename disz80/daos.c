@@ -136,6 +136,16 @@ int get_type_by_address(unsigned int address, ZX_TYPE *zx)
 	return count == 1;
 }
 
+int get_type_at_address(unsigned int address, ZX_TYPE *zx)
+{
+	DB_RES *res = search_ZXTYPE_at_address(database, databaseid, address);
+	int count = res->count;
+	if (count == 1)
+		*zx = *(ZX_TYPE *)res->rows;
+	free_result(res);
+	return count == 1;
+}
+
 DB_RES *search_types_by_type(ZX_DATA_TYPE type)
 {
 	return search_ZXTYPE_by_type(database, databaseid, type);

@@ -536,6 +536,15 @@ DB_RES *search_ZXTYPE_by_address(sqlite3 *db, int dbid, unsigned int address)
 	SEARCH_EXECUTE(TYPE_map_in);
 }
 
+DB_RES *search_ZXTYPE_at_address(sqlite3 *db, int dbid, unsigned int address)
+{
+	SEARCH_PREAMBLE(ZX_TYPE);
+	sqlite3_prepare_v2(db, "select * from zxtype where dbid = ? and address <= ? and address + size > ?;", -1, &stmt, NULL);
+	sqlite3_bind_int(stmt, 1, dbid);
+	sqlite3_bind_int(stmt, 2, address);
+	sqlite3_bind_int(stmt, 3, address);
+	SEARCH_EXECUTE(TYPE_map_in);
+}
 DB_RES *search_ZXTYPE_by_type(sqlite3 *db, int dbid, ZX_DATA_TYPE type)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
@@ -559,7 +568,7 @@ int update_ZXTYPE(sqlite3 *db, ZX_TYPE *zx)
 	sqlite3_stmt *stmt;
 	sqlite3_prepare_v2(db, "update zxtype set (time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight) = (julianday('now'),?,?,?,?,?,?,?,?,?) where id = ?;", -1, &stmt, NULL);
 	TYPE_map_out(zx, stmt);
-	sqlite3_bind_int(stmt, 7, zx->id);
+	sqlite3_bind_int(stmt, 10, zx->id);
 	err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE)
 		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));

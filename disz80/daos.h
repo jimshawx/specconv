@@ -100,6 +100,7 @@ int get_label_by_address(unsigned int addres, ZX_LABEL *zx);
 DB_RES *search_types(void);
 DB_RES *search_types_neighbour(unsigned int address, unsigned int size);
 int get_type_by_address(unsigned int address, ZX_TYPE *type);
+int get_type_at_address(unsigned int address, ZX_TYPE *type);
 DB_RES *search_types_by_type(ZX_DATA_TYPE type);
 int delete_type(ZX_TYPE *type);
 int update_type(ZX_TYPE *type);

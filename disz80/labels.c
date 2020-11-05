@@ -1517,7 +1517,9 @@ int n_ranges;
 
 static void test_dump_type(const char *name, ZX_TYPE *type);
 static void test_dump_type_range(const char *name, TYPE_RANGE *type);
-/*
+static char *test_type(ZX_DATA_TYPE type);
+
+/* 
 overlaps
 
 1) Start of B is in A
@@ -1656,6 +1658,22 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 		}
 	}
 
+	//early out - incoming source is not MANUAL and it overlaps with something that is MANUAL
+	//todo: fix this so it works properly, and incoming would fill in some gaps
+	if (source != MANUAL)
+	{
+		for (int i = 0; i < n_ranges; i++)
+		{
+			if (ranges[i].t.source == MANUAL)
+			{
+				OVERLAP_TYPE overlaptype = overlap(&ranges[i], start, end);
+				if (overlaptype != OVERLAP_NONE)
+					return;
+			}
+		}
+	}
+
+	//do the splitting
 	do
 	{
 		dirty = 0;
@@ -1793,7 +1811,8 @@ static void apply_new_range(int start, int end, ZX_DATA_TYPE type, ZX_SOURCE sou
 			{
 				ranges[i].end = ranges[i + 1].end;
 				ranges[i].t.source = source;
-				delete_type(&ranges[i + 1].t);
+				if (ranges[i+1].t.id != 0)
+					delete_type(&ranges[i + 1].t);
 				memmove(&ranges[i + 1], &ranges[i + 2], (n_ranges - i - 2) * sizeof ranges[0]);
 				memset(&ranges[n_ranges - 1], 0, sizeof ranges[0]);
 				n_ranges--;
@@ -1847,7 +1866,7 @@ static int get_neighbours(unsigned int address, unsigned int size)
 static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	if (noisy_validate)
-		elog("[LABEL] make2 %s %04Xh %u %u\n", datatype == CODE ? "CODE" : (datatype == DEFW ? "DEFW":"DEFB"), address, address, size);
+		elog("[LABEL] make2 %s %04Xh %u %u\n", test_type(datatype), address, address, size);
 	if (get_neighbours(address, size) == 0)
 		apply_new_range(address, address + size - 1, datatype, source);
 }
@@ -1948,7 +1967,24 @@ static void test_dump_type(const char *name, ZX_TYPE *type)
 	elog("\n");
 }
 
-
+static char *test_type(ZX_DATA_TYPE type)
+{
+	switch (type)
+	{
+		case UNKNOWN: return "UNKNOWN";
+		case CODE: return "CODE";
+		case DEFB: return "DEFB";
+		case DEFW: return "DEFW";
+		case GFX: return "GFX";
+		case DEFM: return "DEFM";
+		case DEFS: return "DEFS";
+		case STRUCT: return "STRUCT";
+		case DEFC: return "DEFC";
+		default:
+			assert(0);
+			return "undefined!";
+	}
+}
 static void test_dump_type_range(const char *name, TYPE_RANGE *type)
 {
 	if (name) elog("%s ", name);
@@ -1963,7 +1999,7 @@ static void test_dump_type_range(const char *name, TYPE_RANGE *type)
 	elog("address: %04X %5d ", type->start, type->start);
 	elog("end: %04X %5d ", type->end, type->end);
 	elog("size: %5d ", type->end - type->start + 1);
-	elog("type: %s ", type->t.type == 2 ? "DEFB" : "CODE");
+	elog("type: %s ", test_type(type->t.type));
 	elog("source: %s ", test_source(type->t.source));
 	elog("\n");
 }
