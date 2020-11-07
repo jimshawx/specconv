@@ -1869,6 +1869,7 @@ static int get_neighbours(unsigned int address, unsigned int size)
 
 static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size)
 {
+	if (size == 0) return;
 	if (noisy_validate)
 		elog("[LABEL] make2 %s %04Xh %u %u\n", test_type(datatype), address, address, size);
 	if (get_neighbours(address, size) == 0)
