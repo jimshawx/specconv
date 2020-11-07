@@ -763,6 +763,7 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, MAX_DB_NAME_LEN, (LPARAM)dbname);
 					if (create_db(dbname) != -1)
 					{
+						gen_rom_labels();
 						set_database_caption(dbname);
 						disview_database_changed();
 					}

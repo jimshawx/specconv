@@ -252,6 +252,7 @@
     </ClCompile>
     <ClCompile Include="logger.c" />
     <ClCompile Include="machine.c" />
+    <ClCompile Include="perf.c" />
     <ClCompile Include="settings.c" />
     <ClCompile Include="sound.c" />
     <ClCompile Include="sound2.c" />
@@ -279,6 +280,7 @@
     <ClInclude Include="loaders.h" />
     <ClInclude Include="logger.h" />
     <ClInclude Include="machine.h" />
+    <ClInclude Include="perf.h" />
     <ClInclude Include="settings.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="specem.h" />

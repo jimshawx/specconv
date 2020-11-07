@@ -840,8 +840,6 @@ void disassemble_advanced(void)
 		return;
 	}
 
-	gen_rom_labels();
-
 	disview_refresh();
 
 	//where is the cursor?
@@ -1240,8 +1238,10 @@ void disassemble_advanced(void)
 		line++;
 	}
 
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETREDRAW, FALSE, 0);
+
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
-	
+
 	//put us back where we were
 	int currline = get_line_at_pc(linepc);
 	scroll_to_line(currline);
@@ -1250,6 +1250,9 @@ void disassemble_advanced(void)
 	int charatline = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEINDEX, (WPARAM)currline, 0);
 	CHARRANGE range = { charatline, charatline };
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_EXSETSEL, 0, (LPARAM)&range);
+
+	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETREDRAW, TRUE, 0);
+	RedrawWindow(dis_dialog, NULL, NULL, RDW_ERASE | RDW_FRAME | RDW_INVALIDATE | RDW_ALLCHILDREN);
 
 	free(output);
 }
