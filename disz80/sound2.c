@@ -36,11 +36,15 @@ static signed short *click_buffer2 = clicks2;
 static unsigned char specdrum[BUFFER_SIZE*2];
 static unsigned char *specdrum_buffer = specdrum;
 
+static void FetchNextSpeakerBuffer(void);
+static void FetchNextAYBuffer(void);
+static void FetchNextSpecdrumBuffer(void);
+
 void __stdcall x_OnVoiceProcessingPassStart(IXAudio2VoiceCallback *pVoiceCallback, UINT32 BytesRequired) { pVoiceCallback; BytesRequired; /*elog("OnVoiceProcessingPassStart\n");*/ }
 void __stdcall x_OnVoiceProcessingPassEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; /*elog("OnVoiceProcessingPassEnd\n");*/ }
 void __stdcall x_OnStreamEnd(IXAudio2VoiceCallback *pVoiceCallback) { pVoiceCallback; elog("OnStreamEnd\n"); }
 void __stdcall x_OnBufferStart(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*elog("OnBufferStart\n");*/ }
-void __stdcall x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; /*elog("OnBufferEnd\n");*/ }
+void __stdcall x_OnBufferEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; ((void (*)(void))pBufferContext)(); }
 void __stdcall x_OnLoopEnd(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext) { pVoiceCallback; pBufferContext; elog("OnLoopEnd\n"); }
 void __stdcall x_OnVoiceError(IXAudio2VoiceCallback *pVoiceCallback, void *pBufferContext, HRESULT Error) { pVoiceCallback; pBufferContext; Error; elog("OnVoiceError\n"); }
 
@@ -95,6 +99,7 @@ void init_sound(void)
 	xb->AudioBytes = BUFFER_SIZE*2;
 	xb->pAudioData = (BYTE *)clicks;
 	xb->PlayLength = BUFFER_SIZE;
+	xb->pContext = (void *)FetchNextSpeakerBuffer;
 
 	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioSpeakerVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &callbacks, NULL, NULL);
 	assert(err == S_OK);
@@ -108,8 +113,9 @@ void init_sound(void)
 	xb->AudioBytes = BUFFER_SIZE*sizeof(signed short)*2;
 	xb->pAudioData = (BYTE *)clicks2;
 	xb->PlayLength = BUFFER_SIZE;
+	xb->pContext = (void *)FetchNextAYBuffer;
 
-	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioAYVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, NULL, NULL, NULL);
+	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioAYVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &callbacks, NULL, NULL);
 	assert(err == S_OK);
 
 	//8bit stereo
@@ -122,14 +128,23 @@ void init_sound(void)
 	xb->AudioBytes = BUFFER_SIZE * 2;
 	xb->pAudioData = (BYTE *)specdrum;
 	xb->PlayLength = BUFFER_SIZE;
+	xb->pContext = (void *)FetchNextSpecdrumBuffer;
 
-	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioSpecDrumVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, NULL, NULL, NULL);
+	err = IXAudio2_CreateSourceVoice(xaudio, &xaudioSpecDrumVoice, &wex, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &callbacks, NULL, NULL);
 	assert(err == S_OK);
 
+	FetchNextSpeakerBuffer();
+	FetchNextSpeakerBuffer();
 	err = IXAudio2SourceVoice_Start(xaudioSpeakerVoice,0, XAUDIO2_COMMIT_NOW);
 	assert(err == S_OK);
+	
+	FetchNextAYBuffer();
+	FetchNextAYBuffer(); 
 	err = IXAudio2SourceVoice_Start(xaudioAYVoice,0, XAUDIO2_COMMIT_NOW);
 	assert(err == S_OK);
+
+	FetchNextSpecdrumBuffer();
+	FetchNextSpecdrumBuffer();
 	err = IXAudio2SourceVoice_Start(xaudioSpecDrumVoice, 0, XAUDIO2_COMMIT_NOW);
 	assert(err == S_OK);
 }
@@ -145,14 +160,122 @@ void kill_sound(void)
 	IXAudio2_Release(xaudio);
 }
 
+static unsigned char *remember_click_buffer=clicks;
+static void FetchNextSpeakerBuffer(void)
+{
+	unsigned char *last_click_buffer = remember_click_buffer;
+	//if this were atomic, we'd miss nothing
+	unsigned char *current_click_buffer = click_buffer;
+	remember_click_buffer = current_click_buffer;
+
+	unsigned char *tmp;
+	ptrdiff_t buffersize;
+
+	//grab the data from last click buffer to 
+	if (current_click_buffer >= last_click_buffer)
+	{
+		//block is from current to last
+		buffersize = current_click_buffer - last_click_buffer;
+		tmp = malloc(buffersize * sizeof *clicks);
+		memcpy(tmp, last_click_buffer, buffersize);
+	}
+	else
+	{
+
+		//first block is from last to end, and second is from start to current
+		ptrdiff_t size0 = buffersize = clicks + BUFFER_SIZE * 2 - last_click_buffer;
+		ptrdiff_t size1 = current_click_buffer - clicks;
+		buffersize = size0 + size1;
+		tmp = malloc(buffersize * sizeof * clicks);
+		memcpy(tmp, last_click_buffer, size0);
+		memcpy(tmp + size0, clicks, size1);
+	}
+
+	//now we got a block which is about BUFFER_SIZE samples (when sound is synched), resample it
+	//todo: bilinear?
+	static unsigned char buffer0[BUFFER_SIZE];
+	static unsigned char buffer1[BUFFER_SIZE];
+	static int j = 0;
+	j ^= 1;
+	unsigned char *buffer = j ? buffer1 : buffer0;
+	double c = 0.0; double ci = (double)buffersize / (double)BUFFER_SIZE;
+	for (int i = 0; i < BUFFER_SIZE; i++, c += ci)
+		buffer[i] = tmp[(int)c];
+	free(tmp);
+
+	HRESULT err;
+	xaudioSpeakerBuffer.pAudioData = buffer;
+	xaudioSpeakerBuffer.PlayLength = BUFFER_SIZE / 2;
+	err = IXAudio2SourceVoice_SubmitSourceBuffer(xaudioSpeakerVoice, &xaudioSpeakerBuffer, NULL);
+	assert(err == S_OK);
+	err = IXAudio2SourceVoice_Start(xaudioSpeakerVoice, 0, XAUDIO2_COMMIT_NOW);
+	assert(err == S_OK);
+}
+
+static signed short *remember_click_buffer2 = clicks2;
+static void FetchNextAYBuffer(void)
+{
+	signed short *last_click_buffer2 = remember_click_buffer2;
+//if this were atomic, we'd miss nothing
+	signed short *current_click_buffer2 = click_buffer2;
+	remember_click_buffer2 = current_click_buffer2;
+
+	signed short *tmp;
+	ptrdiff_t buffersize;
+
+	//grab the data from last click buffer to 
+	if (current_click_buffer2 >= last_click_buffer2)
+	{
+		//block is from current to last
+		buffersize = current_click_buffer2 - last_click_buffer2;
+		tmp = malloc(buffersize * sizeof * clicks2);
+		memcpy(tmp, last_click_buffer2, buffersize * sizeof *clicks2);
+		elog("B0: %d\n", buffersize);
+	}
+	else
+	{
+
+		//first block is from last to end, and second is from start to current
+		ptrdiff_t size0 = clicks2 + BUFFER_SIZE * 2 - last_click_buffer2;
+		ptrdiff_t size1 = current_click_buffer2 - clicks2;
+		buffersize = size0 + size1;
+		tmp = malloc(buffersize * sizeof * clicks2);
+		memcpy(tmp, last_click_buffer2, size0 * sizeof * clicks2);
+		memcpy(tmp + size0 * sizeof * clicks2, clicks2, size1 * sizeof * clicks2);
+		elog("B1: %d\n", buffersize);
+	}
+
+	//now we got a block which is about BUFFER_SIZE samples (when sound is synched), resample it
+	//todo: bilinear?
+	static signed short buffer0[BUFFER_SIZE];
+	static signed short buffer1[BUFFER_SIZE];
+	static int j = 0;
+	j ^= 1;
+	signed short *buffer = j ? buffer1 : buffer0;
+	double c = 0.0; double ci = (double)buffersize / (double)BUFFER_SIZE;
+	for (int i = 0; i < BUFFER_SIZE; i++, c += ci)
+		buffer[i] = tmp[(int)c];
+	free(tmp);
+
+	HRESULT err;
+	xaudioAYBuffer.pAudioData = (BYTE *)buffer;
+	xaudioAYBuffer.PlayLength = BUFFER_SIZE / 2;
+	err = IXAudio2SourceVoice_SubmitSourceBuffer(xaudioAYVoice, &xaudioAYBuffer, NULL);
+	assert(err == S_OK);
+	err = IXAudio2SourceVoice_Start(xaudioAYVoice, 0, XAUDIO2_COMMIT_NOW);
+	assert(err == S_OK);
+}
+static void FetchNextSpecdrumBuffer(void)
+{
+
+}
+
 void add_click(unsigned char click)
 {
 	static unsigned long long calls = 0;
 	static DWORD time = 0;
 	if (time == 0) time = timeGetTime();
 	calls++;
-
-	HRESULT err;
 
 	if (!sound_on)
 		return;
@@ -172,6 +295,27 @@ void add_click(unsigned char click)
 		*click_buffer++ = (unsigned char)(0x80 + power);
 		*click_buffer++ = (unsigned char)(0x80 + power);
 	}
+
+#if 1
+	if (click_buffer == clicks + BUFFER_SIZE || click_buffer == clicks + BUFFER_SIZE * 2)
+	{
+		XAUDIO2_VOICE_STATE xvs;
+		IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued >= 2)
+		{
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioSpeakerVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+		}
+	}
+	if (click_buffer == clicks + BUFFER_SIZE * 2)
+	{
+		click_buffer = clicks;
+	}
+#else
+	HRESULT err;
 
 	if (click_buffer == clicks + BUFFER_SIZE || click_buffer == clicks + BUFFER_SIZE * 2)
 	{
@@ -227,6 +371,7 @@ void add_click(unsigned char click)
 		}
 		click_buffer = clicks;
 	}
+#endif
 }
 
 void send_ay_words(int a, int b, int c)
@@ -235,8 +380,6 @@ void send_ay_words(int a, int b, int c)
 	static DWORD time = 0;
 	if (time == 0) time = timeGetTime();
 	calls++;
-
-	HRESULT err;
 
 	if (!sound_on)
 		return;
@@ -251,6 +394,33 @@ void send_ay_words(int a, int b, int c)
 	//ACB
 	*click_buffer2++ = (short)((c + b) / 2);
 	*click_buffer2++ = (short)((c + a) / 2);
+
+#if 1
+	if (click_buffer2 == clicks2 + BUFFER_SIZE || click_buffer2 == clicks2 + BUFFER_SIZE * 2)
+	{
+		XAUDIO2_VOICE_STATE xvs;
+		IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+		if (xvs.BuffersQueued < 2)
+		{
+			for (int i = xvs.BuffersQueued; i < 2; i++)
+				FetchNextAYBuffer();
+		}
+
+		if (xvs.BuffersQueued >= 2)
+		{
+			do
+			{
+				YieldProcessor();
+				IXAudio2SourceVoice_GetState(xaudioAYVoice, &xvs, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			} while (xvs.BuffersQueued >= 2);
+		}
+	}
+	if (click_buffer2 == clicks2 + BUFFER_SIZE * 2)
+	{
+		click_buffer2 = clicks2;
+	}
+#else
+	HRESULT err;
 
 	if (click_buffer2 == clicks2 + BUFFER_SIZE || click_buffer2 == clicks2 + BUFFER_SIZE * 2)
 	{
@@ -307,6 +477,7 @@ void send_ay_words(int a, int b, int c)
 
 		click_buffer2 = clicks2;
 	}
+#endif
 }
 
 void specdrum_out(unsigned char value)
