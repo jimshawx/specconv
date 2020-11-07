@@ -29,6 +29,7 @@ extern HWND dis_dialog;
 #include "trace.h"
 #include "breakpoint.h"
 #include "gfxview.h"
+#include "perf.h"
 
 static ASM_ENTRY entries[65536];
 
@@ -853,6 +854,7 @@ void disassemble_advanced(void)
 	char *output = malloc(10000000);
 	char *t = output;
 	t += sprintf_s(t, 10000000, "\xef\xbb\xbf");//UTF-8 BOM
+	//t += sprintf_s(t, 10000000, "{\\rtf1{");
 
 	int pc = 0;
 	int line = 0;
@@ -1236,11 +1238,48 @@ void disassemble_advanced(void)
 
 		pc += size;
 		line++;
-	}
 
+		//t += sprintf_s(t, 1000, "\\par");
+	}
+	//t += sprintf_s(t, 1000, "{\\field{\\*\\fldinst{ HYPERLINK \"http://www.msn.com\"}}{\\fldrslt{MSN} }}\\par");
+	//t += sprintf_s(t, 1000, "{\\field{\\*\\fldinst{ HYPERLINK \"#1234\"}}{\\fldrslt{#1234} }}\\par");
+	//t += sprintf_s(t, 1000, "}");
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETREDRAW, FALSE, 0);
 
-	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETTEXTMODE, TM_RICHTEXT, 0);
+	//err = SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_AUTOURLDETECT, AURL_ENABLEURL, 0);
+
+	//DWORD style = SES_HYPERLINKTOOLTIPS | SES_NOFOCUSLINKNOTIFY;
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETEDITSTYLE, style, style);
+
+	//LRESULT mask = SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETEVENTMASK, 0 ,0);
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETEVENTMASK, 0, mask|ENM_LINK);
+
+	LRESULT err;
+	//start_timer();
+	//time_stamp("1");
+	//SETTEXTEX textex = { 0 };
+	//textex.flags = ST_DEFAULT;
+	//textex.codepage = CP_UTF8;
+	//err = SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETTEXTEX, (WPARAM)&textex, (LPARAM)output);
+
+	err = SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
+	//time_stamp("2");
+
+	//size_t s = strlen(output);
+	//wchar_t *mem = calloc(1, s * 2);
+	//if (mem)
+	//{
+	//	wchar_t *m = mem;
+	//	unsigned char *o = (unsigned char *)output;
+	//	for (int i = 0; i < s; i++)
+	//		*m++ = *o++;
+	//	err = SendDlgItemMessageW(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)mem);
+	//	free(mem);
+	//}
+
+	//show_timers();
 
 	//put us back where we were
 	int currline = get_line_at_pc(linepc);

@@ -2293,6 +2293,32 @@ LRESULT CALLBACK DialogProc(
 			}
 			break;
 			*/
+		//case WM_NOTIFY:
+		//{
+		//	if (wParam == IDC_LISTING)
+		//	{
+		//		NMHDR *nmhdr = (NMHDR *)lParam;
+
+		//		if (nmhdr->code == EN_LINK)
+		//		{
+		//			ENLINK *enlink = (ENLINK *)lParam;
+		//			TEXTRANGE range = { 0 };
+		//			range.chrg = enlink->chrg;
+		//			char txt[1000];
+		//			range.lpstrText = txt;
+		//			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_GETTEXTRANGE, 0, (LPARAM)&range);
+		//			elog("linky %s\n", txt);
+
+		//			if (enlink->msg == WM_LBUTTONDOWN)
+		//			{
+		//				elog("clicky!\n");
+		//			}
+
+		//			elog("%u\n", nmhdr->code);
+		//		}
+		//	}
+		//	break;
+		//}
 	}
 
 return 0;
