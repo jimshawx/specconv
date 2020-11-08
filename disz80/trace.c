@@ -191,7 +191,7 @@ static void trace(BRANCH_NODE *curr, int depth)
 {
 	if (curr == NULL) return;
 	if (curr->visited) return;
-	if (depth > 50) { elog("[TRACE] too deep!\n"); curr->end = curr->start + 1; return; }
+	if (depth > 100) { elog("[TRACE] too deep!\n"); curr->end = curr->start + 1; return; }
 
 	static char disasm[256];
 	M_TYPE type;//extended code

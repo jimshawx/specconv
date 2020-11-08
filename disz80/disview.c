@@ -597,6 +597,8 @@ void disview_database_changed(void)
 
 	if (is_db_open())
 	{
+		fill_type_gaps();
+
 		labelres = search_labels();
 		typeres = search_types();
 		db_loaded = 1;
@@ -611,6 +613,9 @@ void disview_database_changed(void)
 	disassemble_advanced();
 	gfx_database_changed();
 }
+
+
+static void compute_data_access(void);
 
 void disview_apply_coverage(void)
 {
@@ -645,6 +650,8 @@ void disview_apply_coverage(void)
 			make_label(imname, PCTRACE, iv);
 			make_dataw(PCTRACE, iv, iv >= 0xff00 ? (65535 - iv) + 1 : 257);
 		}
+
+		compute_data_access();
 
 		dedupe();
 
@@ -833,6 +840,210 @@ void disview_skip_to_address(unsigned short pc)
 	scroll_to_line(line);
 }
 
+static void compute_data_access(void)
+{
+	static ZX_TYPE *types[65536];
+	memset(types, 0, sizeof types);
+	{
+		DB_RES *res = search_types();
+		ZX_TYPE *type = res->rows;
+		while (res->count--)
+		{
+			for (unsigned int i = type->address; i < min(65536, type->address + type->size); i++)
+				types[i] = type;
+			type++;
+		}
+	}
+
+	bulk_insert_begin();
+
+	int pc = 0;
+	while (pc < 65536)
+	{
+		DASM_RES asm;
+		unsigned short target;
+
+		if (types[pc]->type == CODE)
+		{
+			if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
+			{
+				if (pc+1 < 16384)
+					make_data(LIBRARY, (unsigned short)(pc + 1), 1);
+				else
+					make_data(DATAACCESS, (unsigned short)(pc + 1), 1);
+				pc += 2;
+			}
+			else if (peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
+			{
+				//todo:
+				//stk-data 0x34 is followed by up to 5 data bytes forming a float
+				//there are jumps (e.g. jump-true 0x00 which are followed by a data byte)
+				//there are series
+				pc++;
+				unsigned int i = pc;
+				while (i < 65536)
+				{
+					ZX_SOURCE source = i < 16384 ? LIBRARY : DATAACCESS;
+					make_datac(source, (unsigned short)i, 1);
+					unsigned char op = peek_fast((unsigned short)i);
+					if (op == 0x34)
+					{
+						//first byte / 0x40 + 1 is how many bytes follow
+						unsigned char b0 = peek_fast((unsigned short)(i + 1));
+						make_fpstknumber(source, (unsigned short)(i + 1), (b0 >> 6) + 2);
+						i += (b0 >> 6) + 1;
+					}
+					else if (op == 0x00 || op == 0x33)
+					{
+						make_data(source, (unsigned short)(i + 1), 1);
+						i++;
+					}
+					else if (op == 0x38)
+						break;
+					i++;
+					pc++;
+				}
+			}
+			else
+			{
+				int size = DAsmEx((unsigned short)pc, &asm);
+
+				target = (unsigned short)asm.target;
+
+				switch (asm.type)
+				{
+					//data src
+					case M_DSRCW:
+						make_dataw(DATAACCESS, target, 2);
+						break;
+					//data src
+					case M_DSRCB:
+						make_data(DATAACCESS, target, 1);
+						break;
+					//data dest
+					case M_DDSTW:
+						make_dataw(DATAACCESS, target, 2);
+						break;
+					//data dest
+					case M_DDSTB:
+						make_data(DATAACCESS, target, 1);
+						break;
+				}
+
+				pc += size;
+			}
+		}
+		else
+		{
+			pc++;
+		}
+	}
+
+	bulk_insert_end();
+}
+
+typedef struct XREF
+{
+	unsigned short from;
+	struct XREF *next;
+} XREF;
+#define MAX_XREFS 65536
+static XREF xrefspace[MAX_XREFS];
+static int n_xrefs = 0;
+static XREF *cxrefs[65536];
+static XREF *dxrefs[65536];
+
+void add_cxref(unsigned short target, int pc)
+{
+	XREF *head = cxrefs[target];
+	XREF *cxref = cxrefs[target] = &xrefspace[n_xrefs];
+	cxref->from = (unsigned short)pc;
+	cxref->next = head;
+	n_xrefs++;
+	assert(n_xrefs < MAX_XREFS);
+}
+void add_dxref(unsigned short target, int pc)
+{
+	XREF *head = dxrefs[target];
+	XREF *dxref = dxrefs[target] = &xrefspace[n_xrefs];
+	dxref->from = (unsigned short)pc;
+	dxref->next = head;
+	n_xrefs++;
+	assert(n_xrefs < MAX_XREFS);
+}
+
+static void compute_xrefs(void)
+{
+	memset(cxrefs, 0, sizeof cxrefs);
+	memset(dxrefs, 0, sizeof dxrefs);
+	n_xrefs = 0;
+
+	static ZX_TYPE *types[65536];
+	memset(types, 0, sizeof types);
+	{
+		ZX_TYPE *type = (ZX_TYPE *)typeres->rows;
+
+		int count = typeres->count;
+		while (count--)
+		{
+			for (unsigned int i = type->address; i < min(65536, type->address + type->size); i++)
+				types[i] = type;
+			type++;
+		}
+	}
+
+	int pc = 0;
+	while (pc < 65536)
+	{
+		DASM_RES asm;
+		unsigned short target;
+
+		if (types[pc]->type == CODE)
+		{
+			int size = DAsmEx((unsigned short)pc, &asm);
+
+			target = (unsigned short)asm.target;
+
+			switch (asm.type)
+			{
+				//code dest (absolute) jump (jp)
+				case M_CDST:
+					add_cxref(target, pc);
+					break;
+				//data src
+				case M_DSRCW:
+					add_dxref(target, pc);
+					break;
+				//data src
+				case M_DSRCB:
+					add_dxref(target, pc);
+					break;
+				//data dest
+				case M_DDSTW:
+					add_dxref(target, pc);
+					break;
+				//data dest
+				case M_DDSTB:
+					add_dxref(target, pc);
+					break;
+				//code dest relative
+				case M_CDSTR:
+					add_cxref(target, pc);
+					break;
+				//code dest (absolute) subroutine (call)
+				case M_CDSTS:
+					add_cxref(target, pc);
+					break;
+			}
+			pc += size;
+		}
+		else
+		{
+			pc++;
+		}
+	}
+}
+
 void disassemble_advanced(void)
 {
 	if (!db_loaded)
@@ -903,132 +1114,7 @@ void disassemble_advanced(void)
 		}
 	}
 
-	//todo: analysis step
-
-	static int cxrefs[65536];
-	static int dxrefs[65536];
-	memset(cxrefs, 0, sizeof cxrefs);
-	memset(dxrefs, 0, sizeof dxrefs);
-
-	static ZX_TYPE builtin_defb_type = { 0 };
-	builtin_defb_type.address = 0;
-	builtin_defb_type.size = 65536;
-	builtin_defb_type.type = DEFB;
-	builtin_defb_type.source = BUILTIN;
-
-	static ZX_TYPE builtin_defw_type = { 0 };
-	builtin_defw_type.address = 0;
-	builtin_defw_type.size = 65536;
-	builtin_defw_type.type = DEFW;
-	builtin_defw_type.source = BUILTIN;
-#if 1
-	pc = 0;
-	while (pc < 65536)
-	{
-		DASM_RES asm;
-		int target;
-
-		static ZX_TYPE builtin_defc_type = { 0 };
-		builtin_defc_type.address = 0;
-		builtin_defc_type.size = 65536;
-		builtin_defc_type.type = DEFC;
-		builtin_defc_type.source = BUILTIN;
-
-		if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
-		{
-			types[pc + 1] = &builtin_defb_type;
-			pc+=2;
-		}
-		else if (pc < 16384 && peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
-		{
-			pc++;
-			unsigned int i = pc;
-			while (i < 65536)
-			{
-				types[i] = &builtin_defc_type;
-				if (peek_fast((unsigned short)i) == 0x38)
-					break;
-				i++;
-				pc++;
-			}
-		}
-		else if (types[pc]->type == CODE)
-		{
-			int size = DAsmEx((unsigned short)pc, &asm);
-
-			target = asm.target;
-
-			//NB. TRACE should have picked up all of this stuff already.
-			//todo: work on where else to get xrefs from.
-
-			//does any of the instruction overlap something that was defined MANUALLY or comes from LIBRARY?
-			//if so, do not apply the guessed type information
-			char apply_type = 1;
-			if (asm.type != M_UNKNOWN)
-			{
-				for (int i = target; i < min(65536, target + size); i++)
-				{
-					if (types[i]->source == MANUAL || types[i]->source == LIBRARY)
-					{
-						apply_type = 0;
-						break;
-					}
-				}
-			}
-
-			switch (asm.type)
-			{
-				//code dest (absolute) jump (jp)
-				case M_CDST:
-					cxrefs[target] = pc;
-					break;
-				//data src
-				case M_DSRCW:
-					dxrefs[target] = pc;
-					if (apply_type)
-					{
-						types[target] = &builtin_defw_type;
-						types[target + 1] = &builtin_defw_type;
-					}
-					break;
-				//data src
-				case M_DSRCB:
-					dxrefs[target] = pc;
-					if (apply_type)
-						types[target] = &builtin_defb_type;
-					break;
-				//data dest
-				case M_DDSTW:
-					dxrefs[target] = pc;
-					if (apply_type)
-					{
-						types[target] = &builtin_defw_type;
-						types[target + 1] = &builtin_defw_type;
-					}
-					break;
-				//data dest
-				case M_DDSTB:
-					dxrefs[target] = pc;
-					if (apply_type)
-						types[target] = &builtin_defb_type;
-					break;
-				//code dest relative
-				case M_CDSTR:
-					cxrefs[target] = pc;
-					break;
-				//code dest (absolute) subroutine (call)
-				case M_CDSTS:
-					cxrefs[target] = pc;
-					break;
-			}
-			pc += size;
-		}
-		else
-		{
-			pc++;
-		}
-	}
-#endif
+	compute_xrefs();
 
 	//ui
 	pc = 0;
@@ -1092,6 +1178,71 @@ void disassemble_advanced(void)
 			row.breakpoint = NULL;
 
 			size = 1;
+		}
+		else if (types[pc]->type == DEFN)
+		{
+			//asm
+			static char defn[100];
+			unsigned char bytes[5];
+			for (int i = 0; i < 5; i++)
+				bytes[i] = peek_fast((unsigned short)(pc+i));
+			sprintf_s(defn, 100, "defb %02Xh,%02Xh,%02Xh,%02Xh,%02Xh", bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]);
+			row.asm = defn;
+
+			//cycles
+			row.cycles = NULL;
+
+			//autocomment
+			static char number[100];
+			sprintf_s(number, 100, "%g", decodeFP(bytes));
+			row.autocomment = number;
+
+			//breakpoint
+			row.breakpoint = NULL;
+
+			size = 5;
+		}
+		else if (types[pc]->type == DEFFPSTK)
+		{
+			//first byte / 0x40 + 1 is how many bytes follow
+			
+			//asm
+			static char defn[100];
+			unsigned char bytes[6] = { 0 };
+			bytes[0] = peek_fast((unsigned short)pc);
+			unsigned char extrabytes = (bytes[0] >> 6) + 1;
+			for (int i = 1; i < extrabytes; i++)
+				bytes[i] = peek_fast((unsigned short)(pc + i));
+			switch (extrabytes)
+			{
+				case 1: sprintf_s(defn, 100, "defb %02Xh,%02Xh", bytes[0], bytes[1]); break;
+				case 2: sprintf_s(defn, 100, "defb %02Xh,%02Xh,%02Xh", bytes[0], bytes[1], bytes[2]); break;
+				case 3: sprintf_s(defn, 100, "defb %02Xh,%02Xh,%02Xh,%02Xh", bytes[0], bytes[1], bytes[2], bytes[3]); break;
+				case 4: sprintf_s(defn, 100, "defb %02Xh,%02Xh,%02Xh,%02Xh,%02Xh", bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]); break;
+			}
+			row.asm = defn;
+			size = (bytes[0] >> 6) + 2;
+
+			//cycles
+			row.cycles = NULL;
+
+			//autocomment
+			static char number[100];
+			if ((bytes[0] & 0x3F) == 0)
+			{
+				bytes[1] += 0x50;
+				sprintf_s(number, 100, "%g", decodeFP(bytes+1));
+			}
+			else
+			{
+				bytes[0] &= 0x3F;
+				bytes[0] += 0x50;
+				sprintf_s(number, 100, "%g", decodeFP(bytes));
+			}
+			row.autocomment = number;
+
+			//breakpoint
+			row.breakpoint = NULL;
 		}
 		else if (types[pc]->type == DEFC)
 		{
@@ -1203,29 +1354,39 @@ void disassemble_advanced(void)
 		}
 
 		//xrefs
+		static char xrefs[1000];
+		char *x = xrefs;
 		if (cxrefs[(unsigned short)pc])
 		{
-			//todo: look up the label at cxrefs[pc]
-			static char tmp[100];
-			sprintf_s(tmp, 100, "CODE XREF: %04Xh,%s", cxrefs[(unsigned short)pc], pc_to_label((unsigned short)cxrefs[(unsigned short)pc], 0, 0));
-			row.xrefs = tmp;
+			x += sprintf_s(x, 1000, "CODE XREF: ");
+			XREF *cxref = cxrefs[pc];
+			do
+			{
+				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0));
+				cxref = cxref->next;
+			} while (cxref);
 		}
-		else if (dxrefs[(unsigned short)pc])
+		if (dxrefs[(unsigned short)pc])
 		{
-			//todo: look up the label at cxrefs[pc]
-			static char tmp[100];
-			sprintf_s(tmp, 100, "DATA XREF: %04Xh,%s", dxrefs[(unsigned short)pc], pc_to_label((unsigned short)dxrefs[(unsigned short)pc], 0, 0));
-			row.xrefs = tmp;
+			x += sprintf_s(x, 1000, "DATA XREF: ");
+			XREF *dxref = dxrefs[pc];
+			do
+			{
+				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", dxref->from, pc_to_label(dxref->from, 0, 0));
+				dxref = dxref->next;
+			} while (dxref);
 		}
+		if (x != xrefs)
+			row.xrefs = xrefs;
 		else
-		{
 			row.xrefs = NULL;
-		}
+
 		//comment
 		row.comment = NULL;
 
 		t += sprintf_s(t, 1000, "%1s%04X %-15s %-20s ; %s %-5s %s %s", row.breakpoint?row.breakpoint:" ", row.address, row.label ? row.label : "", row.asm, row.cycles?row.cycles:"", row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
 		t += sprintf_s(t, 1000, "\r\n");
+		//t += sprintf_s(t, 1000, "\\par");
 
 		//ui
 		//pc_entry is the PC for each line number (if multiple lines generated, set them all to the pc)
@@ -1239,7 +1400,7 @@ void disassemble_advanced(void)
 		pc += size;
 		line++;
 
-		//t += sprintf_s(t, 1000, "\\par");
+
 	}
 	//t += sprintf_s(t, 1000, "{\\field{\\*\\fldinst{ HYPERLINK \"http://www.msn.com\"}}{\\fldrslt{MSN} }}\\par");
 	//t += sprintf_s(t, 1000, "{\\field{\\*\\fldinst{ HYPERLINK \"#1234\"}}{\\fldrslt{#1234} }}\\par");
@@ -1247,7 +1408,8 @@ void disassemble_advanced(void)
 	SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETREDRAW, FALSE, 0);
 
 	//SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
-	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETTEXTMODE, TM_RICHTEXT, 0);
+	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETTEXTMODE, TM_PLAINTEXT, 0);
+	
 	//err = SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_AUTOURLDETECT, AURL_ENABLEURL, 0);
 
 	//DWORD style = SES_HYPERLINKTOOLTIPS | SES_NOFOCUSLINKNOTIFY;
@@ -1257,15 +1419,18 @@ void disassemble_advanced(void)
 	//SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETEVENTMASK, 0, mask|ENM_LINK);
 
 	LRESULT err;
-	//start_timer();
-	//time_stamp("1");
+	start_timer();
 	//SETTEXTEX textex = { 0 };
 	//textex.flags = ST_DEFAULT;
 	//textex.codepage = CP_UTF8;
 	//err = SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_SETTEXTEX, (WPARAM)&textex, (LPARAM)output);
 
 	err = SendDlgItemMessage(dis_dialog, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)output);
-	//time_stamp("2");
+	time_stamp("1");
+
+	//FILE *f = fopen("sample.txt", "wb");
+	//fputs(output, f);
+	//fclose(f);
 
 	//size_t s = strlen(output);
 	//wchar_t *mem = calloc(1, s * 2);
@@ -1279,7 +1444,7 @@ void disassemble_advanced(void)
 	//	free(mem);
 	//}
 
-	//show_timers();
+	show_timers();
 
 	//put us back where we were
 	int currline = get_line_at_pc(linepc);
