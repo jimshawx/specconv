@@ -203,6 +203,7 @@ static void stop(void)
 		emulating = EMU_STOP;
 		update_display();
 		disview_skip_to_pc();
+		SetFocus(dis_window);
 	}
 }
 
@@ -236,12 +237,14 @@ static void stepover(void)
 	pc = find_next_pc();
 	set_temp_breakpoint(pc);
 	emulating = EMU_STEPOVER;
+	SetFocus(emu_window);
 }
 
 static void stepinto(void)
 {
 	remove_all_temp_breakpoints();
 	emulating = EMU_STEPINTO;
+	SetFocus(emu_window);
 }
 
 static unsigned short stepout_sp = 0;
@@ -251,11 +254,7 @@ static void stepout(void)
 	REG_PACK *r = get_regs();
 	stepout_sp = r->sp;
 	emulating = EMU_STEPOUT;
-}
-
-static void set_emu_state(int state)
-{
-	emulating = state;
+	SetFocus(emu_window);
 }
 
 //---------------------------------------------------------------------------------------
@@ -1069,38 +1068,31 @@ LRESULT CALLBACK WindowProc(
 					//options menu
 					case ID_OPTIONS_16K:
 						init_machine(SPEC_16K);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_48K:
 						init_machine(SPEC_48K);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_128K:
 						init_machine(SPEC_128K);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_PLUS2:
 						init_machine(SPEC_PLUS2);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_PLUS2A:
 						init_machine(SPEC_PLUS2A);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_PLUS3:
 						init_machine(SPEC_PLUS3);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 					case ID_OPTIONS_NONE:
 						init_machine(SPEC_48K);
-						emulating = EMU_RUN;
-						update_display();
+						go();
 						break;
 
 					//view menu
@@ -2912,7 +2904,7 @@ int WINAPI WinMain(
 	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 	ShowWindow(zxgfx_dialog, SW_HIDE);
 
-	emulating = EMU_RUN;
+	go();
 
 	quit = 0;
 	do
@@ -2930,9 +2922,7 @@ int WINAPI WinMain(
 				emulate_next();
 				if (check_breakpoints())
 				{
-					emulating = EMU_STOP;
-					update_aux_display();
-					disview_skip_to_pc();
+					stop();
 					break;
 				}
 			}
@@ -2940,9 +2930,7 @@ int WINAPI WinMain(
 		else if (emulating==EMU_STEPINTO)
 		{
 			emulate_next();
-			update_aux_display();
-			disview_skip_to_pc();
-			emulating = EMU_STOP;
+			stop();
 		}
 
 		while (PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE))

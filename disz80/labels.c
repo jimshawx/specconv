@@ -1384,7 +1384,7 @@ static void dedupe_labels()
 	bulk_insert_end();
 	free_result(res);
 
-	elog("[LABELS] deduped %d labels\n", counter);
+	elog("[LABEL] deduped %d labels\n", counter);
 }
 
 static void dedupe_types()
@@ -1437,11 +1437,12 @@ static void dedupe_types()
 	bulk_insert_end();
 	free_result(res);
 
-	elog("[LABELS] deduped %d types\n", counter);
+	elog("[LABEL] deduped %d types\n", counter);
 }
 
 void dedupe(void)
 {
+	elog("[LABEL] deduping...\n");
 	dedupe_labels();
 	dedupe_types();
 }
