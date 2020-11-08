@@ -106,8 +106,6 @@ typedef struct
 
 	int tape_playing;
 
-	int rate_multiplier;
-
 	int last_was_ei;
 
 	char has_ay;

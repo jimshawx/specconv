@@ -2895,10 +2895,7 @@ int WINAPI WinMain(
 	AY_init();
 	init_tape();
 	init_machine(SPEC_48K);
-	set_machine_rate(1);
-	//disassemble_plain();
 	disassemble_advanced();
-	update_display();
 
 	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
 	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);

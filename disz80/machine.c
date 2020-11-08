@@ -93,7 +93,6 @@ void reset_machine(void)
 
 	machine.tape_playing = 0;
 	machine.last_was_ei = 0;
-	machine.rate_multiplier=0;
 
 	switch (machine.machine_id)
 	{
@@ -923,16 +922,6 @@ unsigned char retrieve_tape_bits(int cycles)
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-void set_machine_rate(int mult)
-{
-	if (mult == -1)
-		mult = 1000000;
-	machine.rate_multiplier = mult;
-}
-
-//---------------------------------------------------------------------------------------
-//
-//---------------------------------------------------------------------------------------
 void machine_page_rom()
 {
 	int n_roms;
@@ -1257,11 +1246,11 @@ unsigned short emulate_next(void)
 	assert(cycles_used);
 
 	//sample the ear bit every cpuhz/soundhz
-	machine.ear_timer -= cycles_used;//*machine.rate_multiplier;
+	machine.ear_timer -= cycles_used;
 	if (machine.ear_timer < 0)
 	{
 		add_click(machine.ear);
-		machine.ear_timer += machine.ear_cycle;//*machine.rate_multiplier;
+		machine.ear_timer += machine.ear_cycle;
 	}
 
 #ifdef TAPE_ON

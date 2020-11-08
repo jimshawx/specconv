@@ -892,11 +892,13 @@ static void compute_data_access(void)
 						unsigned char b0 = peek_fast((unsigned short)(i + 1));
 						make_fpstknumber(source, (unsigned short)(i + 1), (b0 >> 6) + 2);
 						i += (b0 >> 6) + 1;
+						pc += (b0 >> 6) + 1;
 					}
 					else if (op == 0x00 || op == 0x33)
 					{
 						make_data(source, (unsigned short)(i + 1), 1);
 						i++;
+						pc++;
 					}
 					else if (op == 0x38)
 						break;
