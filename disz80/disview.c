@@ -842,6 +842,7 @@ void disview_skip_to_address(unsigned short pc)
 
 static void compute_data_access(void)
 {
+	elog("data access...");
 	static ZX_TYPE *types[65536];
 	memset(types, 0, sizeof types);
 	{
@@ -942,6 +943,8 @@ static void compute_data_access(void)
 	}
 
 	bulk_insert_end();
+
+	elog("done\n");
 }
 
 typedef struct XREF

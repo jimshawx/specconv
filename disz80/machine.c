@@ -845,7 +845,7 @@ void out(unsigned short p, unsigned char d)
 	if ((p&0x0001)==0)
 	{
 		if ((p&0xff) != 254)
-			elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+			elog("%u %02Xh written to unknown port %u %04Xh from PC %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p, get_regs()->pc);
 
 		machine.border = d&0x7;
 		machine.ear = (unsigned char)!!(d&0x10);
@@ -854,8 +854,10 @@ void out(unsigned short p, unsigned char d)
 		return;
 	}
 
-	if (p != 0xBFFD && p != 0xFFFD)
-		elog("%u %02Xh written to unknown port %u %04Xh\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p);
+	//Ultimate games like writing to 0xFD, possibly thinking it's needed to select the keyboard row
+	//The others are 128K ports being written in 48K mode.
+	if (p != 0xBFFD && p != 0xFFFD && p != 0x00FD)
+		elog("%u %02Xh written to unknown port %u %04Xh from PC %04X\n", (unsigned int)d, (unsigned int)d, (unsigned int)p, (unsigned int)p, get_regs()->pc);
 }
 
 //---------------------------------------------------------------------------------------

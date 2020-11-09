@@ -1859,10 +1859,12 @@ static int get_neighbours(unsigned int address, unsigned int size)
 {
 	DB_RES *typeres = search_types_neighbour(address, size);
 	ZX_TYPE *type = typeres->rows;
-	if (typeres->count > 3)
-		elog("typecount %d\n", typeres->count);
+	if (typeres->count > 4)
+		elog("typecount %d, @ %u size %u\n", typeres->count, address, size);
 
 	assert(typeres->count < MAX_RANGES);
+	if (typeres->count >= MAX_RANGES)
+		return -1;
 
 	memset(ranges, 0, sizeof ranges);
 
@@ -1886,6 +1888,13 @@ static void make_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short ad
 	if (size == 0) return;
 	if (noisy_validate)
 		elog("[LABEL] make2 %s %04Xh %u %u\n", test_type(datatype), address, address, size);
+	ZX_TYPE zx;
+	if (get_type_at_address(address, &zx))
+	{
+		//early out (already know address is within this label's range)
+		if (zx.type == datatype && zx.source == source && zx.address + zx.size >= address + size)
+			return;
+	}
 	if (get_neighbours(address, size) == 0)
 		apply_new_range(address, address + size - 1, datatype, source);
 }

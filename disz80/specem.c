@@ -136,6 +136,48 @@ void set_rom_menu(int machine_no)
 	SetMenuItemInfo(main_menu, ID_OPTIONS_NONE, FALSE, &mii);
 }
 
+#define MRU_MENU_DBX 0x8000
+#define MRU_MENU_TAP (MRU_MENU_DBX+0x20)
+#define MRU_MENU_SNA (MRU_MENU_DBX+0x40)
+
+static void set_mru_menu(void)
+{
+	char **mru;
+	int i;
+	HMENU menu;
+
+	menu = GetSubMenu(main_menu, 1);
+
+	for (i = 0; i < 0x20; i++)
+		DeleteMenu(menu, MRU_MENU_DBX + i, MF_BYCOMMAND);
+
+	mru = search_mru(MRU_DB);
+	i = 0;
+	AppendMenu(menu, MF_SEPARATOR, MRU_MENU_DBX + i++, NULL);
+	while (*mru != NULL)
+		AppendMenu(menu, MF_STRING, MRU_MENU_DBX+i++, *mru++);
+
+	menu = GetSubMenu(main_menu, 0);
+
+	for (i = 0; i < 0x20; i++)
+		DeleteMenu(menu, MRU_MENU_SNA + i, MF_BYCOMMAND);
+
+	for (i = 0; i < 0x20; i++)
+		DeleteMenu(menu, MRU_MENU_TAP + i, MF_BYCOMMAND);
+
+	mru = search_mru(MRU_SNA);
+	i = 0;
+	AppendMenu(menu, MF_SEPARATOR, MRU_MENU_SNA + i++, NULL);
+	while (*mru != NULL)
+		AppendMenu(menu, MF_STRING, MRU_MENU_SNA + i++, *mru++);
+
+	mru = search_mru(MRU_TAP);
+	i = 0;
+	AppendMenu(menu, MF_SEPARATOR, MRU_MENU_TAP + i++, NULL);
+	while (*mru != NULL)
+		AppendMenu(menu, MF_STRING, MRU_MENU_TAP + i++, *mru++);
+}
+
 void set_dialog_status(DIALOG_ID id, int toggleset)
 {
 	MENUITEMINFO mii;
@@ -632,6 +674,8 @@ void open_db_file(char *fname)
 	else
 	{
 		set_database_caption(fname);
+		save_mru(MRU_DB, fname);
+		set_mru_menu();
 	}
 	disview_database_changed();
 }
@@ -1035,13 +1079,14 @@ LRESULT CALLBACK WindowProc(
 				{
 					//file menu
 					case ID_FILEMENU_LOAD:
-						{
+					{
 						START_REGS *start_regs;
 						set_wait_cursor();
 						start_regs = load();
 						if (start_regs)
 						{
-							//reset_machine();
+							set_mru_menu();
+								//reset_machine();
 							//load_ram(code);
 							emulate_start_game(start_regs);
 
@@ -1050,11 +1095,12 @@ LRESULT CALLBACK WindowProc(
 							disassemble_advanced();
 						}
 						unset_wait_cursor();
-						}
-						break;
+					}
+					break;
 					case ID_FILEMENU_LOADTAPE:
 						set_wait_cursor();
 						load_tape();
+						set_mru_menu();
 						unset_wait_cursor();
 						break;
 
@@ -1097,38 +1143,38 @@ LRESULT CALLBACK WindowProc(
 
 					//view menu
 					case ID_VIEW_BASIC:
-						toggle_dialog(basic_dialog, DLG_BASIC, ~GetMenuState(main_menu, ID_VIEW_BASIC, 0)&MF_CHECKED);
+						toggle_dialog(basic_dialog, DLG_BASIC, ~GetMenuState(main_menu, ID_VIEW_BASIC, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_COVERAGE:
-						toggle_dialog(coverage_window, DLG_COV, ~GetMenuState(main_menu, ID_VIEW_COVERAGE, 0)&MF_CHECKED);
+						toggle_dialog(coverage_window, DLG_COV, ~GetMenuState(main_menu, ID_VIEW_COVERAGE, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_FPU:
-						toggle_dialog(fpu_dialog, DLG_FPU, ~GetMenuState(main_menu, ID_VIEW_FPU, 0)&MF_CHECKED);
+						toggle_dialog(fpu_dialog, DLG_FPU, ~GetMenuState(main_menu, ID_VIEW_FPU, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_GFX:
-						toggle_dialog(zxgfx_dialog, DLG_ZXGFX, ~GetMenuState(main_menu, ID_VIEW_GFX, 0)&MF_CHECKED);
+						toggle_dialog(zxgfx_dialog, DLG_ZXGFX, ~GetMenuState(main_menu, ID_VIEW_GFX, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_STATS:
-						toggle_dialog(stats_dialog, DLG_STATS, ~GetMenuState(main_menu, ID_VIEW_STATS, 0)&MF_CHECKED);
+						toggle_dialog(stats_dialog, DLG_STATS, ~GetMenuState(main_menu, ID_VIEW_STATS, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_MEMORY:
-						toggle_dialog(mem_dialog, DLG_MEM, ~GetMenuState(main_menu, ID_VIEW_MEMORY, 0)&MF_CHECKED);
+						toggle_dialog(mem_dialog, DLG_MEM, ~GetMenuState(main_menu, ID_VIEW_MEMORY, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_PCTRACE:
-						toggle_dialog(pctrace_dialog, DLG_PCT, ~GetMenuState(main_menu, ID_VIEW_PCTRACE, 0)&MF_CHECKED);
+						toggle_dialog(pctrace_dialog, DLG_PCT, ~GetMenuState(main_menu, ID_VIEW_PCTRACE, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_REGISTERS:
-						toggle_dialog(reg_dialog, DLG_REG, ~GetMenuState(main_menu, ID_VIEW_REGISTERS, 0)&MF_CHECKED);
+						toggle_dialog(reg_dialog, DLG_REG, ~GetMenuState(main_menu, ID_VIEW_REGISTERS, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_STACK:
-						toggle_dialog(stack_dialog, DLG_STK, ~GetMenuState(main_menu, ID_VIEW_STACK, 0)&MF_CHECKED);
+						toggle_dialog(stack_dialog, DLG_STK, ~GetMenuState(main_menu, ID_VIEW_STACK, 0) & MF_CHECKED);
 						break;
 					case ID_VIEW_SYSVARS:
-						toggle_dialog(sysvar_dialog, DLG_SYSVAR, ~GetMenuState(main_menu, ID_VIEW_SYSVARS, 0)&MF_CHECKED);
+						toggle_dialog(sysvar_dialog, DLG_SYSVAR, ~GetMenuState(main_menu, ID_VIEW_SYSVARS, 0) & MF_CHECKED);
 						break;
 
 					case ID_VIEW_TAPEINFO:
-						toggle_dialog(tapeinfo_dialog, DLG_TAPEINFO, ~GetMenuState(main_menu, ID_VIEW_TAPEINFO, 0)&MF_CHECKED);
+						toggle_dialog(tapeinfo_dialog, DLG_TAPEINFO, ~GetMenuState(main_menu, ID_VIEW_TAPEINFO, 0) & MF_CHECKED);
 						break;
 
 					case ID_EMULATE_GO:
@@ -1139,10 +1185,10 @@ LRESULT CALLBACK WindowProc(
 
 					//help menu
 					case ID_HELP_ABOUT:
-						MessageBoxW(NULL,	L"Speccy Emulator and Decompiler.\n"
-											L"\xA9 Copyright 2020 James Shaw.\n"
-											L"All Rights Reserved.\n",
-											L"About", MB_OK);
+						MessageBoxW(NULL, L"Speccy Emulator and Decompiler.\n"
+							L"\xA9 Copyright 2020 James Shaw.\n"
+							L"All Rights Reserved.\n",
+							L"About", MB_OK);
 						break;
 
 					//database menu
@@ -1158,19 +1204,19 @@ LRESULT CALLBACK WindowProc(
 						DialogBox(dis_instance, (LPCTSTR)IDD_DATABASE_CREATE, hwnd, (DLGPROC)DatabaseCreateDialogProc);
 						break;
 					case ID_DATABASE_EXPORTASJSON:
-						{
+					{
 						char *fname = generic_save("JSON Files\0*.json\0", "Select JSON File to write", "json", get_db_name());
 						if (fname)
-						{ 
+						{
 							if (export_db(fname))
 								MessageBox(hwnd, "There was a problem writing the JSON.", "Error", MB_OK | MB_ICONERROR);
 							else
 								MessageBox(hwnd, "JSON export complete.", "Success", MB_OK | MB_ICONINFORMATION);
 						}
-						}
-						break;
+					}
+					break;
 					case ID_DATABASE_IMPORTASJSON:
-						{
+					{
 						char *fname = generic_load("JSON Files\0*.json\0", "Select JSON File", "json", NULL);
 						if (fname)
 						{
@@ -1185,10 +1231,10 @@ LRESULT CALLBACK WindowProc(
 								disview_database_changed();
 							}
 						}
-						}
-						break;
+					}
+					break;
 
-					//display menu
+				//display menu
 					case ID_DISPLAY_X1:
 						set_emu_size_scale(emu_window, 1);
 						break;
@@ -1204,27 +1250,27 @@ LRESULT CALLBACK WindowProc(
 
 					//popup menu
 					case ID_POPUP_BREAKPOINT:
-						{
+					{
 						int line = get_current_line();
 
-						if (toggle_breakpoint(get_pc_at_line(line))==0)
+						if (toggle_breakpoint(get_pc_at_line(line)) == 0)
 							set_breakpoint(get_pc_at_line(line));
-						}
-						update_display();
-						break;
+					}
+					update_display();
+					break;
 
 					case ID_POPUP_SETPC:
-						{
-						int start=0, end=0;
+					{
+						int start = 0, end = 0;
 						int line;
 						SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_GETSEL, (WPARAM)&start, (LPARAM)&end);
 						line = (int)SendDlgItemMessage(dis_dialog, IDC_LISTING, EM_LINEFROMCHAR, start, 0);
 						{
-						REG_PACK *regs = get_regs();
-						regs->pc = get_pc_at_line(line);
+							REG_PACK *regs = get_regs();
+							regs->pc = get_pc_at_line(line);
 						}
-						}
-						break;
+					}
+					break;
 
 					case ID_POPUP_NAME:
 						DialogBox(dis_instance, (LPCTSTR)IDD_LABELNAME, hwnd, (DLGPROC)LabelDialogProc);
@@ -1242,6 +1288,42 @@ LRESULT CALLBACK WindowProc(
 
 					case ID_POPUP_UNDEFINE:
 						break;
+
+					default:
+					{
+						int item = LOWORD(wParam);
+						if (item >= MRU_MENU_DBX && item <= MRU_MENU_DBX + 0x20)
+						{
+							MENUITEMINFO mii = { 0 }; mii.cbSize = sizeof mii;
+							char itemtext[1000];
+							mii.dwTypeData = itemtext;
+							mii.fMask = MIIM_STRING;
+							mii.cch = 1000;
+							GetMenuItemInfo(GetSubMenu(main_menu, 1), item, FALSE, &mii);
+							open_db_file(itemtext);
+						}
+						if (item >= MRU_MENU_TAP && item <= MRU_MENU_TAP + 0x20)
+						{
+							MENUITEMINFO mii = { 0 }; mii.cbSize = sizeof mii;
+							char itemtext[1000];
+							mii.dwTypeData = itemtext;
+							mii.fMask = MIIM_STRING;
+							mii.cch = 1000;
+							GetMenuItemInfo(GetSubMenu(main_menu, 0), item, FALSE, &mii);
+							load_tape_file(itemtext);
+						}
+						if (item >= MRU_MENU_SNA && item <= MRU_MENU_SNA + 0x20)
+						{
+							MENUITEMINFO mii = { 0 }; mii.cbSize = sizeof mii;
+							char itemtext[1000];
+							mii.dwTypeData = itemtext;
+							mii.fMask = MIIM_STRING;
+							mii.cch = 1000;
+							GetMenuItemInfo(GetSubMenu(main_menu, 0), item, FALSE, &mii);
+							emulate_start_game(load_snapshot_file(itemtext));
+							disassemble_advanced();
+						}
+					}
 				}
 			}
 			break;
@@ -2661,6 +2743,7 @@ void update_aux_display(void)
 
 	//update_disassembly_view();
 	//update_screen();
+	update_status_bar();
 
 	return;
 }
@@ -2784,6 +2867,7 @@ int WINAPI WinMain(
 	dis_window = CreateWindowEx(ex_style, specconv_class, "Speccy Decompiler", style, 50,50, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hInstance, 0);
 	main_menu = LoadMenu(hInstance, (LPCTSTR)IDR_MENU1);
 	SetMenu(dis_window, main_menu);
+
 	dis_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_DISDIALOG, dis_window, (DLGPROC)DialogProc);
 	GetWindowRect(dis_dialog, &rect);
 	AdjustWindowRectEx(&rect, style , TRUE, ex_style);
@@ -2871,7 +2955,7 @@ int WINAPI WinMain(
 	GetWindowRect(dis_window, &rect);
 	SetWindowPos(emu_window, NULL, rect.right, rect2.top, 0,0, SWP_NOSIZE);
 
-	//show_reg = show_mem = show_stk = show_fpu = show_cov = show_pct = 1;
+	set_mru_menu();
 
 	hourglass = LoadCursor(NULL, IDC_WAIT);
 

@@ -599,6 +599,7 @@ void SETTING_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	zx->name = db_strdup(res, sqlite3_column_text(stmt, 1));
 	zx->valueint = sqlite3_column_int(stmt, 2);
 	zx->valuestring = db_strdup(res, sqlite3_column_text(stmt, 3));
+	zx->time = sqlite3_column_double(stmt, 4);
 }
 
 void SETTING_map_out(ZX_SETTING *zx, sqlite3_stmt *stmt)
@@ -611,14 +612,14 @@ void SETTING_map_out(ZX_SETTING *zx, sqlite3_stmt *stmt)
 DB_RES *search_ZXSETTING(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_SETTING);
-	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring from zxsetting order by name;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring,time from zxsetting order by name;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(SETTING_map_in);
 }
 
 DB_RES *search_ZXSETTING_by_name(sqlite3 *db, char *name)
 {
 	SEARCH_PREAMBLE(ZX_SETTING);
-	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring from zxsetting where name = ? order by name;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,name,valueint,valuestring,time from zxsetting where name = ? order by name;", -1, &stmt, NULL);
 	sqlite3_bind_text(stmt, 1, name, -1, NULL);
 	SEARCH_EXECUTE(SETTING_map_in);
 }
@@ -629,13 +630,13 @@ int save_or_update_ZXSETTING(sqlite3 *db, ZX_SETTING *zx)
 
 	if (exists(db, "select count(*) from zxsetting where id = ?;", zx->id))
 	{
-		sqlite3_prepare_v2(db, "update zxsetting set (name,valueint,valuestring) = (?,?,?) where id = ?;", -1, &stmt, NULL);
+		sqlite3_prepare_v2(db, "update zxsetting set (time,name,valueint,valuestring) = (julianday('now'),?,?,?) where id = ?;", -1, &stmt, NULL);
 		sqlite3_bind_int(stmt, 4, zx->id);
 		sqlite3_set_last_insert_rowid(db, zx->id);
 	}
 	else
 	{
-		sqlite3_prepare_v2(db, "insert into zxsetting (name,valueint,valuestring) values (?,?,?);", -1, &stmt, NULL);
+		sqlite3_prepare_v2(db, "insert into zxsetting (time,name,valueint,valuestring) values (julianday('now'),?,?,?);", -1, &stmt, NULL);
 	}
 
 	SETTING_map_out(zx, stmt);
@@ -679,6 +680,10 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 	{ 6, "gfxtype",		"alter table zxtype add column gfxtype int;"\
 						"alter table zxtype add column gfxwidth int;"\
 						"alter table zxtype add column gfxheight int;" },
+	{ 7, "indexes",		"create index zxlabel_address on zxlabel (address);"\
+						"create index zxlabel_name on zxlabel (name);"\
+						"create index zxtype_address on zxtype (address);"},
+	{ 8, "settingtime",	"alter table zxsetting add column time real not null default 0;"},
 };
 
 //---------------------------------------------------------------------------------------

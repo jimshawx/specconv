@@ -104,6 +104,9 @@ void set_tape_position(int index);
 char *generic_load(char *filter, char *caption, char *defext, char *suggested);
 char *generic_save(char *filter, char *caption, char *defext, char *suggested);
 
+void load_tape_file(char *file);
+START_REGS *load_snapshot_file(char *file);
+
 unsigned char get_next_bit(int cycles);
 
 //#define TAPE_ON

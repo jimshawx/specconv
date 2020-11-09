@@ -111,8 +111,8 @@ void start_pc_trace(unsigned short pc)
 			{
 				over = sorter[j];
 
-				//early out (only works if sorted
-				//if (curr->end < curr->start) break;
+				//early out (only works if sorted)
+				if (curr->end < curr->start) break;
 
 				if (over->start >= curr->start && over->start < curr->end)
 				{
@@ -147,6 +147,8 @@ void start_pc_trace(unsigned short pc)
 	//for (int i = 0; i < node_idx; i++)
 	//	elog("%d->%d\n", nodes[i]->start, nodes[i]->end);
 	//elog("\n");
+
+	elog("saving %d...", node_idx);
 
 	//now the nodes contain all the code
 	//with those marked as branchtype == CALL as subroutines

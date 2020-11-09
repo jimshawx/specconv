@@ -13,6 +13,7 @@
 #include "emu.h"
 #include "dbgmem.h"
 #include "logger.h"
+#include "settings.h"
 
 #include "kubazip/zip.h"
 
@@ -1662,22 +1663,22 @@ int loadopts(char *fname, int type)
 	memset(&start_regs, 0, sizeof(START_REGS));
 
 	if (!_stricmp(p, ".sna") && type == 1)
-		load_sna(fname);
+	{	load_sna(fname); save_mru(MRU_SNA, fname); }
 	else if (!_stricmp(p, ".z80") && type == 1)
-		load_z80(fname);
+	{	load_z80(fname); save_mru(MRU_SNA, fname); }
 	else if (!_stricmp(p, ".tzx") && type == 0)
-		load_tzx(fname);
+	{	load_tzx(fname); save_mru(MRU_TAP, fname); }
 	else if (!_stricmp(p, ".tap") && type == 0)
-		load_tap(fname);
+	{	load_tap(fname); save_mru(MRU_TAP, fname); }
 	else if (!_stricmp(p, ".scr") && type == 1)
 	{
 		load_scr(fname);
 		return 1;
 	}
 	else if (!_stricmp(p, ".sp") && type == 1)
-		load_sp(fname);
+	{	load_sp(fname); save_mru(MRU_SNA, fname); }
 	else if (!_stricmp(p, ".zx") && type == 1)
-		load_sp(fname);
+	{	load_sp(fname); save_mru(MRU_SNA, fname); }
 	if (!_stricmp(p, ".zip"))
 	{
 		char *n = load_zip(fname, type);
@@ -1795,6 +1796,23 @@ int load_tape(void)
 		lastfilename[0]='\0';
 	}
 return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+START_REGS *load_snapshot_file(char *file)
+{
+	loadopts(file, 1);
+	return &start_regs;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void load_tape_file(char *file)
+{
+	loadopts(file, 1);
 }
 
 //---------------------------------------------------------------------------------------

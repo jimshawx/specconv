@@ -91,6 +91,7 @@ typedef struct
 	char *name;
 	int valueint;
 	char *valuestring;
+	ZXTIME time;
 } ZX_SETTING;
 
 void daos_init(void);
