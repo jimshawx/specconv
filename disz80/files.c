@@ -1651,7 +1651,7 @@ void load_scr(char *fname)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-int loadopts(char *fname, int type)
+static int loadopts(char *fname, int type, int insidezip)
 {
 	if (!fname) return 0;
 
@@ -1663,34 +1663,37 @@ int loadopts(char *fname, int type)
 	memset(&start_regs, 0, sizeof(START_REGS));
 
 	if (!_stricmp(p, ".sna") && type == 1)
-	{	load_sna(fname); save_mru(MRU_SNA, fname); }
+		load_sna(fname);
 	else if (!_stricmp(p, ".z80") && type == 1)
-	{	load_z80(fname); save_mru(MRU_SNA, fname); }
+		load_z80(fname);
 	else if (!_stricmp(p, ".tzx") && type == 0)
-	{	load_tzx(fname); save_mru(MRU_TAP, fname); }
+		load_tzx(fname);
 	else if (!_stricmp(p, ".tap") && type == 0)
-	{	load_tap(fname); save_mru(MRU_TAP, fname); }
+		load_tap(fname);
 	else if (!_stricmp(p, ".scr") && type == 1)
 	{
 		load_scr(fname);
 		return 1;
 	}
 	else if (!_stricmp(p, ".sp") && type == 1)
-	{	load_sp(fname); save_mru(MRU_SNA, fname); }
+		load_sp(fname);
 	else if (!_stricmp(p, ".zx") && type == 1)
-	{	load_sp(fname); save_mru(MRU_SNA, fname); }
+		load_sp(fname);
 	if (!_stricmp(p, ".zip"))
 	{
 		char *n = load_zip(fname, type);
 		int rv = 0;
 		if (n)
 		{
-			rv = loadopts(n, type);
+			save_mru(type == 1 ? MRU_SNA : MRU_TAP, fname);
+			rv = loadopts(n, type, TRUE);
 			_unlink(n);
 		}
 		return rv;
 	}
 	assert(_CrtCheckMemory());
+	if (!insidezip)
+		save_mru(type == 1 ? MRU_SNA : MRU_TAP, fname);
 
 	return 0;
 }
@@ -1739,7 +1742,7 @@ START_REGS *load(void)
 	{
 
 		strcpy_s(lastfilename, sizeof lastfilename, filename);
-		if (loadopts(filename, 1))
+		if (loadopts(filename, 1, FALSE))
 			return NULL;
 		return &start_regs;
 	}
@@ -1788,7 +1791,7 @@ int load_tape(void)
 		free_tape();
 		strcpy_s(tape_filename, sizeof tape_filename, filename);
 		strcpy_s(lastfilename, sizeof lastfilename, filename);
-		loadopts(tape_filename, 0);
+		loadopts(tape_filename, 0, FALSE);
 		return 1;
 	}
 	else
@@ -1803,7 +1806,7 @@ return 0;
 //---------------------------------------------------------------------------------------
 START_REGS *load_snapshot_file(char *file)
 {
-	loadopts(file, 1);
+	loadopts(file, 1, FALSE);
 	return &start_regs;
 }
 
@@ -1812,7 +1815,7 @@ START_REGS *load_snapshot_file(char *file)
 //---------------------------------------------------------------------------------------
 void load_tape_file(char *file)
 {
-	loadopts(file, 1);
+	loadopts(file, 1, FALSE);
 }
 
 //---------------------------------------------------------------------------------------

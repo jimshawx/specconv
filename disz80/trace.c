@@ -41,9 +41,53 @@ typedef struct BRANCH_NODE
 static BRANCH_NODE *nodes[65536];
 static int node_idx;
 
+
+static int nc(const void *s0, const void *s1)
+{
+	BRANCH_NODE *bs0 = *(BRANCH_NODE **)s0;
+	BRANCH_NODE *bs1 = *(BRANCH_NODE **)s1;
+	return (int)bs0->start - (int)bs1->start;
+}
+
+int dump_nodes_ok = 0;
+static void dump_nodes(void)
+{
+	DASM_RES res;
+
+	if (!dump_nodes_ok)
+		return;
+
+	static BRANCH_NODE *sorter[65536];
+	for (int i = 0; i < node_idx; i++)
+		sorter[i] = nodes[i];
+	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+
+	elog("nodes\n");
+	for (int i = 0; i < node_idx; i++)
+	{
+		BRANCH_NODE *n = sorter[i];
+		elog("--- %s %04X->%04X\n", n->branchtype == BT_CALL?"SUB":"", n->start, n->end);
+		int pc = n->start;
+		do
+		{
+			int size = DAsmEx((unsigned short)pc, &res);
+			//elog("%04X %-20s %s\n", pc, pc_to_label(pc, 0, 0), res.instr);
+			elog("%04X %s\n", pc, res.instr);
+			pc += size;
+		} while (pc < n->end);
+		if (n->taken) elog("-> %04X \n", n->taken->start);
+		if (n->nottaken)elog("fall through -> %04X\n", n->nottaken->start);
+	}
+	elog("\n");
+}
+
 static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
 {
 	if (start > 65535 || start < 0)
+		return NULL;
+
+	//don't bother tracing into the ROM
+	if (start < 16384)
 		return NULL;
 
 	for (int i = 0; i < node_idx; i++)
@@ -67,13 +111,6 @@ static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
 }
 
 static void trace(BRANCH_NODE *curr, int depth);
-
-int nc(const void *s0, const void *s1)
-{
-	BRANCH_NODE *bs0 = *(BRANCH_NODE **)s0;
-	BRANCH_NODE *bs1 = *(BRANCH_NODE **)s1;
-	return (int)bs0->start - (int)bs1->start;
-}
 
 void start_pc_trace(unsigned short pc)
 {
@@ -143,10 +180,7 @@ void start_pc_trace(unsigned short pc)
 		}
 	} while (dirty);
 
-	//elog("nodes\n");
-	//for (int i = 0; i < node_idx; i++)
-	//	elog("%d->%d\n", nodes[i]->start, nodes[i]->end);
-	//elog("\n");
+	dump_nodes();
 
 	elog("saving %d...", node_idx);
 
@@ -257,8 +291,12 @@ static void trace(BRANCH_NODE *curr, int depth)
 				curr->taken = new_node(target, BT_JR);
 				trace(curr->taken, depth+1);
 
-				curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-				trace(curr->nottaken, depth+1);
+				//if it's an unconditional jump (jr NN, 18 (24)) don't follow the drop through case
+				if (peek_fast((unsigned short)(pc - size)) != 0x18)
+				{
+					curr->nottaken = new_node(pc, BT_FALLTHROUGH);
+					trace(curr->nottaken, depth + 1);
+				}
 
 				return;
 
