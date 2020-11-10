@@ -26,13 +26,10 @@
 #define IDD_CREATEDABASE                130
 #define IDD_DATABASE_CREATE             130
 #define IDD_LABELNAME                   132
-#define IDD_LABELNAME1                  133
 #define IDD_GOTOADDRESS                 133
-#define IDD_DIALOG1                     134
 #define IDD_TAPEINFO                    134
-#define IDD_DIALOG2                     136
-#define IDD_DISCONTROL                  136
 #define IDD_DISCONTROLS                 136
+#define IDD_CONSOLE                     138
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -98,6 +95,8 @@
 #define IDC_FASTSCREEN2                 1064
 #define IDC_AUTOUPDATE                  1064
 #define IDC_BASICEDIT                   1065
+#define IDC_TOGGLE_STATS2               1065
+#define IDC_TOGGLE_CONSOLE              1065
 #define IDC_SYSVAREDIT                  1067
 #define IDC_BTN_RUN                     1068
 #define IDC_RUN_BASIC                   1069
@@ -136,7 +135,9 @@
 #define IDC_CANCELUPDATEGFX             1099
 #define IDC_EDIT1                       1100
 #define IDC_GFXNAME                     1100
+#define IDC_CONSOLEEDIT                 1100
 #define IDC_STATICGFXNAME               1101
+#define IDC_RICHEDIT21                  1102
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -180,14 +181,15 @@
 #define ID_POPUP_CODE                   40043
 #define ID_POPUP_UNDEFINE               40044
 #define ID_POPUP_DATA                   40045
+#define ID_VIEW_CONSOLE                 40046
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        138
-#define _APS_NEXT_COMMAND_VALUE         40046
-#define _APS_NEXT_CONTROL_VALUE         1102
+#define _APS_NEXT_RESOURCE_VALUE        140
+#define _APS_NEXT_COMMAND_VALUE         40047
+#define _APS_NEXT_CONTROL_VALUE         1103
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

@@ -56,6 +56,7 @@ HWND basic_dialog;
 HWND sysvar_dialog;
 HWND pctrace_dialog;
 HWND tapeinfo_dialog;
+HWND console_dialog;
 HMENU main_menu;
 HMENU popup_menu;
 HCURSOR hourglass, old_cursor;
@@ -88,6 +89,7 @@ void update_basic_view(void);
 void update_sysvars_view(void);
 void update_gfx_view(void);
 void update_tapeinfo_view(void);
+void update_console_view(void);
 
 static struct
 {
@@ -107,6 +109,7 @@ static struct
 	{0,ID_VIEW_SYSVARS, update_sysvars_view},
 	{0,ID_VIEW_GFX, update_gfx_view},
 	{0,ID_VIEW_TAPEINFO, update_tapeinfo_view},
+	{0,ID_VIEW_CONSOLE, update_console_view}
 };
 
 void set_rom_menu(int machine_no)
@@ -1746,28 +1749,6 @@ LRESULT CALLBACK BASICDialogProc(
 
 		case WM_SIZING:
 			{
-			/*
-			RECT edit;
-			RECT parent;
-			GetWindowRect(GetDlgItem(hwndDlg, IDC_BASICEDIT), &edit);
-			parent = *(RECT *)lParam;
-
-			ScreenToClient(hwndDlg, (LPPOINT)&edit);
-			ScreenToClient(hwndDlg, (LPPOINT)&edit.right);
-
-			ScreenToClient(hwndDlg, (LPPOINT)&parent);
-			ScreenToClient(hwndDlg, (LPPOINT)&parent.right);
-
-			char tmp[1000];
-			sprintf_s(tmp, 1000, "D (%d,%d)-(%d,%d) E (%d,%d)-(%d,%d) %d,%d\n", parent.left, parent.top, parent.right, parent.bottom, edit.left, edit.top, edit.right, edit.bottom, edit.right-parent.right, edit.bottom-parent.bottom);
-			OutputDebugString(tmp);
-
-			edit.right = parent.right - 18;
-			edit.bottom = parent.bottom - 20;
-
-			SetWindowPos(GetDlgItem(hwndDlg, IDC_BASICEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
-			*/
-		
 			RECT edit;
 			RECT parent;
 			GetWindowRect(GetDlgItem(hwndDlg, IDC_BASICEDIT), &edit);
@@ -1784,7 +1765,6 @@ LRESULT CALLBACK BASICDialogProc(
 			set_dialog_status(DLG_BASIC, 0);
 			ShowWindow(hwndDlg, SW_HIDE);
 			return 0;
-
 
 		case WM_COMMAND:
 			//button message
@@ -1806,6 +1786,129 @@ LRESULT CALLBACK BASICDialogProc(
 					}
 					break;
 			}
+			break;
+	}
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void exec_console_command(char *cmd)
+{
+	elog("[CONSOLE] exec: %s\n", cmd);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static WNDPROC old_console_richedit_proc;
+//---------------------------------------------------------------------------------------
+#define CONSOLE_PROMPT "> "
+LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	LRESULT result;
+
+	switch (uMsg)
+	{
+		case WM_ERASEBKGND:
+			return 1;
+
+		case WM_KEYDOWN:
+		{
+			GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+			CHARRANGE range;
+			range.cpMin = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+			range.cpMax = range.cpMin;
+			SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+
+			switch (wParam)
+			{
+				case VK_RETURN:
+				{
+					char command[1000];
+					*(WORD *)command = 1000;
+
+					int line = (int)SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0);
+					int size = (int)SendMessage(hwndDlg, EM_GETLINE, line, (LPARAM)command);
+					command[size] = '\0';
+					exec_console_command(command + strlen(CONSOLE_PROMPT));
+				}
+				break;
+			}
+		}
+		break;
+	}
+
+	result = CallWindowProc(old_console_richedit_proc, hwndDlg, uMsg, wParam, lParam);
+
+	switch (uMsg)
+	{
+		case WM_KEYDOWN:
+		{
+			switch (wParam)
+			{
+				case VK_RETURN:
+					SendMessage(hwndDlg, EM_REPLACESEL, 0, (LPARAM)CONSOLE_PROMPT);
+					break;
+			}
+		}
+	}
+
+	return result;
+}
+
+LRESULT CALLBACK ConsoleDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+			{
+				CHARFORMAT charfmt;
+
+				charfmt.cbSize = sizeof(CHARFORMAT);
+				charfmt.dwMask = CFM_CHARSET | CFM_FACE | CFM_SIZE | CFM_COLOR;
+				charfmt.dwEffects = 0;
+				charfmt.yHeight = 8 * 20;
+				charfmt.yOffset = 0;
+				charfmt.crTextColor = RGB(0, 255, 0);
+				charfmt.bCharSet = ANSI_CHARSET;
+				charfmt.bPitchAndFamily = 0;
+				strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
+
+				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETBKGNDCOLOR, 0, (LPARAM)RGB(0, 0, 0));
+
+				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+			}
+			break;
+		case WM_CTLCOLORDLG:
+			return (LRESULT)GetStockObject(BLACK_BRUSH);
+
+		case WM_SIZING:
+			{
+				RECT edit;
+				RECT parent;
+				GetWindowRect(GetDlgItem(hwndDlg, IDC_CONSOLEEDIT), &edit);
+				parent = *(RECT *)lParam;
+
+				edit.right = parent.right - 18;
+				edit.bottom = parent.bottom - 20;
+
+				SetWindowPos(GetDlgItem(hwndDlg, IDC_CONSOLEEDIT), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			}
+			break;
+
+		case WM_CLOSE:
+			set_dialog_status(DLG_CONSOLE, 0);
+			ShowWindow(hwndDlg, SW_HIDE);
 			break;
 	}
 	return 0;
@@ -2049,9 +2152,10 @@ LRESULT CALLBACK BreakPointProc(
 return 0;
 }
 
-static WNDPROC old_richedit_drop_proc;
 //----------------------------------------------------------------------------------------------------------
 //
+//----------------------------------------------------------------------------------------------------------
+static WNDPROC old_richedit_drop_proc;
 //----------------------------------------------------------------------------------------------------------
 LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -2406,6 +2510,10 @@ LRESULT CALLBACK CtlDialogProc(
 
 				case IDC_TOGGLE_TRACE:
 					toggle_dialog(pctrace_dialog, DLG_PCT, -1);
+					break;
+
+				case IDC_TOGGLE_CONSOLE:
+					toggle_dialog(console_dialog, DLG_CONSOLE, -1);
 					break;
 
 				case IDC_RESET_COVERAGE:
@@ -2797,6 +2905,8 @@ void update_tapeinfo_view(void)
 
 void update_gfx_view(void) {}
 
+void update_console_view(void) {}
+
 void update_display(void)
 {
 	for (int i = 0; i < sizeof dialog_status / sizeof dialog_status[0]; i++)
@@ -2988,6 +3098,10 @@ int WINAPI WinMain(
 	mem_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_MEMORY, dis_window, (DLGPROC)MemDialogProc);
 	stats_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_STATS, dis_window, (DLGPROC)StatsDialogProc);
 	pctrace_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_PCTRACE, dis_window, (DLGPROC)TraceDialogProc);
+	console_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_CONSOLE, dis_window, (DLGPROC)ConsoleDialogProc);
+
+	old_console_richedit_proc = (WNDPROC)GetWindowLongPtr(GetDlgItem(console_dialog, IDC_CONSOLEEDIT), GWLP_WNDPROC);
+	SetWindowLongPtr(GetDlgItem(console_dialog, IDC_CONSOLEEDIT), GWLP_WNDPROC, (LONG_PTR)ConsoleRichEditDialogProc);
 
 	old_richedit_drop_proc = (WNDPROC)GetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWLP_WNDPROC);
 	SetWindowLongPtr(GetDlgItem(dis_dialog, IDC_LISTING), GWLP_WNDPROC, (LONG_PTR)RichEditDialogProc);

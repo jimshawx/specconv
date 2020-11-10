@@ -61,12 +61,13 @@ BEGIN
         MENUITEM "&FPU",                        ID_VIEW_FPU
         MENUITEM "PC &Trace",                   ID_VIEW_PCTRACE
         MENUITEM "SYS&VARs",                    ID_VIEW_SYSVARS
-        MENUITEM "&Coverage",                   ID_VIEW_COVERAGE
+        MENUITEM "C&overage",                   ID_VIEW_COVERAGE
         MENUITEM "&Instruction Stats",          ID_VIEW_STATS
         MENUITEM "&BASIC",                      ID_VIEW_BASIC
         MENUITEM "&Stack",                      ID_VIEW_STACK
         MENUITEM "&Gfx",                        ID_VIEW_GFX
         MENUITEM "Ta&pe Info",                  ID_VIEW_TAPEINFO
+        MENUITEM "&Console",                    ID_VIEW_CONSOLE
     END
     POPUP "D&isplay"
     BEGIN
@@ -344,6 +345,16 @@ BEGIN
     PUSHBUTTON      "Stats",IDC_TOGGLE_STATS,7,133,39,14
     PUSHBUTTON      "Apply Coverage",IDC_APPLY_COVERAGE,21,185,57,14
     PUSHBUTTON      "Step Out",IDC_STEPOUT,48,63,50,14
+    PUSHBUTTON      "Console",IDC_TOGGLE_CONSOLE,47,133,39,14
+END
+
+IDD_CONSOLE DIALOGEX 0, 0, 455, 272
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+EXSTYLE WS_EX_TOOLWINDOW
+CAPTION "Console"
+FONT 8, "MS Shell Dlg", 400, 0, 0x0
+BEGIN
+    CONTROL         "",IDC_CONSOLEEDIT,"RichEdit20A",ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP,3,0,452,272
 END
 
 
@@ -488,6 +499,12 @@ BEGIN
         TOPMARGIN, 7
         BOTTOMMARGIN, 277
     END
+
+    IDD_CONSOLE, DIALOG
+    BEGIN
+        RIGHTMARGIN, 309
+        BOTTOMMARGIN, 176
+    END
 END
 #endif    // APSTUDIO_INVOKED
 
@@ -578,6 +595,11 @@ BEGIN
 END
 
 IDD_DISCONTROLS AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
+
+IDD_CONSOLE AFX_DIALOG_LAYOUT
 BEGIN
     0
 END
