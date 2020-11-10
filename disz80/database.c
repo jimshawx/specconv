@@ -165,7 +165,6 @@ static int exists(sqlite3 *db, char *sql, int value)
 	return count > 0;
 }
 
-
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -370,6 +369,7 @@ void LABEL_map_in(DB_RES *res, sqlite3_stmt *stmt)
 	zx->name = db_strdup(res, sqlite3_column_text(stmt, 3));
 	zx->dbid = sqlite3_column_int(stmt, 4);
 	zx->source = (ZX_SOURCE)sqlite3_column_int(stmt, 5);
+	zx->type = (ZX_LABELTYPE)sqlite3_column_int(stmt, 6);
 }
 
 void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
@@ -378,12 +378,13 @@ void LABEL_map_out(ZX_LABEL *zx, sqlite3_stmt *stmt)
 	sqlite3_bind_text(stmt, 2, zx->name, -1, NULL);
 	sqlite3_bind_int(stmt, 3, zx->dbid);
 	sqlite3_bind_int(stmt, 4, zx->source);
+	sqlite3_bind_int(stmt, 5, zx->type);
 }
 
 int save_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
 {
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "insert into zxlabel (time, address, name, dbid, source) values (julianday('now'), ?,?,?,?);", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "insert into zxlabel (time, address, name, dbid, source, type) values (julianday('now'), ?,?,?,?,?);", -1, &stmt, NULL);
 	LABEL_map_out(zx, stmt);
 	int err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE) eloglevel(LOG_ERROR, "[DB] ZXLABEL %s\n", sqlite3_errmsg(db));
@@ -401,14 +402,14 @@ void save_ZXLABEL_batch(sqlite3 *db, ZX_LABEL *labels, int count)
 DB_RES *search_ZXLABEL(sqlite3 *db)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source,type from zxlabel order by time;", -1, &stmt, NULL);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
 
 DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? and name = ? order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source,type from zxlabel where dbid = ? and name = ? order by time;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	sqlite3_bind_text(stmt, 2, name, -1, NULL);
 	SEARCH_EXECUTE(LABEL_map_in);
@@ -417,7 +418,7 @@ DB_RES *search_ZXLABEL_by_name(sqlite3 *db, int dbid, char *name)
 DB_RES *search_ZXLABEL_by_address(sqlite3 *db, int dbid, unsigned int address)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? and address = ? order by time;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source,type from zxlabel where dbid = ? and address = ? order by time;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	sqlite3_bind_int(stmt, 2, address);
 	SEARCH_EXECUTE(LABEL_map_in);
@@ -426,7 +427,7 @@ DB_RES *search_ZXLABEL_by_address(sqlite3 *db, int dbid, unsigned int address)
 DB_RES *search_ZXLABEL_by_dbid(sqlite3 *db, int dbid)
 {
 	SEARCH_PREAMBLE(ZX_LABEL);
-	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source from zxlabel where dbid = ? order by address;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "select id,time,address,name,dbid,source,type from zxlabel where dbid = ? order by address;", -1, &stmt, NULL);
 	sqlite3_bind_int(stmt, 1, dbid);
 	SEARCH_EXECUTE(LABEL_map_in);
 }
@@ -443,9 +444,9 @@ int update_ZXLABEL(sqlite3 *db, ZX_LABEL *zx)
 {
 	int err;
 	sqlite3_stmt *stmt;
-	sqlite3_prepare_v2(db, "update zxlabel set (time, address, name, dbid, source) = (julianday('now'),?,?,?,?) where id = ?;", -1, &stmt, NULL);
+	sqlite3_prepare_v2(db, "update zxlabel set (time, address, name, dbid, source, type) = (julianday('now'),?,?,?,?,?) where id = ?;", -1, &stmt, NULL);
 	LABEL_map_out(zx, stmt);
-	sqlite3_bind_int(stmt, 5, zx->id);
+	sqlite3_bind_int(stmt, 6, zx->id);
 	err = sqlite3_step(stmt);
 	if (err != SQLITE_DONE)
 		eloglevel(LOG_ERROR, "[DB] %s\n", sqlite3_errmsg(db));
@@ -684,6 +685,7 @@ const SCHEMA_UPGRADE schema_upgrades[] =
 						"create index zxlabel_name on zxlabel (name);"\
 						"create index zxtype_address on zxtype (address);"},
 	{ 8, "settingtime",	"alter table zxsetting add column time real not null default 0;"},
+	{ 9, "label type",	"alter table zxlabel add column type not null default 0;"},
 };
 
 //---------------------------------------------------------------------------------------

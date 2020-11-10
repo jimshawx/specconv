@@ -11,15 +11,8 @@
 #include "emu.h"
 #include "dasm.h"
 #include "trace.h"
+#include "coverage.h"
 #include "labels.h"
-
-typedef enum
-{
-	BT_FALLTHROUGH = 0,
-	BT_JP = 1,
-	BT_JR = 2,
-	BT_CALL = 3
-} BRANCH_TYPE;
 
 typedef struct BRANCH_NODE
 {
@@ -67,7 +60,7 @@ static void dump_nodes(void)
 	{
 		BRANCH_NODE *n = sorter[i];
 		elog("--- %s %04X->%04X\n", n->branchtype == BT_CALL?"SUB":"", n->start, n->end);
-		int pc = n->start;
+		unsigned int pc = n->start;
 		do
 		{
 			int size = DAsmEx((unsigned short)pc, &res);
@@ -87,8 +80,8 @@ static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
 		return NULL;
 
 	//don't bother tracing into the ROM
-	if (start < 16384)
-		return NULL;
+	//if (start < 16384)
+	//	return NULL;
 
 	for (int i = 0; i < node_idx; i++)
 	{
@@ -194,22 +187,26 @@ void start_pc_trace(unsigned short pc)
 		zxt.type = CODE;
 		zxt.address = nodes[i]->start;
 		zxt.size = nodes[i]->end - nodes[i]->start;
-		zxt.source = PCTRACE;
+		zxt.source = SR_PCTRACE;
 		if (zxt.address >= 16384)
 			make_code_with_size(zxt.source, zxt.address, zxt.size);
 
-		char name[100];
-		if (nodes[i]->branchtype == BT_CALL)
-			format_label(name, 100, nodes[i]->start, LBL_SUB);
-		else
-			format_label(name, 100, nodes[i]->start, LBL_JUMP);
+		if (nodes[i]->branchtype != BT_FALLTHROUGH)
+		{
+			char name[100];
+			if (nodes[i]->branchtype == BT_CALL)
+				format_label(name, 100, nodes[i]->start, LBL_SUB);
+			else
+				format_label(name, 100, nodes[i]->start, LBL_JUMP);
 
-		ZX_LABEL zxl = { 0 };
-		zxl.address = nodes[i]->start;
-		zxl.name = name;
-		zxl.source = PCTRACE;
-		if (zxl.address >= 16384)
-			make_label(zxl.name, zxl.source, zxl.address);
+			ZX_LABEL zxl = { 0 };
+			zxl.address = nodes[i]->start;
+			zxl.name = name;
+			zxl.source = SR_PCTRACE;
+			zxl.type = label_type_from_branch_type(nodes[i]->branchtype);
+			if (zxl.address >= 16384)
+				make_label(zxl.name, zxl.source, zxl.address, zxl.type);
+		}
 	}
 
 	bulk_insert_end();

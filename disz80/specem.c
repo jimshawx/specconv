@@ -28,6 +28,7 @@
 #include "ay8912.h"
 #include "basic.h"
 #include "coverage.h"
+#include "trace.h"
 #include "daos.h"
 #include "dbgmem.h"
 #include "disview.h"
@@ -868,7 +869,7 @@ LRESULT CALLBACK LabelDialogProc(
 					char labelname[MAX_LABEL_NAME_LEN];
 					SendDlgItemMessage(hwndDlg, IDC_LABELEDIT, WM_GETTEXT, MAX_LABEL_NAME_LEN, (LPARAM)labelname);
 
-					make_label(labelname, MANUAL, address);
+					make_label(labelname, SR_MANUAL, address, LT_SUB);
 
 					update_display();
 					disview_get_labels();
@@ -1018,17 +1019,17 @@ static void make_current_line_data(void)
 	if (get_type_at_address(address, &type))
 	{
 		if (type.type == CODE)
-			make_data(MANUAL, address, DAsmEx(address, NULL));
+			make_data(SR_MANUAL, address, DAsmEx(address, NULL));
 		else if (type.type == DEFW)
-			make_data(MANUAL, address, 2);
+			make_data(SR_MANUAL, address, 2);
 		else if (type.type != DEFB)
-			make_data(MANUAL, address, 1);
+			make_data(SR_MANUAL, address, 1);
 		else
-			make_dataw(MANUAL, address, 2);
+			make_dataw(SR_MANUAL, address, 2);
 	}
 	else
 	{
-		make_dataw(MANUAL, address, 2);
+		make_dataw(SR_MANUAL, address, 2);
 	}
 }
 
@@ -1039,7 +1040,7 @@ static void make_current_line_code(void)
 {
 	int line = get_current_line();
 	unsigned short address = get_pc_at_line(line);
-	make_code(MANUAL, address);
+	make_code(SR_MANUAL, address);
 }
 
 //---------------------------------------------------------------------------------------

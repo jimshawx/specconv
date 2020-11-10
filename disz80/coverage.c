@@ -7,8 +7,10 @@
 
 #include "coverage.h"
 #include "daos.h"
-#include "dbgmem.h"
+#include "trace.h"
 #include "labels.h"
+#include "dbgmem.h"
+
 
 //---------------------------------------------------------------------------------------
 //
@@ -81,7 +83,7 @@ void apply_coverage(void)
 			zx.id = 0;
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc;
-			zx.source = COVERAGE;
+			zx.source = SR_COVERAGE;
 			zx.type = CODE;
 			//save_type(&zx);
 			make_code_with_size(zx.source, zx.address, zx.size);
@@ -98,7 +100,7 @@ void apply_coverage(void)
 			zx.id = 0;
 			zx.address = (unsigned short)pc;
 			zx.size = scan - pc;
-			zx.source = COVERAGE;
+			zx.source = SR_COVERAGE;
 			zx.type = DEFB;
 			//save_type(&zx);
 			make_data(zx.source, zx.address, zx.size);
@@ -123,17 +125,18 @@ void apply_coverage(void)
 		if (jumptargets[i].count)
 		{
 			char label[100];
-			if (jumptargets[i].type == JUMP)
+			if (jumptargets[i].type == JT_JUMP)
 				format_label(label, 100, (unsigned short)i, LBL_JUMP);
-			else if (jumptargets[i].type == CALL)
+			else if (jumptargets[i].type == JT_CALL)
 				format_label(label, 100, (unsigned short)i, LBL_SUB);
 			else
 				assert(0);
 
 			zx.address = (unsigned short)i;
 			zx.name = label;
-			zx.source = COVERAGE;
-			make_label(zx.name, zx.source, zx.address);
+			zx.source = SR_COVERAGE;
+			zx.type = label_type_from_jump_type(jumptargets[i].type);
+			make_label(zx.name, zx.source, zx.address, zx.type);
 		}
 	}
 

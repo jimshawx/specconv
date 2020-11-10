@@ -10,6 +10,8 @@
 #include "database.h"
 #include "logger.h"
 #include "dbgmem.h"
+#include "coverage.h"
+#include "trace.h"
 #include "labels.h"
 
 static sqlite3 *database = NULL;
@@ -273,6 +275,8 @@ int export_db(char *filename)
 		cJSON *label = cJSON_CreateObject();
 		cJSON_AddNumberToObject(label, "address", l->address);
 		cJSON_AddStringToObject(label, "name", l->name);
+		cJSON_AddNumberToObject(label, "type", l->type);
+		cJSON_AddNumberToObject(label, "source", l->source);
 		cJSON_AddItemToArray(jsonlabels, label);
 	}
 
@@ -284,6 +288,13 @@ int export_db(char *filename)
 		cJSON_AddNumberToObject(type, "address", t->address);
 		cJSON_AddNumberToObject(type, "size", t->size);
 		cJSON_AddNumberToObject(type, "type", t->type);
+		cJSON_AddNumberToObject(type, "source", t->source);
+		if (type->type == GFX)
+		{
+			cJSON_AddNumberToObject(type, "gfxtype", t->gfxtype);
+			cJSON_AddNumberToObject(type, "gfxwidth", t->gfxwidth);
+			cJSON_AddNumberToObject(type, "gfxheight", t->gfxheight);
+		}
 		cJSON_AddItemToArray(jsontypes, type);
 	}
 
@@ -357,8 +368,12 @@ int import_db(char *filename)
 		{
 			cJSON *jaddress = cJSON_GetObjectItemCaseSensitive(label, "address");
 			cJSON *jname = cJSON_GetObjectItemCaseSensitive(label, "name");
+			cJSON *jsource = cJSON_GetObjectItemCaseSensitive(label, "source");
+			cJSON *jtype = cJSON_GetObjectItemCaseSensitive(label, "type");
 			if (!cJSON_IsNumber(jaddress) ||
 				!cJSON_IsString(jname) ||
+				!cJSON_IsString(jsource) ||
+				!cJSON_IsString(jtype) ||
 				jname->valuestring == NULL)
 				goto fail;
 
@@ -366,6 +381,8 @@ int import_db(char *filename)
 			zx.address = (unsigned short)jaddress->valueint;
 			zx.name = jname->valuestring;
 			zx.dbid = databaseid;
+			zx.source = (ZX_SOURCE)jsource->valueint;
+			zx.type = (ZX_LABELTYPE)jtype->valueint;
 
 			if (save_ZXLABEL(database, &zx) == -1)
 				goto fail;
@@ -380,17 +397,35 @@ int import_db(char *filename)
 			cJSON *jaddress = cJSON_GetObjectItemCaseSensitive(type, "address");
 			cJSON *jsize = cJSON_GetObjectItemCaseSensitive(type, "size");
 			cJSON *jtype = cJSON_GetObjectItemCaseSensitive(type, "type");
+			cJSON *jsource = cJSON_GetObjectItemCaseSensitive(type, "source");
 
 			if (!cJSON_IsNumber(jaddress) ||
 				!cJSON_IsNumber(jsize) ||
-				!cJSON_IsNumber(jtype))
+				!cJSON_IsNumber(jtype) ||
+				!cJSON_IsNumber(jsource))
 				goto fail;
 
 			ZX_TYPE zx = { 0 };
 			zx.address = (unsigned short)jaddress->valueint;
 			zx.size = (unsigned short)jsize->valueint;
 			zx.type = (ZX_DATA_TYPE)jtype->valueint;
+			zx.source = (ZX_SOURCE)jsource->valueint;
 			zx.dbid = databaseid;
+			if (zx.type == GFX)
+			{
+				cJSON *jgfxtype = cJSON_GetObjectItemCaseSensitive(type, "gfxtype");
+				cJSON *jgfxwidth = cJSON_GetObjectItemCaseSensitive(type, "gfxwidth");
+				cJSON *jgfxheight = cJSON_GetObjectItemCaseSensitive(type, "gfxheight");
+
+				if (!cJSON_IsNumber(jgfxtype) ||
+					!cJSON_IsNumber(jgfxwidth) ||
+					!cJSON_IsNumber(jgfxheight))
+					goto fail;
+
+				zx.gfxtype = (ZX_GFX_TYPE)jgfxtype->valueint;
+				zx.gfxwidth = (short)jgfxwidth->valueint;
+				zx.gfxheight = (short)jgfxheight->valueint;
+			}
 
 			if (save_ZXTYPE(database, &zx) == 01)
 				goto fail;

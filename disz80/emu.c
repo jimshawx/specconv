@@ -408,13 +408,13 @@ return t;
 
 static unsigned short inline jumptargetJ(unsigned short target)
 {
-	mark_jump(target, JUMP);
+	mark_jump(target, JT_JUMP);
 	return target;
 }
 
 static unsigned short inline jumptargetC(unsigned short target)
 {
-	mark_jump(target, CALL);
+	mark_jump(target, JT_CALL);
 	return target;
 }
 

@@ -13,6 +13,8 @@
 #include "machine.h"
 #include "logger.h"
 #include "dbgmem.h"
+#include "coverage.h"
+#include "trace.h"
 #include "labels.h"
 
 //---------------------------------------------------------------------------------------
@@ -443,7 +445,8 @@ static void save_sysvar(const SYSVAR *sv)
 	ZX_LABEL label = { 0 };
 	label.address = sv->address;
 	label.name = (char *)sv->name;
-	label.source = LIBRARY;
+	label.source = SR_LIBRARY;
+	label.type = LT_DATA;
 	save_label(&label);
 
 	ZX_TYPE type = { 0 };
@@ -453,7 +456,7 @@ static void save_sysvar(const SYSVAR *sv)
 	else
 		type.type = DEFB;
 	type.size = sv->size;
-	type.source = LIBRARY;
+	type.source = SR_LIBRARY;
 	save_type(&type);
 }
 

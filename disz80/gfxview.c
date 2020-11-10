@@ -406,7 +406,8 @@ static void load_gfx_list(HWND hwndDlg)
 			memset(&label, 0, sizeof label);
 			label.address = type->address;
 			label.name = text;
-			label.source = MANUAL;
+			label.source = SR_MANUAL;
+			label.type = LT_DATA;
 			save_label(&label);
 		}
 		type++;
@@ -538,8 +539,9 @@ LRESULT CALLBACK GfxDialogProc(
 							}
 							ZX_LABEL label = { 0 };
 							label.address = (unsigned short)curr_offset;
-							label.source = MANUAL;
+							label.source = SR_MANUAL;
 							label.name = text;
+							label.type = LT_DATA;
 
 							ZX_LABEL existing_label;
 							if (get_label_by_name(text, &existing_label))
@@ -550,7 +552,7 @@ LRESULT CALLBACK GfxDialogProc(
 									if (mb != MB_OK)
 										break;
 									existing_label.address = (unsigned short)curr_offset;
-									existing_label.source = MANUAL;
+									existing_label.source = SR_MANUAL;
 									save_label(&existing_label);
 								}
 							}
@@ -577,7 +579,7 @@ LRESULT CALLBACK GfxDialogProc(
 							type.gfxheight = (unsigned short)curr_height;
 							type.gfxtype = screen_format + (use_attributes * ATTRIBUTES);
 							type.size = get_gfx_size(screen_format + use_attributes * ATTRIBUTES, curr_width, curr_height);
-							type.source = MANUAL;
+							type.source = SR_MANUAL;
 							type.type = GFX;
 
 							ZX_TYPE existing_type;

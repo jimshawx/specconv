@@ -14,8 +14,10 @@ typedef enum
 } LABEL_TYPE;
 
 void format_label(char *dst, size_t len, unsigned short address, LABEL_TYPE type);
+ZX_LABELTYPE label_type_from_jump_type(JUMP_TYPE jumptype);
+ZX_LABELTYPE label_type_from_branch_type(BRANCH_TYPE branchtype);
 
-void make_label(const char *labelname, ZX_SOURCE source, unsigned short address);
+void make_label(const char *labelname, ZX_SOURCE source, unsigned short address, ZX_LABELTYPE type);
 void make_code(ZX_SOURCE source, unsigned short address);
 void make_code_with_size(ZX_SOURCE source, unsigned short address, unsigned int size);
 void make_data(ZX_SOURCE source, unsigned short address, unsigned int size);

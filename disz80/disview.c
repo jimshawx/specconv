@@ -24,9 +24,9 @@ extern HWND dis_dialog;
 #include "logger.h"
 #include "daos.h"
 #include "basic.h"
-#include "labels.h"
 #include "coverage.h"
 #include "trace.h"
+#include "labels.h"
 #include "breakpoint.h"
 #include "gfxview.h"
 #include "perf.h"
@@ -641,14 +641,14 @@ void disview_apply_coverage(void)
 			//the interrupt routine
 			char imname[100];
 			sprintf_s(imname, 100, "INT_%04X", im);
-			make_label(imname, PCTRACE, im);
-			make_code(PCTRACE, im);
+			make_label(imname, SR_PCTRACE, im, LT_JUMP);
+			make_code(SR_PCTRACE, im);
 
 			//the interrupt vector table
 			iv &= 0xff00;
 			sprintf_s(imname, 100, "INTVEC_%04X", iv);
-			make_label(imname, PCTRACE, iv);
-			make_dataw(PCTRACE, iv, iv >= 0xff00 ? (65535 - iv) + 1 : 257);
+			make_label(imname, SR_PCTRACE, iv, LT_DATA);
+			make_dataw(SR_PCTRACE, iv, iv >= 0xff00 ? (65535 - iv) + 1 : 257);
 		}
 
 		compute_data_access();
@@ -869,9 +869,9 @@ static void compute_data_access(void)
 			if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
 			{
 				if (pc+1 < 16384)
-					make_data(LIBRARY, (unsigned short)(pc + 1), 1);
+					make_data(SR_LIBRARY, (unsigned short)(pc + 1), 1);
 				else
-					make_data(DATAACCESS, (unsigned short)(pc + 1), 1);
+					make_data(SR_DATAACCESS, (unsigned short)(pc + 1), 1);
 				pc += 2;
 			}
 			else if (peek_fast((unsigned short)pc) == 0xEF)//rst 28h, 239 - 'FP-CALC' fp math handler, ending with 38h end-calc
@@ -884,7 +884,7 @@ static void compute_data_access(void)
 				unsigned int i = pc;
 				while (i < 65536)
 				{
-					ZX_SOURCE source = i < 16384 ? LIBRARY : DATAACCESS;
+					ZX_SOURCE source = i < 16384 ? SR_LIBRARY : SR_DATAACCESS;
 					make_datac(source, (unsigned short)i, 1);
 					unsigned char op = peek_fast((unsigned short)i);
 					if (op == 0x34)
@@ -917,19 +917,19 @@ static void compute_data_access(void)
 				{
 					//data src
 					case M_DSRCW:
-						make_dataw(DATAACCESS, target, 2);
+						make_dataw(SR_DATAACCESS, target, 2);
 						break;
 					//data src
 					case M_DSRCB:
-						make_data(DATAACCESS, target, 1);
+						make_data(SR_DATAACCESS, target, 1);
 						break;
 					//data dest
 					case M_DDSTW:
-						make_dataw(DATAACCESS, target, 2);
+						make_dataw(SR_DATAACCESS, target, 2);
 						break;
 					//data dest
 					case M_DDSTB:
-						make_data(DATAACCESS, target, 1);
+						make_data(SR_DATAACCESS, target, 1);
 						break;
 				}
 
@@ -1097,13 +1097,13 @@ void disassemble_advanced(void)
 		builtin_code_type.address = 0;
 		builtin_code_type.size = 16384;
 		builtin_code_type.type = CODE;
-		builtin_code_type.source = BUILTIN;
+		builtin_code_type.source = SR_BUILTIN;
 
 		static ZX_TYPE builtin_default_type = { 0 };
 		builtin_default_type.address = 16384;
 		builtin_default_type.size = 49152;
 		builtin_default_type.type = DEFB;
-		builtin_default_type.source = BUILTIN;
+		builtin_default_type.source = SR_BUILTIN;
 		
 		for (int i = 0; i < 16384; i++)
 			types[i] = &builtin_code_type;

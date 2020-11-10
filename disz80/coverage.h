@@ -15,8 +15,8 @@ typedef enum
 
 typedef enum
 {
-	CALL,
-	JUMP,
+	JT_CALL,
+	JT_JUMP,
 } JUMP_TYPE;
 
 #endif
