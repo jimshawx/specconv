@@ -1342,8 +1342,7 @@ LRESULT CALLBACK WindowProc(
 			RECT rect;
 			GetWindowRect(dis_window, &rect);
 			MoveWindow(status_window, 0, rect.bottom, 0, 0, TRUE);
-
-			return DefWindowProc(hwnd, uMsg, wParam, lParam);
+			break;
 
 		default:
 			return DefWindowProc(hwnd, uMsg, wParam, lParam);
@@ -2279,7 +2278,12 @@ LRESULT CALLBACK DisDialogProc(
 
 				//extend the list box
 				SetWindowPos(GetDlgItem(hwndDlg, IDC_LISTING), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
-			}
+
+				//extend the labels box
+				GetWindowRect(GetDlgItem(hwndDlg, IDC_LABELS), &edit);
+				edit.bottom = parent.bottom - 20 - 14;
+				SetWindowPos(GetDlgItem(hwndDlg, IDC_LABELS), NULL, 0, 0, edit.right-edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
 	}
 
 	return 0;
