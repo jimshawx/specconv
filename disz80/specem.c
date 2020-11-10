@@ -43,6 +43,7 @@
 HWND dis_window;
 HWND coverage_window;
 HWND dis_dialog;
+HWND disctl_dialog;
 HWND stats_dialog;
 HWND mem_dialog;
 HWND reg_dialog;
@@ -1334,10 +1335,20 @@ LRESULT CALLBACK WindowProc(
 				update_aux_display();
 			break;
 
+		case WM_SIZING:
+			SendMessage(dis_dialog, WM_SIZING, wParam, lParam);
+			SendMessage(disctl_dialog, WM_SIZING, wParam, lParam);
+
+			RECT rect;
+			GetWindowRect(dis_window, &rect);
+			MoveWindow(status_window, 0, rect.bottom, 0, 0, TRUE);
+
+			return DefWindowProc(hwnd, uMsg, wParam, lParam);
+
 		default:
 			return DefWindowProc(hwnd, uMsg, wParam, lParam);
 	}
-return 0;
+	return 0;
 }
 
 //---------------------------------------------------------------------------------------
@@ -2148,11 +2159,11 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 
 return result;
 }
+
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-
-LRESULT CALLBACK DialogProc(
+LRESULT CALLBACK DisDialogProc(
   HWND hwndDlg,  // handle to dialog box
   UINT uMsg,     // message
   WPARAM wParam, // first message parameter
@@ -2179,13 +2190,6 @@ LRESULT CALLBACK DialogProc(
 			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
-
-			//put the symbols on the tape buttons
-			SetDlgItemTextW(hwndDlg, IDC_PLAY_TAPE, L"\x23f5\xfe0e");
-			SetDlgItemTextW(hwndDlg, IDC_STOP_TAPE, L"\x23f9\xfe0e");
-			SetDlgItemTextW(hwndDlg, IDC_REW_TAPE, L"\x23ea\xfe0e");
-			SetDlgItemTextW(hwndDlg, IDC_FF_TAPE, L"\x23e9\xfe0e");
-			SetDlgItemTextW(hwndDlg, IDC_RESET_TAPE, L"\x23ee\xfe0e");
 
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, WM_SETTEXT, 0, (LPARAM)"");
 			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_EXLIMITTEXT, 0, 65536*256);
@@ -2216,6 +2220,116 @@ LRESULT CALLBACK DialogProc(
 			//button message
 			switch (LOWORD(wParam))
 			{
+				case IDC_LABELS:
+				{
+					if (HIWORD(wParam) == LBN_DBLCLK)
+					{
+						char label[100];
+						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETCURSEL, 0, 0);
+						SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETTEXT, sel, (LPARAM)label);
+						disview_skip_to_label(label);
+					}
+				}
+				break;
+			}
+			break;
+
+		//case WM_NOTIFY:
+		//{
+		//	if (wParam == IDC_LISTING)
+		//	{
+		//		NMHDR *nmhdr = (NMHDR *)lParam;
+
+		//		if (nmhdr->code == EN_LINK)
+		//		{
+		//			ENLINK *enlink = (ENLINK *)lParam;
+		//			TEXTRANGE range = { 0 };
+		//			range.chrg = enlink->chrg;
+		//			char txt[1000];
+		//			range.lpstrText = txt;
+		//			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_GETTEXTRANGE, 0, (LPARAM)&range);
+		//			elog("linky %s\n", txt);
+
+		//			if (enlink->msg == WM_LBUTTONDOWN)
+		//			{
+		//				elog("clicky!\n");
+		//			}
+
+		//			elog("%u\n", nmhdr->code);
+		//		}
+		//	}
+		//	break;
+		//}
+
+		case WM_SIZING:
+			{
+				RECT edit;
+				RECT parent;
+				GetWindowRect(GetDlgItem(hwndDlg, IDC_LISTING), &edit);
+				parent = *(RECT *)lParam;
+
+				RECT ctl;
+				GetWindowRect(disctl_dialog, &ctl);
+
+				edit.right = parent.right - 18 - (ctl.right - ctl.left);
+				edit.bottom = parent.bottom - 20 - 14;//20 for some space, extra 14 for status bar
+
+				//extend the dialog
+				SetWindowPos(hwndDlg, NULL, 0, 0, (parent.right - parent.left) - (ctl.right - ctl.left) - 10, (parent.bottom - parent.top), SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+
+				//extend the list box
+				SetWindowPos(GetDlgItem(hwndDlg, IDC_LISTING), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+			}
+	}
+
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+LRESULT CALLBACK CtlDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+
+	lParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			//put the symbols on the tape buttons
+			SetDlgItemTextW(hwndDlg, IDC_PLAY_TAPE, L"\x23f5\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_STOP_TAPE, L"\x23f9\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_REW_TAPE, L"\x23ea\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_FF_TAPE, L"\x23e9\xfe0e");
+			SetDlgItemTextW(hwndDlg, IDC_RESET_TAPE, L"\x23ee\xfe0e");
+		}
+		return 0;
+
+		case WM_PAINT:
+		{
+			PAINTSTRUCT paint = { 0 };
+			int e;
+			paint.hdc = (HDC)wParam;
+			e;
+			if (GetUpdateRect(hwndDlg, &paint.rcPaint, TRUE))
+			{
+				BeginPaint(hwndDlg, &paint);
+//				e=FillRect(paint.hdc, &paint.rcPaint, background);
+				EndPaint(hwndDlg, &paint);
+			}
+		}
+		break;
+
+		case WM_COMMAND:
+			//button message
+			switch (LOWORD(wParam))
+			{
 				case IDOK:
 				case IDCANCEL:
 					quit = 1;
@@ -2224,7 +2338,7 @@ LRESULT CALLBACK DialogProc(
 				case IDC_GO:
 					go();
 					break;
-					
+
 				case IDC_STOP:
 					stop();
 					break;
@@ -2335,7 +2449,7 @@ LRESULT CALLBACK DialogProc(
 					toggle_fastscreen();
 					update_status_bar();
 					{
-						
+
 					}
 					break;
 
@@ -2343,60 +2457,20 @@ LRESULT CALLBACK DialogProc(
 					auto_update ^= 1;
 					update_status_bar();
 					break;
-
-				case IDC_LABELS:
-				{
-					if (HIWORD(wParam) == LBN_DBLCLK)
-					{
-						char label[100];
-						int sel = (int)SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETCURSEL, 0, 0);
-						SendDlgItemMessage(hwndDlg, IDC_LABELS, LB_GETTEXT, sel, (LPARAM)label);
-						disview_skip_to_label(label);
-					}
-				}
-				break;
 			}
 			break;
-			/*
-		case WM_RBUTTONDOWN:
+
+		case WM_SIZING:
 			{
-			POINT p;
-			p.x = LOWORD(lParam);
-			p.y = HIWORD(lParam);
-			ClientToScreen(hwndDlg, &p);
-			TrackPopupMenu(GetSubMenu(popup_menu,0), TPM_CENTERALIGN|TPM_TOPALIGN|TPM_RIGHTBUTTON, p.x, p.y, 0, dis_window, NULL);
+				RECT parent = *(RECT *)lParam;
+				RECT dlgrect;
+				GetWindowRect(hwndDlg, &dlgrect);
+				SetWindowPos(hwndDlg, NULL, (parent.right - parent.left) - (dlgrect.right - dlgrect.left) - 18, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 			}
 			break;
-			*/
-		//case WM_NOTIFY:
-		//{
-		//	if (wParam == IDC_LISTING)
-		//	{
-		//		NMHDR *nmhdr = (NMHDR *)lParam;
-
-		//		if (nmhdr->code == EN_LINK)
-		//		{
-		//			ENLINK *enlink = (ENLINK *)lParam;
-		//			TEXTRANGE range = { 0 };
-		//			range.chrg = enlink->chrg;
-		//			char txt[1000];
-		//			range.lpstrText = txt;
-		//			SendDlgItemMessage(hwndDlg, IDC_LISTING, EM_GETTEXTRANGE, 0, (LPARAM)&range);
-		//			elog("linky %s\n", txt);
-
-		//			if (enlink->msg == WM_LBUTTONDOWN)
-		//			{
-		//				elog("clicky!\n");
-		//			}
-
-		//			elog("%u\n", nmhdr->code);
-		//		}
-		//	}
-		//	break;
-		//}
 	}
 
-return 0;
+	return 0;
 }
 
 static char mem_text[210000+100000];
@@ -2857,22 +2931,28 @@ int WINAPI WinMain(
 	clas.hInstance = hInstance;
 	clas.hIcon = LoadIcon(hInstance, (LPCSTR)IDI_ZXICON);
 	clas.hCursor = NULL;
-	clas.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);
+	clas.hbrBackground = GetSysColorBrush(COLOR_3DFACE);
 	clas.lpszMenuName = NULL;
 	clas.lpszClassName = specconv_class;
 	clas.hIconSm = 0;
 	RegisterClassEx(&clas);
 
 	ex_style=0;
-	style = WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_VISIBLE;
+	style = WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_VISIBLE|WS_SIZEBOX;
 	dis_window = CreateWindowEx(ex_style, specconv_class, "Speccy Decompiler", style, 50,50, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hInstance, 0);
 	main_menu = LoadMenu(hInstance, (LPCTSTR)IDR_MENU1);
 	SetMenu(dis_window, main_menu);
 
-	dis_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_DISDIALOG, dis_window, (DLGPROC)DialogProc);
+	dis_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_DISDIALOG, dis_window, (DLGPROC)DisDialogProc);
+	disctl_dialog = CreateDialogW(hInstance, (LPCWSTR)IDD_DISCONTROLS, dis_window, (DLGPROC)CtlDialogProc);
 	GetWindowRect(dis_dialog, &rect);
+	GetWindowRect(disctl_dialog, &rect2);
+	rect.right += rect2.right - rect2.left;
 	AdjustWindowRectEx(&rect, style , TRUE, ex_style);
 	SetWindowPos(dis_window, NULL, 0,0, rect.right - rect.left, rect.bottom - rect.top, SWP_NOMOVE|SWP_NOZORDER);
+	GetWindowRect(dis_dialog, &rect);
+	SetWindowPos(disctl_dialog, NULL, rect.right-rect.left, 0, 0, 0, SWP_NOSIZE|SWP_NOZORDER);
+
 	set_database_caption(NULL);
 
 	clas.lpfnWndProc = EmuWindowProc;
@@ -2940,6 +3020,7 @@ int WINAPI WinMain(
 	popup_menu = LoadMenu(hInstance, (LPCTSTR)IDR_POPUP);
 
 	ShowWindow(dis_dialog, SW_SHOWNORMAL);
+	ShowWindow(disctl_dialog, SW_SHOWNORMAL);
 	ShowWindow(dis_window, nCmdShow);
 	ShowWindow(emu_window, SW_SHOWNORMAL);
 	ShowWindow(coverage_window, SW_SHOWNORMAL);
@@ -3023,7 +3104,7 @@ int WINAPI WinMain(
 				break;
 			}
 		
-			if (!IsDialogMessage(dis_dialog, &msg))
+			if (!IsDialogMessage(dis_dialog, &msg) && !IsDialogMessage(disctl_dialog, &msg))
 			{
 				TranslateMessage(&msg);
 				DispatchMessage(&msg);

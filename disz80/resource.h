@@ -30,6 +30,9 @@
 #define IDD_GOTOADDRESS                 133
 #define IDD_DIALOG1                     134
 #define IDD_TAPEINFO                    134
+#define IDD_DIALOG2                     136
+#define IDD_DISCONTROL                  136
+#define IDD_DISCONTROLS                 136
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -182,7 +185,7 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        136
+#define _APS_NEXT_RESOURCE_VALUE        138
 #define _APS_NEXT_COMMAND_VALUE         40046
 #define _APS_NEXT_CONTROL_VALUE         1102
 #define _APS_NEXT_SYMED_VALUE           104
