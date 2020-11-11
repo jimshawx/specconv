@@ -12,6 +12,7 @@
 
 #include "machine.h"
 #include "files.h"
+#include "daos.h"
 #include "disview.h"
 #include "emu.h"
 #include "dbgmem.h"

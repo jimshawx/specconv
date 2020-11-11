@@ -1794,9 +1794,326 @@ LRESULT CALLBACK BASICDialogProc(
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-void exec_console_command(char *cmd)
+typedef enum
 {
-	elog("[CONSOLE] exec: %s\n", cmd);
+	COMMAND,
+	ASSEMBLY,
+} CONSOLE_MODE;
+
+typedef struct
+{
+	CONSOLE_MODE mode;
+	unsigned short pc;
+	unsigned short mem;
+} CONSOLE_STATE;
+
+static CONSOLE_STATE console_state = { COMMAND,0,0 };
+
+typedef struct
+{
+	char cmd[1000];
+	char *tokens[100];
+	int n_tokens;
+} PARMS;
+
+//---------------------------------------------------------------------------------------
+//
+//int number(char *num)
+//{
+//	if (num[0] == '$')
+//		return strtol(num + 1, NULL, 16);
+//
+//	size_t s = strlen(num);
+//	if (s == 0) return 0;
+//	
+//	s--;
+//	if (num[s] == 'd' || num[s] == 'D')
+//	{
+//		num[s] = '\0';
+//		return strtol(num, NULL, 10);
+//	}
+//
+//	if (num[s] == 'h' || num[s] == 'H')
+//		num[s] = '\0';
+//	
+//	return strtol(num, NULL, 16);
+//}
+
+int number(char *num)
+{
+	int value;
+	if (expr_eval(num, 0, &value, get_db_labels()))
+		return value;
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+static void console_out_start(void)
+{
+	HWND hwndDlg = GetDlgItem(console_dialog, IDC_CONSOLEEDIT);
+	GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+	CHARRANGE range;
+	range.cpMin = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+	range.cpMax = range.cpMin;
+	SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+}
+
+static void console_out_end(void) { }
+
+static void console_out_bulk(char *txt)
+{
+	HWND hwndDlg = GetDlgItem(console_dialog, IDC_CONSOLEEDIT);
+	SendMessage(hwndDlg, EM_REPLACESEL, 0, (LPARAM)txt);
+}
+
+static void console_out(char *txt)
+{
+	console_out_start();
+	console_out_bulk(txt);
+	console_out_end();
+}
+//---------------------------------------------------------------------------------------
+
+static void con_define_byte(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	unsigned short address;
+	unsigned int size = 1;
+	address = (unsigned short)number(p->tokens[1]);
+	if (p->n_tokens > 2)
+		size = number(p->tokens[2]);
+	make_data(SR_MANUAL, address, size);
+}
+
+static void con_define_word(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	unsigned short address;
+	unsigned int size = 2;
+	address = (unsigned short)number(p->tokens[1]);
+	if (p->n_tokens > 2)
+	size = number(p->tokens[2]);
+	make_dataw(SR_MANUAL, address, size);
+}
+
+static void con_define_code(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	unsigned short address;
+	unsigned int size;
+	address = (unsigned short)number(p->tokens[1]);
+	if (p->n_tokens > 2)
+	{
+		size = number(p->tokens[2]);
+		make_code_with_size(SR_MANUAL, address, size);
+	}
+	else
+	{
+		make_code(SR_MANUAL, address);
+	}
+}
+
+static void con_run(PARMS *p) { p; go(); }
+static void con_out(PARMS *p) { p; stepout(); }
+static void con_step(PARMS *p) { p; stepover(); }
+static void con_stepin(PARMS *p) { p; stepinto(); }
+static void con_stop(PARMS *p) { p; stop(); }
+static void con_close(PARMS *p) { p; SendMessage(console_dialog, WM_CLOSE, 0,0); }
+static void con_breakpoint(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	set_breakpoint((unsigned short)number(p->tokens[2]));
+}
+static void con_assemble(PARMS *p) { p;  console_state.mode = ASSEMBLY; }
+static void con_disassemble(PARMS *p)
+{
+	if (p->n_tokens >= 2) console_state.pc = (unsigned short)number(p->tokens[1]);
+	
+	console_out_start();
+	console_out_bulk("\r\n");
+	for (int x = 0; x < 20; x++)
+	{
+		DASM_RES res;
+		int size = DAsmEx(console_state.pc, &res);
+		char ins[100], *t = ins;
+		t += sprintf_s(t, ins - t + 100, "%04X ", console_state.pc);
+		for (int i = 0; i < size; i++)
+			t += sprintf_s(t, ins - t + 100, "%02X ", res.bytes[i]);
+		for (int i = size; i < 4; i++)
+			t += sprintf_s(t, ins - t + 100, "   ");
+		t += sprintf_s(t, ins - t + 100, "%s", res.instr);
+		t += sprintf_s(t, ins - t + 100, "\r\n");
+		console_out_bulk(ins);
+		console_state.pc += (unsigned short)size;
+	}
+	console_out_end();
+}
+
+static void con_peek(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	char txt[5];
+	sprintf_s(txt, 5, "%02Xh", peek_fast((unsigned short)number(p->tokens[1])));
+	console_out("\r\n");
+	console_out(txt);
+}
+
+static void con_peekw(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	char txt[7];
+	sprintf_s(txt, 7, "%04Xh", peek_fastw((unsigned short)number(p->tokens[1])));
+	console_out("\r\n");
+	console_out(txt);
+}
+
+static void con_poke(PARMS *p)
+{
+	if (p->n_tokens < 3) return;
+	unsigned short address = (unsigned short)number(p->tokens[1]);
+	unsigned char value = (unsigned char)number(p->tokens[2]);
+	poke_fast(address, value);
+}
+
+static void con_pokew(PARMS *p)
+{
+	if (p->n_tokens < 3) return;
+	unsigned short address = (unsigned short)number(p->tokens[1]);
+	unsigned short value = (unsigned short)number(p->tokens[2]);
+	poke_fastw(address, value);
+}
+
+static void con_memory(PARMS *p)
+{
+	char memory[1000];
+	char *out = memory;
+	const unsigned short lines = 2;
+
+	if (p->n_tokens >= 2) console_state.mem = (unsigned short)number(p->tokens[1]);
+	console_out("\r\n");
+	for (int y = console_state.mem; y < console_state.mem + 16*lines; y += 16)
+	{
+		out += sprintf_s(out, 100, "%04X  ", y);
+		for (int i = 0; i < 8; i++)
+			out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + i)));
+		*out++ = ' ';
+		for (int i = 0; i < 8; i++)
+			out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + 8 + i)));
+		*out++ = ' ';
+		for (int i = 0; i < 16; i++)
+		{
+			unsigned char c = peek_fast((unsigned short)(y + i));
+			*out++ = (c < 32 || c > 127) ? '.' : c;
+		}
+		*out++ = '\r';
+		*out++ = '\n';
+	}
+	*out++ = '\0';
+	console_state.mem += 16*lines;
+	console_out(memory);
+}
+
+typedef struct
+{
+	char *cmd;
+	void (*fn)(PARMS *p);
+	char *usage;
+} CONSOLE_CMD;
+
+static void con_help(PARMS *);
+
+static CONSOLE_CMD commands[] =
+{
+	{"db", con_define_byte, "define byte: db address [size]"},
+	{"dw", con_define_word, "define word: dw address [size]"},
+	{"c", con_define_code, "define code: c address [size]"},
+	{"r", con_run, "go"},
+	{"o", con_out, "step out"},
+	{"n", con_step, "step over"},
+	{"s", con_stepin, "step into"},
+	{"q", con_close, "close console"},
+	{"x", con_stop, "break"},
+	{"m", con_memory, "dump memory: m address"},
+	{"b", con_breakpoint, "define breakpoint: b address"},
+	{"a", con_assemble, "enter assembly mode: a address"},
+	{"d", con_disassemble, "disassembly: d [address]"},
+	{"pw", con_pokew, "poke word: pw address,value"},
+	{"p", con_poke, "poke byte: p address,value"},
+	{"kw", con_peekw, "peek word: kw address"},
+	{"k", con_peek, "peek byte: k address"},
+	{"help", con_help, "help"},
+	{NULL, NULL}
+};
+
+static void con_help(PARMS *p)
+{
+	p;
+	CONSOLE_CMD *c = commands;
+
+	console_out_start();
+	console_out_bulk("\r\n");
+	while (c->cmd)
+	{
+		char help[1000];
+		sprintf_s(help, 1000, "%-2s - %s\r\n", c->cmd, c->usage);
+		console_out_bulk(help);
+		c++;
+	}
+	console_out_bulk("anything else is treated as an expression and evaluated\r\n");
+	console_out_end();
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+void exec_console_command(char *cmdx)
+{
+	PARMS p;
+
+	elog("[CONSOLE] exec: %s\n", cmdx);
+	strcpy_s(p.cmd, 1000, cmdx);
+	
+	const char *sep = "\t\r\n ";
+	char *context = NULL;
+	char *token = strtok_s(p.cmd, sep, &context);
+	p.n_tokens = 0;
+	while (token)
+	{
+		p.tokens[p.n_tokens++] = token;
+		token = strtok_s(NULL, sep, &context);
+	}
+	p.tokens[p.n_tokens] = NULL;
+
+	if (p.n_tokens)
+	{
+		char found = 0;
+		CONSOLE_CMD *command = commands;
+		while (command->cmd != NULL)
+		{
+			if (_stricmp(command->cmd, p.tokens[0]) == 0)
+			{
+				command->fn(&p);
+				update_display();
+				found = 1;
+				break;
+			}
+			command++;
+		}
+		if (!found)
+		{
+			int value;
+			if (expr_eval(p.tokens[0], 0, &value, get_db_labels()))
+			{
+				char tmp[100];
+				sprintf_s(tmp, 100, "\r\n%d\r\n", value);
+				console_out(tmp);
+			}
+			else
+			{
+				console_out("\r\nunknown command\r\n");
+			}
+		}
+	}
 }
 
 //---------------------------------------------------------------------------------------
@@ -1811,6 +2128,10 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 
 	switch (uMsg)
 	{
+		case WM_INITDIALOG:
+			SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+			break;
+
 		case WM_ERASEBKGND:
 			return 1;
 
@@ -1832,7 +2153,8 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 					int line = (int)SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0);
 					int size = (int)SendMessage(hwndDlg, EM_GETLINE, line, (LPARAM)command);
 					command[size] = '\0';
-					exec_console_command(command + strlen(CONSOLE_PROMPT));
+					if (strlen(command)>=strlen(CONSOLE_PROMPT))
+						exec_console_command(command + strlen(CONSOLE_PROMPT));
 				}
 				break;
 			}
@@ -1886,7 +2208,7 @@ LRESULT CALLBACK ConsoleDialogProc(
 				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETBKGNDCOLOR, 0, (LPARAM)RGB(0, 0, 0));
 
-				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+				//SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
 			}
 			break;
 		case WM_CTLCOLORDLG:

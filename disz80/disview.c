@@ -16,13 +16,13 @@ extern HWND dis_dialog;
 #include <assert.h>
 #include <ctype.h>
 
+#include "daos.h"
 #include "disview.h"
 #include "emu.h"
 #include "machine.h"
 #include "dasm.h"
 #include "z80toC.h"
 #include "logger.h"
-#include "daos.h"
 #include "basic.h"
 #include "coverage.h"
 #include "trace.h"
@@ -614,6 +614,11 @@ void disview_database_changed(void)
 	gfx_database_changed();
 }
 
+DB_RES *get_db_labels(void)
+{
+	if (labelres == NULL) return NULL;
+	return labelres;
+}
 
 static void compute_data_access(void);
 

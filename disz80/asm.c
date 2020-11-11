@@ -10,6 +10,8 @@
 
 #include "logger.h"
 #include "dasm.h"
+#include "daos.h"
+#include "dbgmem.h"
 
 #define MAX_BITS 256
 typedef struct
@@ -2387,6 +2389,33 @@ static int process_expr(EXPR_STATE *state)
 			return 0;
 		}
 	}
+}
+
+int expr_eval(char *exp, unsigned short pc, int *value, DB_RES *labels)
+{
+	EXPR_STATE state = { 0 };
+	state.expr = exp;
+	state.pc = pc;
+
+	if (labels != NULL)
+	{
+		ZX_LABEL *zx = labels->rows;
+		state.labels = malloc(labels->count * sizeof state.labels[0]);
+		for (int i = 0; i < labels->count; i++, zx++)
+		{
+			state.labels[state.n_labels].address = zx->address;
+			state.labels[state.n_labels].label = zx->name;
+			state.n_labels++;
+		}
+	}
+
+	*value = process_expr(&state);
+
+	free(state.labels);
+
+	if (state.error)
+		return 0;
+	return -1;
 }
 
 static void evalfixup(ASM_FIXUP *fixup, EXPR_STATE *state)
