@@ -1930,7 +1930,6 @@ static void con_disassemble(PARMS *p)
 	if (p->n_tokens >= 2) console_state.pc = (unsigned short)number(p->tokens[1]);
 	
 	console_out_start();
-	console_out_bulk("\r\n");
 	for (int x = 0; x < 20; x++)
 	{
 		DASM_RES res;
@@ -1954,7 +1953,6 @@ static void con_peek(PARMS *p)
 	if (p->n_tokens < 2) return;
 	char txt[5];
 	sprintf_s(txt, 5, "%02Xh", peek_fast((unsigned short)number(p->tokens[1])));
-	console_out("\r\n");
 	console_out(txt);
 }
 
@@ -1963,7 +1961,6 @@ static void con_peekw(PARMS *p)
 	if (p->n_tokens < 2) return;
 	char txt[7];
 	sprintf_s(txt, 7, "%04Xh", peek_fastw((unsigned short)number(p->tokens[1])));
-	console_out("\r\n");
 	console_out(txt);
 }
 
@@ -1990,7 +1987,6 @@ static void con_memory(PARMS *p)
 	const unsigned short lines = 2;
 
 	if (p->n_tokens >= 2) console_state.mem = (unsigned short)number(p->tokens[1]);
-	console_out("\r\n");
 	for (int y = console_state.mem; y < console_state.mem + 16*lines; y += 16)
 	{
 		out += sprintf_s(out, 100, "%04X  ", y);
@@ -2051,7 +2047,6 @@ static void con_help(PARMS *p)
 	CONSOLE_CMD *c = commands;
 
 	console_out_start();
-	console_out_bulk("\r\n");
 	while (c->cmd)
 	{
 		char help[1000];
@@ -2064,15 +2059,91 @@ static void con_help(PARMS *p)
 }
 
 //---------------------------------------------------------------------------------------
+typedef struct
+{
+	char command[1000];
+} HISTORY;
+#define MAX_HISTORIES 4
+static HISTORY history[MAX_HISTORIES];
+static unsigned int n_history = 0;
+static unsigned int history_read = 0;
+
+static void init_history(void) { memset(history, 0, sizeof history); n_history = 0; history_read = 0; }
+
+static void dump_history(void)
+{
+	elog("H\n");
+	for (int i = 0; i < MAX_HISTORIES; i++)
+		elog("%2d %s\n", i, history[i].command);
+	elog("count %d, read %d\n", n_history, history_read);
+}
+
+static void add_history(char *cmd)
+{
+	if (cmd != NULL)
+	{
+		size_t s = strlen(cmd) - 1;
+		while (isspace((unsigned char)cmd[s])) s--;
+
+		cmd[s+1] = '\0';
+		if (strlen(cmd) > 0)
+		{
+			strcpy_s(history[n_history].command, 1000, cmd);
+			history_read = n_history;
+			n_history++;
+			n_history %= MAX_HISTORIES;
+		}
+		dump_history();
+	}
+}
+
+static char *history_up()
+{
+	do
+	{
+		if (history[history_read].command[0] != '\0')
+		{
+			char *cmd = history[history_read].command;
+			history_read = (history_read - 1) % MAX_HISTORIES;
+			elog("read %d\n", history_read);
+			return cmd;
+		}
+		history_read = (history_read - 1) % MAX_HISTORIES;
+	} while (history_read != n_history);
+	elog("read %d\n", history_read);
+	return "";
+}
+
+static char *history_down()
+{
+	do
+	{
+		if (history[history_read].command[0] != '\0')
+		{
+			char *cmd = history[history_read].command;
+			history_read = (history_read + 1) % MAX_HISTORIES;
+			elog("read %d\n", history_read);
+			return cmd;
+		}
+		history_read = (history_read + 1) % MAX_HISTORIES;
+	} while (history_read != n_history);
+	elog("read %d\n", history_read);
+	return "";
+}
+
+
+//---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
-void exec_console_command(char *cmdx)
+static void exec_console_command(char *cmdx)
 {
 	PARMS p;
 
 	elog("[CONSOLE] exec: %s\n", cmdx);
 	strcpy_s(p.cmd, 1000, cmdx);
 	
+	add_history(cmdx);
+
 	const char *sep = "\t\r\n ";
 	char *context = NULL;
 	char *token = strtok_s(p.cmd, sep, &context);
@@ -2105,12 +2176,12 @@ void exec_console_command(char *cmdx)
 			if (expr_eval(p.tokens[0], 0, &value, get_db_labels()))
 			{
 				char tmp[100];
-				sprintf_s(tmp, 100, "\r\n%d\r\n", value);
+				sprintf_s(tmp, 100, "%d\r\n", value);
 				console_out(tmp);
 			}
 			else
 			{
-				console_out("\r\nunknown command\r\n");
+				console_out("unknown command\r\n");
 			}
 		}
 	}
@@ -2122,14 +2193,16 @@ void exec_console_command(char *cmdx)
 static WNDPROC old_console_richedit_proc;
 //---------------------------------------------------------------------------------------
 #define CONSOLE_PROMPT "> "
+
 LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	LRESULT result;
 
+
 	switch (uMsg)
 	{
 		case WM_INITDIALOG:
-			SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+			
 			break;
 
 		case WM_ERASEBKGND:
@@ -2137,26 +2210,54 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 
 		case WM_KEYDOWN:
 		{
-			GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
-			CHARRANGE range;
-			range.cpMin = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
-			range.cpMax = range.cpMin;
-			SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+			char editing = SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0) == SendMessage(hwndDlg, EM_GETLINECOUNT, 0, 0) - 1;
+			
+			//pressed a key, but not on the editing (last) line? move the cursor to the end.
+			if (!editing)
+			{
+				GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+				CHARRANGE range;
+				range.cpMin = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+				range.cpMax = range.cpMin;
+				SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+			}
 
 			switch (wParam)
 			{
-				case VK_RETURN:
-				{
-					char command[1000];
-					*(WORD *)command = 1000;
+				case VK_BACK:
+				case VK_DELETE:
+					if (editing)
+					{
+						CHARRANGE cr;
+						SendMessage(hwndDlg, EM_EXGETSEL, 0, (LPARAM)&cr);
+						int lineidx = (int)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0);
+						if (cr.cpMax - lineidx <= strlen(CONSOLE_PROMPT)) return 0;
+					}
+					break;
 
-					int line = (int)SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0);
-					int size = (int)SendMessage(hwndDlg, EM_GETLINE, line, (LPARAM)command);
-					command[size] = '\0';
-					if (strlen(command)>=strlen(CONSOLE_PROMPT))
-						exec_console_command(command + strlen(CONSOLE_PROMPT));
-				}
-				break;
+				case VK_UP:
+					{
+						char *cmd = history_up();
+						GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+						CHARRANGE range;
+						range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
+						range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+						SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+						SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+					}
+					return 0;
+
+				case VK_DOWN:
+					{
+						char *cmd = history_down();
+						GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+						CHARRANGE range;
+						range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
+						range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+						SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+						SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+					}
+					return 0;
 			}
 		}
 		break;
@@ -2171,7 +2272,18 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 			switch (wParam)
 			{
 				case VK_RETURN:
-					SendMessage(hwndDlg, EM_REPLACESEL, 0, (LPARAM)CONSOLE_PROMPT);
+					{
+						char command[1000];
+						*(WORD *)command = 1000;
+
+						int line = (int)SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0) - 1;
+						int size = (int)SendMessage(hwndDlg, EM_GETLINE, line, (LPARAM)command);
+						command[size] = '\0';
+						if (strlen(command) >= strlen(CONSOLE_PROMPT))
+							exec_console_command(command + strlen(CONSOLE_PROMPT));
+
+						SendMessage(hwndDlg, EM_REPLACESEL, 0, (LPARAM)CONSOLE_PROMPT);
+					}
 					break;
 			}
 		}
@@ -2208,7 +2320,8 @@ LRESULT CALLBACK ConsoleDialogProc(
 				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
 				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, EM_SETBKGNDCOLOR, 0, (LPARAM)RGB(0, 0, 0));
 
-				//SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+				SendDlgItemMessage(hwndDlg, IDC_CONSOLEEDIT, WM_SETTEXT, 0, (LPARAM)CONSOLE_PROMPT);
+				init_history();
 			}
 			break;
 		case WM_CTLCOLORDLG:
