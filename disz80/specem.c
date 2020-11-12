@@ -39,6 +39,7 @@
 #include "dasm.h"
 #include "breakpoint.h"
 #include "asm.h"
+#include "graph.h"
 
 HWND dis_window;
 HWND coverage_window;
@@ -2063,35 +2064,37 @@ typedef struct
 {
 	char command[1000];
 } HISTORY;
-#define MAX_HISTORIES 4
+#define MAX_HISTORIES 64
 static HISTORY history[MAX_HISTORIES];
-static unsigned int n_history = 0;
+static unsigned int history_write = 0;
 static unsigned int history_read = 0;
 
-static void init_history(void) { memset(history, 0, sizeof history); n_history = 0; history_read = 0; }
+static void init_history(void) { memset(history, 0, sizeof history); history_write = 0; history_read = 0; }
 
 static void dump_history(void)
 {
 	elog("H\n");
 	for (int i = 0; i < MAX_HISTORIES; i++)
-		elog("%2d %s\n", i, history[i].command);
-	elog("count %d, read %d\n", n_history, history_read);
+		elog("%2d %s (%d)\n", i, history[i].command, strlen(history[i].command));
+	elog("count %d, read %d\n", history_write, history_read);
 }
 
 static void add_history(char *cmd)
 {
 	if (cmd != NULL)
 	{
-		size_t s = strlen(cmd) - 1;
-		while (isspace((unsigned char)cmd[s])) s--;
-
+		for (int i = 0; i < strlen(cmd); i++)
+			elog("%02X ", cmd[i]);
+		elog("\n");
+		int s = (int)strlen(cmd) - 1;
+		while (s>=0 && isspace((unsigned char)cmd[s])) s--;
 		cmd[s+1] = '\0';
 		if (strlen(cmd) > 0)
 		{
-			strcpy_s(history[n_history].command, 1000, cmd);
-			history_read = n_history;
-			n_history++;
-			n_history %= MAX_HISTORIES;
+			strcpy_s(history[history_write].command, 1000, cmd);
+			history_read = history_write;
+			history_write++;
+			history_write %= MAX_HISTORIES;
 		}
 		dump_history();
 	}
@@ -2101,34 +2104,44 @@ static char *history_up()
 {
 	do
 	{
+		history_read = (history_read - 1) % MAX_HISTORIES;
 		if (history[history_read].command[0] != '\0')
 		{
 			char *cmd = history[history_read].command;
-			history_read = (history_read - 1) % MAX_HISTORIES;
-			elog("read %d\n", history_read);
+			elog("Xread %d\n", history_read);
 			return cmd;
 		}
-		history_read = (history_read - 1) % MAX_HISTORIES;
-	} while (history_read != n_history);
-	elog("read %d\n", history_read);
-	return "";
+	} while (history_read != history_write);
+
+	history_read = (history_read - 1) % MAX_HISTORIES;
+	elog("Yread %d\n", history_read);
+	if (history[history_read].command[0] != '\0')
+		return history[history_read].command;
+	return NULL;
 }
 
 static char *history_down()
 {
 	do
 	{
+		history_read = (history_read + 1) % MAX_HISTORIES;
 		if (history[history_read].command[0] != '\0')
 		{
 			char *cmd = history[history_read].command;
-			history_read = (history_read + 1) % MAX_HISTORIES;
-			elog("read %d\n", history_read);
+			elog("xread %d\n", history_read);
 			return cmd;
 		}
-		history_read = (history_read + 1) % MAX_HISTORIES;
-	} while (history_read != n_history);
-	elog("read %d\n", history_read);
-	return "";
+		else
+		{
+
+		}
+	} while (history_read != history_write);
+	
+	//history_read = (history_read - 1) % MAX_HISTORIES;
+	elog("yread %d\n", history_read);
+	if (history[history_read].command[0] != '\0')
+		return history[history_read].command;
+	return NULL;
 }
 
 
@@ -2139,7 +2152,7 @@ static void exec_console_command(char *cmdx)
 {
 	PARMS p;
 
-	elog("[CONSOLE] exec: %s\n", cmdx);
+	//elog("[CONSOLE] exec: %s\n", cmdx);
 	strcpy_s(p.cmd, 1000, cmdx);
 	
 	add_history(cmdx);
@@ -2238,24 +2251,30 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 				case VK_UP:
 					{
 						char *cmd = history_up();
-						GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
-						CHARRANGE range;
-						range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
-						range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
-						SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
-						SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+						if (cmd != NULL)
+						{
+							GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+							CHARRANGE range;
+							range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
+							range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+							SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+							SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+						}
 					}
 					return 0;
 
 				case VK_DOWN:
 					{
 						char *cmd = history_down();
-						GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
-						CHARRANGE range;
-						range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
-						range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
-						SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
-						SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+						if (cmd != NULL)
+						{
+							GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
+							CHARRANGE range;
+							range.cpMin = (LONG)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0) + (LONG)strlen(CONSOLE_PROMPT);
+							range.cpMax = (LONG)SendMessage(hwndDlg, EM_GETTEXTLENGTHEX, (WPARAM)&gtlex, 0);
+							SendMessage(hwndDlg, EM_EXSETSEL, 0, (LPARAM)&range);
+							SendMessage(hwndDlg, EM_REPLACESEL, TRUE, (LPARAM)cmd);
+						}
 					}
 					return 0;
 			}
@@ -3469,6 +3488,7 @@ int WINAPI WinMain(
 	daos_init();
 
 	typetest();
+	graph();
 
 	dis_instance = hInstance;
 
