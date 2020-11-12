@@ -1,46 +1,46 @@
+//---------------------------------------------------------------------------------------
+// (C) Copyright 2020 James Shaw. All Rights Reserved.
+//---------------------------------------------------------------------------------------
+
 #include <windows.h>
 #include "graphviz\cgraph.h"
 #include "graphviz\gvc.h"
 
-int graph()
+#include <stdlib.h>
+
+#include "dbgmem.h"
+#include "logger.h"
+#include "trace.h"
+
+
+static HMODULE cgraph_dll = NULL;
+static HMODULE gvc_dll = NULL;
+
+int graph_init(void)
 {
 #ifdef _WIN64
-	SetDllDirectory("c:\\source\\specconv\\disz80\\graphviz\\x64");
+	SetDllDirectory(".\\graphviz\\x64");
 #else
-	SetDllDirectory("c:\\source\\specconv\\disz80\\graphviz\\x86");
+	SetDllDirectory(".\\graphviz\\x86");
 #endif
 
-	HMODULE cgraph_dll = LoadLibrary("cgraph.dll");
-	HMODULE gvc_dll = LoadLibrary("gvc.dll");
+	cgraph_dll = LoadLibrary("cgraph.dll");
+	gvc_dll = LoadLibrary("gvc.dll");
 
-	if (cgraph_dll == NULL || gvc_dll == NULL) return -1;
+	return cgraph_dll == NULL || gvc_dll == NULL;
+}
 
-	//CGRAPH_API Agraph_t *agopen(char *name, Agdesc_t desc, Agdisc_t * disc);
-	Agraph_t *(*agopen)(char *name, Agdesc_t desc, Agdisc_t * disc) = (Agraph_t *(*)(char *name, Agdesc_t desc, Agdisc_t * disc))GetProcAddress(cgraph_dll, "agopen");
-	//CGRAPH_API Agnode_t *agnode(Agraph_t * g, char *name, int createflag);
-	Agnode_t *(*agnode)(Agraph_t * g, char *name, int createflag) = (Agnode_t *(*)(Agraph_t * g, char *name, int createflag))GetProcAddress(cgraph_dll, "agnode");
-	//CGRAPH_API Agedge_t *agedge(Agraph_t * g, Agnode_t * t, Agnode_t * h, char *name, int createflag);
-	Agedge_t *(*agedge)(Agraph_t * g, Agnode_t * t, Agnode_t * h, char *name, int createflag) = (Agedge_t * (*)(Agraph_t * g, Agnode_t * t, Agnode_t * h, char *name, int createflag))GetProcAddress(cgraph_dll, "agedge");
-	//CGRAPH_API Agsym_t *agattr(Agraph_t * g, int kind, char *name, char *value);
-	Agsym_t *(*agattr)(Agraph_t * g, int kind, char *name, char *value) = (Agsym_t * (*)(Agraph_t * g, int kind, char *name, char *value))GetProcAddress(cgraph_dll, "agattr");
-	//CGRAPH_API int agxset(void *obj, Agsym_t * sym, char *value);
-	int (*agxset)(void *obj, Agsym_t * sym, char *value) = (int (*)(void *obj, Agsym_t * sym, char *value))GetProcAddress(cgraph_dll, "agxset");
-	//CGRAPH_API int agclose(Agraph_t * g);
-	int (*agclose)(Agraph_t * g) = (int (*)(Agraph_t * g))GetProcAddress(cgraph_dll, "agclose");
+void graph_shutdown(void)
+{
+	if (gvc_dll)
+		FreeLibrary(gvc_dll);
+	if (cgraph_dll)
+		FreeLibrary(cgraph_dll);
+}
 
-	//extern GVC_t *gvContext(void);
-	GVC_t *(*gvContext)(void) = (GVC_t *(*)(void))GetProcAddress(gvc_dll, "gvContext");
-	//extern int gvLayout(GVC_t *gvc, graph_t *g, const char *engine);
-	int (*gvLayout)(GVC_t * gvc, graph_t * g, const char *engine) = (int (*)(GVC_t * gvc, graph_t * g, const char *engine))GetProcAddress(gvc_dll, "gvLayout");
-	//extern int gvRenderFilename(GVC_t *gvc, graph_t *g, const char *format, const char *filename);
-	int (*gvRenderFilename)(GVC_t * gvc, graph_t * g, const char *format, const char *filename) = (int (*)(GVC_t * gvc, graph_t * g, const char *format, const char *filename))GetProcAddress(gvc_dll, "gvRenderFilename");
-	//extern int gvRenderData(GVC_t *gvc, graph_t *g, const char *format, char **result, unsigned int *length);
-	int (*gvRenderData)(GVC_t * gvc, graph_t * g, const char *format, char **result, unsigned int *length) = (int (*)(GVC_t * gvc, graph_t * g, const char *format, char **result, unsigned int *length))GetProcAddress(gvc_dll, "gvRenderData");
-	//extern void gvFreeRenderData (char* data);
-	void (*gvFreeRenderData)(char *data) = (void (*)(char *data))GetProcAddress(gvc_dll, "gvFreeRenderData");
-	//extern int gvFreeLayout(GVC_t *gvc, graph_t *g);
-	int (*gvFreeLayout)(GVC_t * gvc, graph_t * g) = (int (*)(GVC_t * gvc, graph_t * g))GetProcAddress(gvc_dll, "gvFreeLayout");
-
+void graphtest()
+{
+	//can't use the built-in because then the gchart.dll cannot be delay-loaded.
 	struct Agdesc_s strictdirected = { 1, 1, 0, 1 };
 
 	Agraph_t *g;
@@ -77,16 +77,92 @@ int graph()
 	err = gvLayout(gvc, g, "dot");
 	err = gvRenderFilename(gvc, g, "dot", "gv.txt");
 	err = gvRenderFilename(gvc, g, "png", "gv.png");
+	assert(err == 0);
 
 	char *graph=NULL; unsigned int length;
 	err = gvRenderData(gvc, g, "dot", &graph, &length);
-	MessageBox(NULL, graph, "Hello", MB_OK);
 	if (graph)
+	{
+		elog("%s", graph);
 		gvFreeRenderData(graph);
-
+	}
 	gvFreeLayout(gvc, g);
+
+	gvFreeContext(gvc);
 
 	agclose(g);
 
-	return 0;
+	return;
+}
+
+static int nc(const void *s0, const void *s1)
+{
+	BRANCH_NODE *bs0 = *(BRANCH_NODE **)s0;
+	BRANCH_NODE *bs1 = *(BRANCH_NODE **)s1;
+	return (int)bs0->start - (int)bs1->start;
+}
+
+void graph_nodes(BRANCH_NODE **branches, int node_idx)
+{
+	BRANCH_NODE **sorter = malloc(node_idx * sizeof * sorter);
+
+	for (int i = 0; i < node_idx; i++)
+		sorter[i] = branches[i];
+	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+
+	struct Agdesc_s strictdirected = { 1, 1, 0, 1 };
+
+	Agraph_t *g;
+	g = agopen("G", strictdirected, NULL);
+
+	Agnode_t **node = malloc(node_idx * sizeof * node);
+	for (int i = 0; i < node_idx; i++)
+	{
+		char tmp[5];
+		sprintf_s(tmp, 5, "%04X", sorter[i]->start);
+		node[i] = agnode(g, tmp, TRUE);
+
+		sorter[i]->node = node[i];
+	}
+
+	Agsym_t *w, *h;
+	w = agattr(g, AGNODE, "width", "1.0");
+	h = agattr(g, AGNODE, "height", "1.0");
+
+	for (int i = 0; i < node_idx; i++)
+	{
+		agxset(sorter[i]->node, w, "1.0");
+		char height[10];
+		sprintf_s(height, 10, "%3.5f", (double)(sorter[i]->end - sorter[i]->start) / 100.0);
+		agxset(sorter[i]->node, h, height);
+
+		if (sorter[i]->nottaken)
+			agedge(g, sorter[i]->node, sorter[i]->nottaken->node, "", TRUE);
+		if (sorter[i]->taken)
+			agedge(g, sorter[i]->node, sorter[i]->taken->node, "", TRUE);
+	}
+
+	agattr(g, AGRAPH, "splines", "polyline");
+	agattr(g, AGNODE, "shape", "box");
+
+	GVC_t *gvc;
+	gvc = gvContext();
+
+	int err;
+	err = gvLayout(gvc, g, "dot");
+	err = gvRenderFilename(gvc, g, "dot", "gv.txt");
+	err = gvRenderFilename(gvc, g, "png", "gv.png");
+
+	char *graph = NULL; unsigned int length;
+	err = gvRenderData(gvc, g, "dot", &graph, &length);
+	if (graph)
+		gvFreeRenderData(graph);
+	gvFreeLayout(gvc, g);
+
+	gvFreeContext(gvc);
+
+	agclose(g);
+
+	free(node);
+	free(sorter);
 }

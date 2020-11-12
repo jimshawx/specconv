@@ -3483,12 +3483,14 @@ int WINAPI WinMain(
 
 	timeBeginPeriod(1);
 
+	graph_init();
+
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 	CreateDirectory("databases", NULL);
 	daos_init();
 
 	typetest();
-	graph();
+	graphtest();
 
 	dis_instance = hInstance;
 
@@ -3695,6 +3697,7 @@ int WINAPI WinMain(
 	kill_machine();
 	disview_close();
 	kill_gfxview();
+	graph_shutdown();
 	daos_shutdown();
 
 	DeleteObject(background);

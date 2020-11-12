@@ -97,9 +97,10 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>kubazip/kubazip_x86.lib;cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>graphviz/x86/cgraph.lib;graphviz/x86/gvc.lib;kubazip/kubazip_x86.lib;cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
+      <DelayLoadDLLs>cgraph.dll;gvc.dll</DelayLoadDLLs>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -128,13 +129,12 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>kubazip/kubazip_x64.lib;cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>graphviz/x64/cgraph.lib;graphviz/x64/gvc.lib;kubazip/kubazip_x64.lib;cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <SubSystem>Windows</SubSystem>
       <Profile>false</Profile>
       <AdditionalOptions>/OPT:NOREF %(AdditionalOptions)</AdditionalOptions>
-      <DelayLoadDLLs>
-      </DelayLoadDLLs>
+      <DelayLoadDLLs>cgraph.dll;gvc.dll</DelayLoadDLLs>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -172,7 +172,7 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>kubazip/kubazip_x86.lib;cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>graphviz/x86/cgraph.lib;graphviz/x86/gvc.lib;kubazip/kubazip_x86.lib;cjson/cjson_x86.lib;sqlite/sqlite3_x86.lib;winmm.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <SubSystem>Windows</SubSystem>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
@@ -180,6 +180,7 @@
       <TargetMachine>MachineX86</TargetMachine>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <Profile>true</Profile>
+      <DelayLoadDLLs>cgraph.dll;gvc.dll</DelayLoadDLLs>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -217,13 +218,14 @@
       <Culture>0x0c09</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>kubazip/kubazip_x64.lib;cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;ws2_32.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>graphviz/x64/cgraph.lib;graphviz/x64/gvc.lib;kubazip/kubazip_x64.lib;cjson/cjson_x64.lib;sqlite/sqlite3_x64.lib;winmm.lib;ws2_32.lib;dsound.lib;dxguid.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <SubSystem>Windows</SubSystem>
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <TurnOffAssemblyGeneration>false</TurnOffAssemblyGeneration>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <Profile>true</Profile>
+      <DelayLoadDLLs>cgraph.dll;gvc.dll</DelayLoadDLLs>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>

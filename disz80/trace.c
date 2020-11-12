@@ -13,27 +13,10 @@
 #include "trace.h"
 #include "coverage.h"
 #include "labels.h"
-
-typedef struct BRANCH_NODE
-{
-	unsigned short start;	//start of this block
-	unsigned short ret;		//address of the ending ret instruction
-	unsigned int end;		//one past the end of the block so (start,end] is the block
-
-	unsigned short from;	//address of the branch/jump instruction
-	unsigned short to;		//target of the branch/jump
-
-	struct BRANCH_NODE *taken;
-	struct BRANCH_NODE *nottaken;
-
-	BRANCH_TYPE branchtype;	//type af branch taken to get here
-	char visited;
-
-} BRANCH_NODE;
+#include "graph.h"
 
 static BRANCH_NODE *nodes[65536];
 static int node_idx;
-
 
 static int nc(const void *s0, const void *s1)
 {
@@ -42,13 +25,15 @@ static int nc(const void *s0, const void *s1)
 	return (int)bs0->start - (int)bs1->start;
 }
 
-int dump_nodes_ok = 0;
+int dump_nodes_ok = 1;
 static void dump_nodes(void)
 {
 	DASM_RES res;
 
 	if (!dump_nodes_ok)
 		return;
+
+	graph_nodes(nodes, node_idx);
 
 	static BRANCH_NODE *sorter[65536];
 	for (int i = 0; i < node_idx; i++)
