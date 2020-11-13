@@ -29,4 +29,14 @@ typedef struct BRANCH_NODE
 
 } BRANCH_NODE;
 
-void start_pc_trace(unsigned short pc);
+
+typedef struct
+{
+	BRANCH_NODE *nodes[65536];
+	int node_idx;
+} PC_TRACE;
+
+PC_TRACE *start_pc_trace(unsigned short pc);
+void free_trace(PC_TRACE *pctrace);
+void graph_trace(PC_TRACE *pctrace);
+

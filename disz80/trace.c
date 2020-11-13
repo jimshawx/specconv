@@ -14,9 +14,7 @@
 #include "coverage.h"
 #include "labels.h"
 #include "graph.h"
-
-static BRANCH_NODE *nodes[65536];
-static int node_idx;
+#include "dbgmem.h"
 
 static int nc(const void *s0, const void *s1)
 {
@@ -26,22 +24,20 @@ static int nc(const void *s0, const void *s1)
 }
 
 int dump_nodes_ok = 1;
-static void dump_nodes(void)
+static void dump_nodes(PC_TRACE *pctrace)
 {
 	DASM_RES res;
 
 	if (!dump_nodes_ok)
 		return;
 
-	graph_nodes(nodes, node_idx);
-
 	static BRANCH_NODE *sorter[65536];
-	for (int i = 0; i < node_idx; i++)
-		sorter[i] = nodes[i];
-	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+	for (int i = 0; i < pctrace->node_idx; i++)
+		sorter[i] = pctrace->nodes[i];
+	qsort(sorter, pctrace->node_idx, sizeof(BRANCH_NODE *), nc);
 
 	elog("nodes\n");
-	for (int i = 0; i < node_idx; i++)
+	for (int i = 0; i < pctrace->node_idx; i++)
 	{
 		BRANCH_NODE *n = sorter[i];
 		elog("--- %s %04X->%04X\n", n->branchtype == BT_CALL?"SUB":"", n->start, n->end);
@@ -59,7 +55,7 @@ static void dump_nodes(void)
 	elog("\n");
 }
 
-static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
+static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype, PC_TRACE *pctrace)
 {
 	if (start > 65535 || start < 0)
 		return NULL;
@@ -68,46 +64,63 @@ static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype)
 	//if (start < 16384)
 	//	return NULL;
 
-	for (int i = 0; i < node_idx; i++)
+	for (int i = 0; i < pctrace->node_idx; i++)
 	{
-		if (start == nodes[i]->start)
+		if (start == pctrace->nodes[i]->start)
 		{
-			nodes[i]->visited = 1;
-			if (branchtype > nodes[i]->branchtype)
-				nodes[i]->branchtype = branchtype;
+			pctrace->nodes[i]->visited = 1;
+			if (branchtype > pctrace->nodes[i]->branchtype)
+				pctrace->nodes[i]->branchtype = branchtype;
 
-			return nodes[i];
+			return pctrace->nodes[i];
 		}
 	}
 
 	BRANCH_NODE *c = calloc(1, sizeof * c);
 	assert(c);
+	if (c == NULL) return NULL;
 	c->start = (unsigned short)start;
 	c->branchtype = branchtype;
-	nodes[node_idx++] = c;
+	pctrace->nodes[pctrace->node_idx++] = c;
 	return c;
 }
 
-static void trace(BRANCH_NODE *curr, int depth);
+static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace);
+static void fix_overlaps(PC_TRACE *pctrace);
+static void create_labels_and_types(PC_TRACE *pctrace);
+void free_trace(PC_TRACE *pctrace);
 
-void start_pc_trace(unsigned short pc)
+PC_TRACE *start_pc_trace(unsigned short pc)
 {
+	PC_TRACE *pctrace = calloc(1, sizeof * pctrace);
+
 	elog("tracing...\n");
-	memset(nodes, 0, sizeof nodes);
-	node_idx = 0;
 
-	trace(new_node(pc, BT_FALLTHROUGH), 0);
+	trace(new_node(pc, BT_FALLTHROUGH, pctrace), 0, pctrace);
 
-	elog("found %d blocks...fixing overlaps...", node_idx);
+	elog("found %d blocks...fixing overlaps...", pctrace->node_idx);
 
+	fix_overlaps(pctrace);
+
+	dump_nodes(pctrace);
+
+	create_labels_and_types(pctrace);
+
+	elog("done!\n");
+
+	return pctrace;
+}
+
+static void fix_overlaps(PC_TRACE *pctrace)
+{
 	//some of the blocks will overlap, where we have jumped into an existing block but not at the top.
 	//split those blocks and link everything up
 	//elog("\n");
 
 	static BRANCH_NODE *sorter[65536];
-	for (int i = 0; i < node_idx; i++)
-		sorter[i] = nodes[i];
-	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+	for (int i = 0; i < pctrace->node_idx; i++)
+		sorter[i] = pctrace->nodes[i];
+	qsort(sorter, pctrace->node_idx, sizeof(BRANCH_NODE *), nc);
 	//for (int i = 0; i < node_idx; i++)
 	//	elog("%04X->%04X\n", sorter[i]->start, sorter[i]->end);
 	//elog("\n");
@@ -118,11 +131,11 @@ void start_pc_trace(unsigned short pc)
 	do
 	{
 		dirty = 0;
-		for (int i = 0; i < node_idx; i++)
+		for (int i = 0; i < pctrace->node_idx; i++)
 		{
 			curr = sorter[i];
 
-			for (int j = i + 1; j < node_idx; j++)
+			for (int j = i + 1; j < pctrace->node_idx; j++)
 			{
 				over = sorter[j];
 
@@ -157,55 +170,58 @@ void start_pc_trace(unsigned short pc)
 			//if (dirty) break;
 		}
 	} while (dirty);
+}
 
-	dump_nodes();
-
-	elog("saving %d...", node_idx);
+static void create_labels_and_types(PC_TRACE *pctrace)
+{
+	elog("saving %d...", pctrace->node_idx);
 
 	//now the nodes contain all the code
 	//with those marked as branchtype == CALL as subroutines
 	bulk_insert_begin();
 
-	for (int i = 0; i < node_idx; i++)
+	for (int i = 0; i < pctrace->node_idx; i++)
 	{
 		ZX_TYPE zxt = { 0 };
 		zxt.type = CODE;
-		zxt.address = nodes[i]->start;
-		zxt.size = nodes[i]->end - nodes[i]->start;
+		zxt.address = pctrace->nodes[i]->start;
+		zxt.size = pctrace->nodes[i]->end - pctrace->nodes[i]->start;
 		zxt.source = SR_PCTRACE;
 		if (zxt.address >= 16384)
 			make_code_with_size(zxt.source, zxt.address, zxt.size);
 
-		if (nodes[i]->branchtype != BT_FALLTHROUGH)
+		if (pctrace->nodes[i]->branchtype != BT_FALLTHROUGH)
 		{
 			char name[100];
-			if (nodes[i]->branchtype == BT_CALL)
-				format_label(name, 100, nodes[i]->start, LBL_SUB);
+			if (pctrace->nodes[i]->branchtype == BT_CALL)
+				format_label(name, 100, pctrace->nodes[i]->start, LBL_SUB);
 			else
-				format_label(name, 100, nodes[i]->start, LBL_JUMP);
+				format_label(name, 100, pctrace->nodes[i]->start, LBL_JUMP);
 
 			ZX_LABEL zxl = { 0 };
-			zxl.address = nodes[i]->start;
+			zxl.address = pctrace->nodes[i]->start;
 			zxl.name = name;
 			zxl.source = SR_PCTRACE;
-			zxl.type = label_type_from_branch_type(nodes[i]->branchtype);
+			zxl.type = label_type_from_branch_type(pctrace->nodes[i]->branchtype);
 			if (zxl.address >= 16384)
 				make_label(zxl.name, zxl.source, zxl.address, zxl.type);
 		}
 	}
 
 	bulk_insert_end();
-
-	while (--node_idx >= 0)
-	{
-		free(nodes[node_idx]);
-		nodes[node_idx] = NULL;
-	}
-
-	elog("done!\n");
 }
 
-static void trace(BRANCH_NODE *curr, int depth)
+void free_trace(PC_TRACE *pctrace)
+{
+	while (--pctrace->node_idx >= 0)
+	{
+		free(pctrace->nodes[pctrace->node_idx]);
+		pctrace->nodes[pctrace->node_idx] = NULL;
+	}
+	free(pctrace);
+}
+
+static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 {
 	if (curr == NULL) return;
 	if (curr->visited) return;
@@ -252,14 +268,14 @@ static void trace(BRANCH_NODE *curr, int depth)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_JP);
-				trace(curr->taken, depth+1);
+				curr->taken = new_node(target, BT_JP, pctrace);
+				trace(curr->taken, depth+1, pctrace);
 
 				//if it's an unconditional jump (jp NN, C3 (195)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0xC3)
 				{
-					curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-					trace(curr->nottaken, depth+1);
+					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+					trace(curr->nottaken, depth+1, pctrace);
 				}
 
 				return;
@@ -270,14 +286,14 @@ static void trace(BRANCH_NODE *curr, int depth)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_JR);
-				trace(curr->taken, depth+1);
+				curr->taken = new_node(target, BT_JR, pctrace);
+				trace(curr->taken, depth+1, pctrace);
 
 				//if it's an unconditional jump (jr NN, 18 (24)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0x18)
 				{
-					curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-					trace(curr->nottaken, depth + 1);
+					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+					trace(curr->nottaken, depth + 1, pctrace);
 				}
 
 				return;
@@ -287,11 +303,11 @@ static void trace(BRANCH_NODE *curr, int depth)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_CALL);
-				trace(curr->taken, depth+1);
+				curr->taken = new_node(target, BT_CALL, pctrace);
+				trace(curr->taken, depth+1, pctrace);
 
-				curr->nottaken = new_node(pc, BT_FALLTHROUGH);
-				trace(curr->nottaken, depth+1);
+				curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+				trace(curr->nottaken, depth+1, pctrace);
 
 				return;
 		}
@@ -302,4 +318,9 @@ static void trace(BRANCH_NODE *curr, int depth)
 	curr->end = 65536;
 
 	//pc should not drop off the end of RAM...
+}
+
+void graph_trace(PC_TRACE *pctrace)
+{
+	graph_nodes(pctrace->nodes, pctrace->node_idx);
 }

@@ -7,11 +7,14 @@
 #include "graphviz\gvc.h"
 
 #include <stdlib.h>
+#include <stdio.h>
 
 #include "dbgmem.h"
 #include "logger.h"
 #include "trace.h"
-
+#include "graph.h"
+#include "daos.h"
+#include "disview.h"
 
 static HMODULE cgraph_dll = NULL;
 static HMODULE gvc_dll = NULL;
@@ -105,6 +108,7 @@ static int nc(const void *s0, const void *s1)
 void graph_nodes(BRANCH_NODE **branches, int node_idx)
 {
 	BRANCH_NODE **sorter = malloc(node_idx * sizeof * sorter);
+	if (sorter == NULL) return;
 
 	for (int i = 0; i < node_idx; i++)
 		sorter[i] = branches[i];
@@ -118,8 +122,8 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	Agnode_t **node = malloc(node_idx * sizeof * node);
 	for (int i = 0; i < node_idx; i++)
 	{
-		char tmp[5];
-		sprintf_s(tmp, 5, "%04X", sorter[i]->start);
+		char tmp[1000];
+		sprintf_s(tmp, 1000, "%s",  pc_to_label(sorter[i]->start,0,0));
 		node[i] = agnode(g, tmp, TRUE);
 
 		sorter[i]->node = node[i];
@@ -133,7 +137,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	{
 		agxset(sorter[i]->node, w, "1.0");
 		char height[10];
-		sprintf_s(height, 10, "%3.5f", (double)(sorter[i]->end - sorter[i]->start) / 100.0);
+		sprintf_s(height, 10, "%9.4f", 0.02 + (double)(sorter[i]->end - sorter[i]->start) / 75.0);
 		agxset(sorter[i]->node, h, height);
 
 		if (sorter[i]->nottaken)
@@ -150,8 +154,13 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	int err;
 	err = gvLayout(gvc, g, "dot");
-	err = gvRenderFilename(gvc, g, "dot", "gv.txt");
-	err = gvRenderFilename(gvc, g, "png", "gv.png");
+	char fname[MAX_PATH];
+	
+	sprintf_s(fname, MAX_PATH, "gv%04X.txt", sorter[0]->start);
+	err = gvRenderFilename(gvc, g, "dot", fname);
+
+	sprintf_s(fname, MAX_PATH, "gv%04X.png", sorter[0]->start);
+	err = gvRenderFilename(gvc, g, "png", fname);
 
 	char *graph = NULL; unsigned int length;
 	err = gvRenderData(gvc, g, "dot", &graph, &length);

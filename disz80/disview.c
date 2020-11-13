@@ -632,7 +632,9 @@ void disview_apply_coverage(void)
 		apply_coverage();
 
 		REG_PACK *regs = get_regs();
-		start_pc_trace(regs->pc);
+		PC_TRACE *pct = NULL, *imt= NULL;
+
+		pct = start_pc_trace(regs->pc);
 
 		//if there's an im 2 interrupt running, disassemble that too
 		if (regs->im == 2)
@@ -641,7 +643,7 @@ void disview_apply_coverage(void)
 			unsigned short im = peek_fastw(iv);
 			im = peek_fastw(iv);
 
-			start_pc_trace(im);
+			imt = start_pc_trace(im);
 
 			//the interrupt routine
 			char imname[100];
@@ -658,12 +660,22 @@ void disview_apply_coverage(void)
 
 		compute_data_access();
 
-		dedupe();
-
 		db_loaded = 1;
 
 		labelres = search_labels();
 		typeres = search_types();
+
+		if (pct)
+		{
+			graph_trace(pct);
+			free_trace(pct);
+		}
+
+		if (imt)
+		{
+			graph_trace(imt);
+			free_trace(imt);
+		}
 
 		disview_get_labels();
 		disassemble_advanced();
