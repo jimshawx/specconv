@@ -3,11 +3,15 @@
 //---------------------------------------------------------------------------------------
 
 #include <windows.h>
+#include "resource.h"
+
 #include "graphviz\cgraph.h"
 #include "graphviz\gvc.h"
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
+#include <math.h>
 
 #include "dbgmem.h"
 #include "logger.h"
@@ -19,6 +23,10 @@
 static HMODULE cgraph_dll = NULL;
 static HMODULE gvc_dll = NULL;
 
+//static char graph_class[]="specconvGraph";
+extern HINSTANCE dis_instance;
+extern HWND dis_window;
+
 int graph_init(void)
 {
 #ifdef _WIN64
@@ -29,6 +37,30 @@ int graph_init(void)
 
 	cgraph_dll = LoadLibrary("cgraph.dll");
 	gvc_dll = LoadLibrary("gvc.dll");
+	
+	GVC_t *gvc = gvContext();
+	elog("[GVC] version %s\n", gvcVersion(gvc));
+	//elog("[GVC] %s\n", gvcBuildDate(gvc));
+	//doesn't seem any way of telling how much is here
+	//char **info = gvcInfo(gvc);
+	//while (*info != NULL && *info != (char *)-1)
+	//	elog("[GVC]\t%s\n", *info++);
+	gvFreeContext(gvc);
+
+	//WNDCLASSEX clas;
+	//clas.cbSize = sizeof(WNDCLASSEX);
+	//clas.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+	//clas.lpfnWndProc = DefWindowProc;
+	//clas.cbClsExtra = 0;
+	//clas.cbWndExtra = 0;
+	//clas.hInstance = dis_instance;
+	//clas.hIcon = NULL;
+	//clas.hCursor = NULL;
+	//clas.hbrBackground = GetSysColorBrush(COLOR_3DFACE);
+	//clas.lpszMenuName = NULL;
+	//clas.lpszClassName = graph_class;
+	//clas.hIconSm = 0;
+	//RegisterClassEx(&clas);
 
 	return cgraph_dll == NULL || gvc_dll == NULL;
 }
@@ -98,6 +130,52 @@ void graphtest()
 	return;
 }
 
+char **tok(char *s)
+{
+	static char *bits[100];
+	static char dup[1000];
+	strcpy_s(dup, 1000, s);
+	char *context;
+	int idx = 0;
+	bits[idx] = strtok_s(dup, " ,", &context);
+	while (bits[idx] != NULL && idx < 100)
+		bits[++idx] = strtok_s(NULL, " ,", &context);
+	return bits;
+}
+
+static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+		case WM_INITDIALOG:
+		{
+			/*HBITMAP bitmap = CreateBitmap(32, 32, 1, 32, NULL);
+			SendDlgItemMessage(hwndDlg, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);*/
+
+			SCROLLBARINFO sbi = { 0 };
+			sbi.cbSize = sizeof sbi;
+			GetScrollBarInfo(hwndDlg, OBJID_HSCROLL, &sbi);
+			SCROLLINFO si = { 0 };
+			si.cbSize = sizeof si;
+			si.fMask = SIF_ALL;
+			GetScrollInfo(hwndDlg, SB_HORZ, &si);
+			return 0;
+		}
+		//case WM_COMMAND:
+		//	if (LOWORD(wParam) == IDOK || LOWORD(wParam) == IDCANCEL)
+		//	{
+		//		DestroyWindow(hwndDlg);
+		//		PostQuitMessage(LOWORD(wParam) - 1);
+		//		return (INT_PTR)TRUE;
+		//	}
+		//	break;
+		case WM_CLOSE:
+			EndDialog(hwndDlg, 0);
+			return 0;
+	}
+	return (INT_PTR)FALSE;
+}
+
 static int nc(const void *s0, const void *s1)
 {
 	BRANCH_NODE *bs0 = *(BRANCH_NODE **)s0;
@@ -110,50 +188,73 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	BRANCH_NODE **sorter = malloc(node_idx * sizeof * sorter);
 	if (sorter == NULL) return;
 
+	elog("graphing...");
+
 	for (int i = 0; i < node_idx; i++)
 		sorter[i] = branches[i];
-	qsort(sorter, node_idx, sizeof(BRANCH_NODE *), nc);
+	qsort(sorter, node_idx, sizeof *sorter, nc);
 
 	struct Agdesc_s strictdirected = { 1, 1, 0, 1 };
 
 	Agraph_t *g;
 	g = agopen("G", strictdirected, NULL);
 
+	//graph attributes
+	Agsym_t *bb = agattr(g, AGRAPH, "bb", "0,0,0,0");
+	agattr(g, AGRAPH, "splines", "polyline");
+	agattr(g, AGNODE, "shape", "box");
+
+	//node attrbiutes
+	Agsym_t *w = agattr(g, AGNODE, "width", "1.0");
+	Agsym_t *h = agattr(g, AGNODE, "height", "1.0");
+	Agsym_t *id = agattr(g, AGNODE, "id", "-1");
+	Agsym_t *pos = agattr(g, AGNODE, "pos", "0,0");
+
+	//edge attributes
+	Agsym_t *epos = agattr(g, AGEDGE, "pos", "0,0");
+
 	Agnode_t **node = malloc(node_idx * sizeof * node);
 	for (int i = 0; i < node_idx; i++)
 	{
 		char tmp[1000];
+		
 		sprintf_s(tmp, 1000, "%s",  pc_to_label(sorter[i]->start,0,0));
 		node[i] = agnode(g, tmp, TRUE);
+		
+		sprintf_s(tmp, 1000, "%d", i);
+		agxset(node[i], id, tmp);
 
 		sorter[i]->node = node[i];
 	}
 
-	Agsym_t *w, *h;
-	w = agattr(g, AGNODE, "width", "1.0");
-	h = agattr(g, AGNODE, "height", "1.0");
+
+	int n_edges = 0;
+	for (int i = 0; i < node_idx; i++)
+		n_edges += !!sorter[i]->nottaken + !!sorter[i]->taken;
+
+	Agedge_t **edges = malloc(sizeof *edges * n_edges), **edge = edges;
+	if (edges == NULL) return;
 
 	for (int i = 0; i < node_idx; i++)
 	{
 		agxset(sorter[i]->node, w, "1.0");
-		char height[10];
-		sprintf_s(height, 10, "%9.4f", 0.02 + (double)(sorter[i]->end - sorter[i]->start) / 75.0);
+		char height[20];
+		sprintf_s(height, 20, "%9.4f", 0.32 + 0.3*(double)(sorter[i]->end - sorter[i]->start) / 2.0);
+		//elog("%04X %d %s\n", sorter[i]->start, sorter[i]->end - sorter[i]->start,height);
 		agxset(sorter[i]->node, h, height);
 
 		if (sorter[i]->nottaken)
-			agedge(g, sorter[i]->node, sorter[i]->nottaken->node, "", TRUE);
+			*edge++ = agedge(g, sorter[i]->node, sorter[i]->nottaken->node, "", TRUE);
 		if (sorter[i]->taken)
-			agedge(g, sorter[i]->node, sorter[i]->taken->node, "", TRUE);
+			*edge++ = agedge(g, sorter[i]->node, sorter[i]->taken->node, "", TRUE);
 	}
-
-	agattr(g, AGRAPH, "splines", "polyline");
-	agattr(g, AGNODE, "shape", "box");
 
 	GVC_t *gvc;
 	gvc = gvContext();
 
 	int err;
 	err = gvLayout(gvc, g, "dot");
+	
 	char fname[MAX_PATH];
 	
 	sprintf_s(fname, MAX_PATH, "gv%04X.txt", sorter[0]->start);
@@ -165,13 +266,108 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	char *graph = NULL; unsigned int length;
 	err = gvRenderData(gvc, g, "dot", &graph, &length);
 	if (graph)
+	{
+		OutputDebugString(graph);
+		OutputDebugString("\n");
 		gvFreeRenderData(graph);
+	}
 	gvFreeLayout(gvc, g);
+
+	//width and height are in inches (72 points), everything else is in points
+	//node position is the middle of the box
+
+
+	elog("graph\n");
+	elog("%s\n", agxget(g, bb));
+
+	int boxw, boxh;
+	char **bbox = tok(agxget(g, bb));
+	boxw = (int)ceil(atof(bbox[2]));
+	boxh = (int)ceil(atof(bbox[3]));
+	HDC hdc = CreateCompatibleDC(NULL);
+	int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
+	XFORM pxf = { 0 };
+	pxf.eM11 = 1;
+	pxf.eM22 = -1;
+	pxf.eDx = 0;
+	pxf.eDy = boxh;
+	BOOL ew = SetWorldTransform(hdc, &pxf);
+	HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
+	HBITMAP obm = SelectObject(hdc, bitmap);
+
+	BITMAP bmp;
+	GetObject(bitmap, sizeof(BITMAP), (LPSTR)&bmp);
+
+	//HWND window = CreateDialog(NULL, 1000, NULL, DlgProc);
+	//HWND window = CreateWindowEx(0, graph_class, "Graph", WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE | WS_SIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, boxw, boxh, NULL, NULL, dis_instance, 0);
+	//HWND pic = CreateWindowEx(0, "STATIC", "Graph", WS_VISIBLE | WS_CHILD | SS_BITMAP, 0, 0, boxw, boxh, window, NULL, dis_instance, 0);
+	
+	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
+
+	SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+
+	ShowWindow(window, SW_SHOWNORMAL);
+	
+	HBRUSH pen = SelectObject(hdc, GetStockObject(DC_PEN));
+	HBRUSH brush = SelectObject(hdc, GetStockObject(DC_BRUSH));
+
+	SetDCPenColor(hdc, RGB(00, 0xff, 00));
+	SetDCBrushColor(hdc, RGB(0xff, 00, 00));
+
+	elog("nodes %d\n", node_idx);
+	for (int i = 0; i < node_idx; i++)
+	{
+		Agnode_t *n = sorter[i]->node;
+		double width = atof(agxget(n, w))*72.0;
+		double height = atof(agxget(n, h))*72.0;
+		char *p = agxget(n, pos);
+		char *idp = agxget(n, id);
+		elog(" %s %s %fx%f\n", idp, p, width, height);
+
+		char **ppos = tok(p);
+		double x = atof(ppos[0]);
+		double y = atof(ppos[1]);
+		x -= width * 0.5;
+		y -= height * 0.5;
+
+		elog("(%d,%d)-(%d,%d)\n", (int)x, (int)y, (int)(x + width), (int)(y + height));
+
+		BOOL re = Rectangle(hdc, (int)x, (int)y, (int)(x + width), (int)(y + height));
+	}
+
+	elog("edges %d\n", n_edges);
+	edge = edges;
+	for (int i = 0; i < n_edges; i++)
+	{
+		char *p = agxget(*edge++, epos);
+		elog("%s\n", p);
+	}
+
+	SelectObject(hdc, obm);
+	SelectObject(hdc, pen);
+	SelectObject(hdc, brush);
+
+	LRESULT er2r = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+	elog("err %u %08X\n", er2r, er2r);
+	BOOL be = InvalidateRect(window, NULL, TRUE);
+
+	//do
+	//{
+	//	MSG msg;
+	//	GetMessage(&msg, window, 0, 0);
+	//	DispatchMessage(&msg);
+	//} while (1);
+
+	DeleteDC(hdc);
+	//DeleteObject(bitmap);
 
 	gvFreeContext(gvc);
 
 	agclose(g);
 
+	free(edges);
 	free(node);
 	free(sorter);
+
+	elog("done\n");
 }

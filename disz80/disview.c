@@ -875,7 +875,7 @@ static void compute_data_access(void)
 
 	bulk_insert_begin();
 
-	int pc = 0;
+	int pc = 16384;
 	while (pc < 65536)
 	{
 		DASM_RES asm;

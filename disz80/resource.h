@@ -30,6 +30,7 @@
 #define IDD_TAPEINFO                    134
 #define IDD_DISCONTROLS                 136
 #define IDD_CONSOLE                     138
+#define IDD_GRAPH                       141
 #define IDC_LISTING                     1000
 #define IDC_QUIT                        1001
 #define IDC_DONE                        1001
@@ -138,6 +139,7 @@
 #define IDC_CONSOLEEDIT                 1100
 #define IDC_STATICGFXNAME               1101
 #define IDC_RICHEDIT21                  1102
+#define IDC_GRAPHPIC                    1103
 #define ID_FILEMENU_LOAD                40001
 #define ID_FILEMENU_SAVE                40002
 #define ID_FILEMENU_EXIT                40003
@@ -187,9 +189,9 @@
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        140
+#define _APS_NEXT_RESOURCE_VALUE        143
 #define _APS_NEXT_COMMAND_VALUE         40047
-#define _APS_NEXT_CONTROL_VALUE         1103
+#define _APS_NEXT_CONTROL_VALUE         1104
 #define _APS_NEXT_SYMED_VALUE           104
 #endif
 #endif

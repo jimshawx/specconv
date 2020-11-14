@@ -23,7 +23,7 @@ static int nc(const void *s0, const void *s1)
 	return (int)bs0->start - (int)bs1->start;
 }
 
-int dump_nodes_ok = 1;
+int dump_nodes_ok = 0;
 static void dump_nodes(PC_TRACE *pctrace)
 {
 	DASM_RES res;
@@ -34,7 +34,7 @@ static void dump_nodes(PC_TRACE *pctrace)
 	static BRANCH_NODE *sorter[65536];
 	for (int i = 0; i < pctrace->node_idx; i++)
 		sorter[i] = pctrace->nodes[i];
-	qsort(sorter, pctrace->node_idx, sizeof(BRANCH_NODE *), nc);
+	qsort(sorter, pctrace->node_idx, sizeof *sorter, nc);
 
 	elog("nodes\n");
 	for (int i = 0; i < pctrace->node_idx; i++)
@@ -93,6 +93,7 @@ void free_trace(PC_TRACE *pctrace);
 PC_TRACE *start_pc_trace(unsigned short pc)
 {
 	PC_TRACE *pctrace = calloc(1, sizeof * pctrace);
+	if (pctrace == NULL) return NULL;
 
 	elog("tracing...\n");
 
@@ -120,11 +121,7 @@ static void fix_overlaps(PC_TRACE *pctrace)
 	static BRANCH_NODE *sorter[65536];
 	for (int i = 0; i < pctrace->node_idx; i++)
 		sorter[i] = pctrace->nodes[i];
-	qsort(sorter, pctrace->node_idx, sizeof(BRANCH_NODE *), nc);
-	//for (int i = 0; i < node_idx; i++)
-	//	elog("%04X->%04X\n", sorter[i]->start, sorter[i]->end);
-	//elog("\n");
-	//BRANCH_NODE **sorter = nodes;
+	qsort(sorter, pctrace->node_idx, sizeof *sorter, nc);
 
 	BRANCH_NODE *curr, *over;
 	char dirty;
