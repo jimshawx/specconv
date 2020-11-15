@@ -19,6 +19,7 @@
 #include "graph.h"
 #include "daos.h"
 #include "disview.h"
+#include "dasm.h"
 
 static HMODULE cgraph_dll = NULL;
 static HMODULE gvc_dll = NULL;
@@ -235,13 +236,52 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	Agedge_t **edges = malloc(sizeof *edges * n_edges), **edge = edges;
 	if (edges == NULL) return;
 
+	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
+	HDC edc = GetDC(NULL);
+	char *test = "01234567801234567801234678";
+	SIZE size;
+	GetTextExtentPoint32(edc, test, (int)strlen(test), &size);
+	elog("log %dx%d\n", size.cx, size.cy);
+	LPtoDP(edc, (POINT *)&size, 1);
+	elog("dev %dx%d\n", size.cx, size.cy);
+	ReleaseDC(NULL, edc);
+	UINT dpi = GetDpiForWindow(window);
+
 	for (int i = 0; i < node_idx; i++)
 	{
+		static char asm[1000000];
+		char *t = asm;
+		unsigned int pc = sorter[i]->start;
+		int n_lines = 0;
+		do
+		{
+			DASM_RES res;
+			int sz;
+			sz = DAsmEx((unsigned short)pc, &res);
+			t += sprintf_s(t, asm - t + 1000000, "%04X %s\r\n", pc, res.instr);
+			pc += sz;
+			n_lines++;
+		} while (pc < sorter[i]->end);
+
+		sorter[i]->edit = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | WS_VISIBLE | ES_MULTILINE, 0, 0, size.cx, n_lines * size.cy, window, NULL, dis_instance, 0);
+		SendMessage(sorter[i]->edit, WM_SETTEXT, 0, (LPARAM)asm);
+
+		/*
 		agxset(sorter[i]->node, w, "1.0");
 		char height[20];
-		sprintf_s(height, 20, "%9.4f", 0.32 + 0.3*(double)(sorter[i]->end - sorter[i]->start) / 2.0);
+		sprintf_s(height, 20, "%9.4f", 0.32 + 0.3 * (double)(sorter[i]->end - sorter[i]->start) / 2.0);
 		//elog("%04X %d %s\n", sorter[i]->start, sorter[i]->end - sorter[i]->start,height);
 		agxset(sorter[i]->node, h, height);
+		*/
+		float sx = (float)size.cx / (float)dpi;
+		float sy = (float)(size.cy * n_lines) / (float)dpi;
+		char dim[20];
+		sprintf_s(dim, 20, "%9.4f", sx);
+		elog("%sx", dim);
+		agxset(sorter[i]->node, w, dim);
+		sprintf_s(dim, 20, "%9.4f", sy);
+		elog("%s\n", dim);
+		agxset(sorter[i]->node, h, dim);
 
 		if (sorter[i]->nottaken)
 			*edge++ = agedge(g, sorter[i]->node, sorter[i]->nottaken->node, "", TRUE);
@@ -276,7 +316,6 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	//width and height are in inches (72 points), everything else is in points
 	//node position is the middle of the box
 
-
 	elog("graph\n");
 	elog("%s\n", agxget(g, bb));
 
@@ -287,10 +326,10 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	HDC hdc = CreateCompatibleDC(NULL);
 	int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
 	XFORM pxf = { 0 };
-	pxf.eM11 = 1;
-	pxf.eM22 = -1;
-	pxf.eDx = 0;
-	pxf.eDy = boxh;
+	pxf.eM11 = 1.0f;
+	pxf.eM22 = -1.0f;
+	pxf.eDx = 0.0f;
+	pxf.eDy = (float)boxh;
 	BOOL ew = SetWorldTransform(hdc, &pxf);
 	HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
 	HBITMAP obm = SelectObject(hdc, bitmap);
@@ -302,7 +341,6 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	//HWND window = CreateWindowEx(0, graph_class, "Graph", WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE | WS_SIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, boxw, boxh, NULL, NULL, dis_instance, 0);
 	//HWND pic = CreateWindowEx(0, "STATIC", "Graph", WS_VISIBLE | WS_CHILD | SS_BITMAP, 0, 0, boxw, boxh, window, NULL, dis_instance, 0);
 	
-	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
 
 	SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
 
@@ -333,6 +371,8 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		elog("(%d,%d)-(%d,%d)\n", (int)x, (int)y, (int)(x + width), (int)(y + height));
 
 		BOOL re = Rectangle(hdc, (int)x, (int)y, (int)(x + width), (int)(y + height));
+
+		MoveWindow(sorter[i]->edit, (int)x, (int)y, (int)(x + width), (int)(y + height), TRUE);
 	}
 
 	elog("edges %d\n", n_edges);
@@ -350,13 +390,6 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	LRESULT er2r = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
 	elog("err %u %08X\n", er2r, er2r);
 	BOOL be = InvalidateRect(window, NULL, TRUE);
-
-	//do
-	//{
-	//	MSG msg;
-	//	GetMessage(&msg, window, 0, 0);
-	//	DispatchMessage(&msg);
-	//} while (1);
 
 	DeleteDC(hdc);
 	//DeleteObject(bitmap);

@@ -26,6 +26,7 @@ typedef struct BRANCH_NODE
 	char visited;
 
 	void *node;
+	void *edit;
 
 } BRANCH_NODE;
 
