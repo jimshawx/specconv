@@ -163,8 +163,8 @@ static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, 
 			GetScrollInfo(hwndDlg, SB_HORZ, &si);
 			return 0;
 		}
-		//case WM_ERASEBKGND:
-		//	return 1;
+		case WM_ERASEBKGND:
+			return 1;
 
 		case WM_CTLCOLORSTATIC:
 		{
@@ -259,7 +259,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	consolas.lfPitchAndFamily = FIXED_PITCH;
 	strcpy_s(consolas.lfFaceName, 32, "Consolas");
 	HFONT font = CreateFontIndirect(&consolas);
-	SendMessage(window, WM_SETFONT, font, TRUE);
+	SendMessage(window, WM_SETFONT, (WPARAM)font, TRUE);
 
 	HDC edc = GetDC(NULL);
 
@@ -291,8 +291,8 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 			n_lines++;
 		} while (pc < sorter[i]->end);
 
-		sorter[i]->edit = CreateWindowEx(0/*WS_EX_TOPMOST*/, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, size.cx, n_lines * size.cy, window, NULL, dis_instance, 0);
-		SendMessage(sorter[i]->edit, WM_SETFONT, font, FALSE);
+		sorter[i]->edit = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, size.cx, n_lines * size.cy, window, NULL, dis_instance, 0);
+		SendMessage(sorter[i]->edit, WM_SETFONT, (WPARAM)font, FALSE);
 		SendMessage(sorter[i]->edit, WM_SETTEXT, 0, (LPARAM)asm);
 		/*
 		agxset(sorter[i]->node, w, "1.0");
@@ -354,16 +354,17 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
 
 	HDC hdc = CreateCompatibleDC(NULL);
-	/*
-	int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
-	XFORM pxf = { 0 };
-	pxf.eM11 = 1.0f;
-	pxf.eM22 = -1.0f;
-	pxf.eDx = 0.0f;
-	pxf.eDy = (float)boxh;
-	BOOL ew = SetWorldTransform(hdc, &pxf);
-	*/
-	HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
+	
+	//int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
+	//XFORM pxf = { 0 };
+	//pxf.eM11 = 1.0f;
+	//pxf.eM22 = -1.0f;
+	//pxf.eDx = 0.0f;
+	//pxf.eDy = (float)boxh;
+	//BOOL ew = SetWorldTransform(hdc, &pxf);
+	
+	//HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
+	HBITMAP bitmap = CreateCompatibleBitmap(hdc, boxw, boxh);
 	HBITMAP obm = SelectObject(hdc, bitmap);
 
 	BITMAP bmp;
@@ -373,15 +374,14 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	//HWND window = CreateWindowEx(0, graph_class, "Graph", WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE | WS_SIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, boxw, boxh, NULL, NULL, dis_instance, 0);
 	//HWND pic = CreateWindowEx(0, "STATIC", "Graph", WS_VISIBLE | WS_CHILD | SS_BITMAP, 0, 0, boxw, boxh, window, NULL, dis_instance, 0);
 
-	//SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
 	//SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SHOWWINDOW, 0,0);
 
-	ShowWindow(window, SW_SHOWNORMAL);
 	
 	HBRUSH pen = SelectObject(hdc, GetStockObject(DC_PEN));
 	HBRUSH brush = SelectObject(hdc, GetStockObject(DC_BRUSH));
 
-	SetDCPenColor(hdc, RGB(00, 0xff, 00));
+	SetDCPenColor(hdc, RGB(0xff, 0xff, 00));
 	SetDCBrushColor(hdc, RGB(0xff, 00, 00));
 
 	elog("nodes %d\n", node_idx);
@@ -399,16 +399,20 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		double y = atof(ppos[1]);
 		x -= width * 0.5;
 		y -= height * 0.5;
-
+		x = floor(x);
+		y = floor(y);
+		width = ceil(width);
+		height = ceil(height);
 		elog("(%d,%d)-(%d,%d)\n", (int)x, (int)y, (int)(x + width), (int)(y + height));
 
-		//BOOL re = Rectangle(hdc, (int)x, (int)y, (int)(x + width), (int)(y + height));
+		BOOL re = Rectangle(hdc, (int)x, (int)y, (int)(x + width), (int)(y + height));
 
-		MoveWindow(sorter[i]->edit, (int)x, (int)y, (int)width, (int)height, TRUE);
+		MoveWindow(sorter[i]->edit, (int)x+5, (int)y, (int)width-10, (int)height, TRUE);
 		ShowWindow(sorter[i]->edit, SW_SHOW);
 	}
 
-	HDC wdc = GetDC(window);
+	//HDC wdc = GetDC(window);
+	HDC wdc = hdc;
 	elog("edges %d\n", n_edges);
 	edge = edges;
 	for (int i = 0; i < n_edges; i++)
@@ -426,17 +430,19 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		LineTo(wdc, atol(pp[1]), atol(pp[2]));
 	}
 
-	ReleaseDC(window, wdc);
+	//ReleaseDC(window, wdc);
+
+	ShowWindow(window, SW_SHOWNORMAL);
 
 	SelectObject(hdc, obm);
 	SelectObject(hdc, pen);
 	SelectObject(hdc, brush);
 
-	//LRESULT er2r = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+	LRESULT er2r = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
 	//elog("err %u %08X\n", er2r, er2r);
-	//BOOL be = InvalidateRect(window, NULL, TRUE);
+	BOOL be = InvalidateRect(window, NULL, TRUE);
 
-	DeleteDC(hdc);
+	//DeleteDC(hdc);
 	//DeleteObject(bitmap);
 
 	gvFreeContext(gvc);
