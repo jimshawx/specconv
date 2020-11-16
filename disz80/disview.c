@@ -629,7 +629,7 @@ void disview_apply_coverage(void)
 		disview_close();
 		db_loaded = 0;
 
-		apply_coverage();
+		//apply_coverage();
 
 		REG_PACK *regs = get_regs();
 		PC_TRACE *pct = NULL, *imt= NULL;
@@ -658,7 +658,7 @@ void disview_apply_coverage(void)
 			make_dataw(SR_PCTRACE, iv, iv >= 0xff00 ? (65535 - iv) + 1 : 257);
 		}
 
-		compute_data_access();
+		//compute_data_access();
 
 		db_loaded = 1;
 

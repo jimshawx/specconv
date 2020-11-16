@@ -21,6 +21,14 @@
 #include "disview.h"
 #include "dasm.h"
 
+#define MARGIN_X 5
+#define MARGIN_Y 5
+
+typedef struct
+{
+	int maxwidth, maxheight;
+} SIZEINFO;
+
 static HMODULE cgraph_dll = NULL;
 static HMODULE gvc_dll = NULL;
 
@@ -134,8 +142,8 @@ void graphtest()
 char **tok(char *s)
 {
 	static char *bits[100];
-	static char dup[1000];
-	strcpy_s(dup, 1000, s);
+	static char dup[2000];
+	strcpy_s(dup, 2000, s);
 	char *context;
 	int idx = 0;
 	bits[idx] = strtok_s(dup, " ,", &context);
@@ -147,6 +155,16 @@ char **tok(char *s)
 
 static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
+	SIZEINFO *s = (SIZEINFO *)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
+	if (s)
+	{
+		elog("%d,%d\n", s->maxwidth, s->maxheight);
+	}
+	else
+	{
+		elog("no window data\n");
+	}
+
 	switch (message)
 	{
 		case WM_INITDIALOG:
@@ -182,7 +200,37 @@ static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, 
 		//		return (INT_PTR)TRUE;
 		//	}
 		//	break;
+		//case WM_PAINT:
+		//{
+		//	PAINTSTRUCT paint = { 0 };
+		//	int e;
+		//	paint.hdc = (HDC)wParam;
+		//	e;
+		//	if (GetUpdateRect(hwndDlg, &paint.rcPaint, TRUE))
+		//	{
+		//		BeginPaint(hwndDlg, &paint);
+		//		/*MoveToEx(paint.hdc, paint.rcPaint.left, paint.rcPaint.top, NULL);
+		//		LineTo(paint.hdc, paint.rcPaint.right, paint.rcPaint.bottom);*/
+		//		EndPaint(hwndDlg, &paint);
+		//	}
+		//}
+		//break;
+
+		case WM_SIZING:
+			if (s && s->maxwidth != 0 && s->maxheight != 0)
+			{
+				RECT *r = (RECT *)lParam;
+				elog("s (%d,%d)-(%d,%d)\n", r->left, r->top, r->right, r->bottom);
+				if (r->right - r->left > s->maxwidth)
+					r->right = r->left + s->maxwidth;
+				if (r->bottom - r->top > s->maxheight)
+					r->bottom = r->top + s->maxheight;
+				SetWindowPos(hwndDlg, NULL, 0, 0, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOMOVE);
+			}
+			break;
+
 		case WM_CLOSE:
+			free(s);
 			EndDialog(hwndDlg, 0);
 			return 0;
 	}
@@ -247,7 +295,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	Agedge_t **edges = malloc(sizeof *edges * n_edges), **edge = edges;
 	if (edges == NULL) return;
 
+	SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
 	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
+	SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
 
 	LOGFONT consolas = { 0 };
 	consolas.lfHeight = -11;
@@ -265,15 +315,38 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	HFONT of = SelectObject(edc, font);
 
-	char *test = "01234567801234567801234678";
+	char *test = "0123456780123456780123467801234567890123456789";
 	SIZE size;
 	GetTextExtentPoint32(edc, test, (int)strlen(test), &size);
 	elog("log %dx%d\n", size.cx, size.cy);
 	LPtoDP(edc, (POINT *)&size, 1);
 	elog("dev %dx%d\n", size.cx, size.cy);
 	SelectObject(edc, of);
-	ReleaseDC(NULL, edc);
 	UINT dpi = GetDpiForWindow(window);
+
+	HWND tmp = CreateWindowEx(0, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 100, 100, window, NULL, dis_instance, 0);
+	SendMessage(tmp, WM_SETTEXT, 0, "1\r\n2\r\n");
+	int i0 = SendMessage(tmp, EM_POSFROMCHAR, 0, 0);
+	int i1 = SendMessage(tmp, EM_POSFROMCHAR, 1, 0);
+	int i2 = SendMessage(tmp, EM_POSFROMCHAR, 2, 0);
+	int i3 = SendMessage(tmp, EM_POSFROMCHAR, 3, 0);
+	int i4 = SendMessage(tmp, EM_POSFROMCHAR, 4, 0);
+	int i5 = SendMessage(tmp, EM_POSFROMCHAR, 5, 0);
+	elog("%08X\n", i0);
+	elog("%08X\n", i1);
+	elog("%08X\n", i2);
+	elog("%08X\n", i3);
+	elog("%08X\n", i4);
+	elog("%08X\n", i5);
+	POINT tx;
+	tx.x = 0; tx.y = HIWORD(SendMessage(tmp, EM_POSFROMCHAR, 3, 0)) - HIWORD(SendMessage(tmp, EM_POSFROMCHAR, 0, 0));
+	DPtoLP(edc, &tx, 1);
+	int dcy = tx.y - size.cy;//this is the line spacing
+	size.cy = tx.y;
+	DestroyWindow(tmp);
+	ReleaseDC(NULL, edc);
+	elog("dcy %d (%d-%d)\n", dcy, tx.y, 0);
+
 
 	for (int i = 0; i < node_idx; i++)
 	{
@@ -291,7 +364,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 			n_lines++;
 		} while (pc < sorter[i]->end);
 
-		sorter[i]->edit = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, size.cx, n_lines * size.cy, window, NULL, dis_instance, 0);
+		sorter[i]->edit = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, size.cx, (2+n_lines) * size.cy, window, NULL, dis_instance, 0);
 		SendMessage(sorter[i]->edit, WM_SETFONT, (WPARAM)font, FALSE);
 		SendMessage(sorter[i]->edit, WM_SETTEXT, 0, (LPARAM)asm);
 		/*
@@ -302,7 +375,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		agxset(sorter[i]->node, h, height);
 		*/
 		float sx = (float)size.cx / (float)dpi;
-		float sy = (float)(size.cy * n_lines) / (float)dpi;
+		//POINT pcx; pcx.x = 0; pcx.y = 2 * dcy;
+		//DPtoLP(edc, &pcx, 1);
+		float sy = (float)(size.cy * (n_lines+2)) / (float)dpi;
 		char dim[20];
 		sprintf_s(dim, 20, "%9.4f", sx);
 		elog("%sx", dim);
@@ -349,19 +424,22 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	int boxw, boxh;
 	char **bbox = tok(agxget(g, bb));
-	boxw = (int)ceil(atof(bbox[2]));
-	boxh = (int)ceil(atof(bbox[3]));
+	boxw = (int)ceil(atof(bbox[2])) + 2 * MARGIN_X + GetSystemMetrics(SM_CXVSCROLL);
+	boxh = (int)ceil(atof(bbox[3])) + 2 * MARGIN_Y + GetSystemMetrics(SM_CYHSCROLL);
 	SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+
+	sizeinf->maxwidth = boxw;
+	sizeinf->maxheight = boxh;
 
 	HDC hdc = CreateCompatibleDC(NULL);
 	
-	//int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
-	//XFORM pxf = { 0 };
-	//pxf.eM11 = 1.0f;
-	//pxf.eM22 = -1.0f;
-	//pxf.eDx = 0.0f;
-	//pxf.eDy = (float)boxh;
-	//BOOL ew = SetWorldTransform(hdc, &pxf);
+	int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
+	XFORM pxf = { 0 };
+	pxf.eM11 = 1.0f;
+	pxf.eM22 = -1.0f;
+	pxf.eDx = 0.0f;
+	pxf.eDy = (float)boxh;
+	BOOL ew = SetWorldTransform(hdc, &pxf);
 	
 	//HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
 	HBITMAP bitmap = CreateCompatibleBitmap(hdc, boxw, boxh);
@@ -381,7 +459,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	HBRUSH pen = SelectObject(hdc, GetStockObject(DC_PEN));
 	HBRUSH brush = SelectObject(hdc, GetStockObject(DC_BRUSH));
 
-	SetDCPenColor(hdc, RGB(0xff, 0xff, 00));
+	SetDCPenColor(hdc, RGB(0xff, 0xff, 0xff));
 	SetDCBrushColor(hdc, RGB(0xff, 00, 00));
 
 	elog("nodes %d\n", node_idx);
@@ -405,9 +483,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		height = ceil(height);
 		elog("(%d,%d)-(%d,%d)\n", (int)x, (int)y, (int)(x + width), (int)(y + height));
 
-		BOOL re = Rectangle(hdc, (int)x, (int)y, (int)(x + width), (int)(y + height));
+		BOOL re = Rectangle(hdc, MARGIN_X+(int)x, MARGIN_Y + (int)y, MARGIN_X + (int)(x + width), MARGIN_Y + (int)(y + height));
 
-		MoveWindow(sorter[i]->edit, (int)x+5, (int)y, (int)width-10, (int)height, TRUE);
+		MoveWindow(sorter[i]->edit, 5+MARGIN_X + (int)x, boxh-(int)height-(int)y - 2*MARGIN_Y - GetSystemMetrics(SM_CYHSCROLL), (int)width, (int)height, TRUE);
 		ShowWindow(sorter[i]->edit, SW_SHOW);
 	}
 
@@ -418,16 +496,19 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	for (int i = 0; i < n_edges; i++)
 	{
 		char *p = agxget(*edge++, epos);
-		elog("%s\n", p);
+		//elog("%s\n", p);
 		char **pp = tok(p);
-		MoveToEx(wdc, atol(pp[3]), atol(pp[4]), NULL);
+		elog("(%d,%d)->", atol(pp[3]), atol(pp[4]));
+		MoveToEx(wdc, MARGIN_X + atol(pp[3]), MARGIN_Y + atol(pp[4]), NULL);
 		int j = 5;
 		while (pp[j])
 		{
-			LineTo(wdc, atol(pp[j]), atol(pp[j + 1]));
+			elog("(%d,%d)->", atol(pp[j]), atol(pp[j+1]));
+			LineTo(wdc, MARGIN_X + atol(pp[j]), MARGIN_Y + atol(pp[j + 1]));
 			j += 2;
 		}
-		LineTo(wdc, atol(pp[1]), atol(pp[2]));
+		LineTo(wdc, MARGIN_X + atol(pp[1]), MARGIN_Y + atol(pp[2]));
+		elog("(%d,%d)\n", atol(pp[1]), atol(pp[2]));
 	}
 
 	//ReleaseDC(window, wdc);
