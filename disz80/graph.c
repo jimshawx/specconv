@@ -3,6 +3,7 @@
 //---------------------------------------------------------------------------------------
 
 #include <windows.h>
+#include <commctrl.h>
 #include "resource.h"
 
 #include "graphviz\cgraph.h"
@@ -227,13 +228,17 @@ static int nc(const void *s0, const void *s1)
 }
 
 static double window_dpi = 96.0;
+static double input_scale = 1.0;
+static double output_scale = 0.3;
+
+
 static int ptsToDev(char *c)
 {
-	return (int)ceil(window_dpi / 72.0 * atof(c));
+	return (int)ceil(window_dpi / 72.0 * atof(c) * output_scale);
 }
 static int insToDev(char *c)
 {
-	return (int)ceil(window_dpi * atof(c));
+	return (int)ceil(window_dpi * atof(c) * output_scale);
 }
 static double devToIns(int d)
 {
@@ -241,13 +246,13 @@ static double devToIns(int d)
 }
 static HWND setup_window(SIZE *size, HFONT *font)
 {
-	//SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
 	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
-	//SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
 
 	LOGFONT consolas = { 0 };
 	HFONT xfont = (HFONT)SendMessage(window, WM_GETFONT, 0, 0);
 	GetObject(xfont, sizeof consolas, &consolas);
+	consolas.lfHeight = (int)((float)consolas.lfHeight * input_scale);
+	consolas.lfQuality = PROOF_QUALITY;
 	strcpy_s(consolas.lfFaceName, 32, "Consolas");
 	*font = CreateFontIndirect(&consolas);
 	SendMessage(window, WM_SETFONT, (WPARAM)*font, TRUE);
@@ -272,28 +277,59 @@ static HWND setup_window(SIZE *size, HFONT *font)
 	}
 	return window;
 }
-static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int *n_lines)
+
+static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_lines)
 {
-	static char asm[1000000];
 	char *t = asm;
-	unsigned int pc = node->start;
-	*n_lines = 0;
-	t += sprintf_s(t, asm - t + 1000000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
-	(*n_lines)++;
 	do
 	{
 		DASM_RES res;
 		int sz;
 		sz = DAsmEx((unsigned short)pc, &res);
-		t += sprintf_s(t, asm - t + 1000000, " %04X %s\r\n", pc, res.instr);
+		t += sprintf_s(t, asm - t + 100000, " %04X %s\r\n", pc, res.instr);
 		pc += sz;
 		(*n_lines)++;
-	} while (pc < node->end);
+	} while (pc < end);
+	return asm;
+}
 
-	HWND editWnd = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 1,1, window, NULL, dis_instance, 0);
+static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int *n_lines)
+{
+	static char asm[100000];
+	char *t = asm;
+	unsigned int pc = node->start;
+	HWND editWnd;
+
+	*n_lines = 0;
+	t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
+	(*n_lines)++;
+
+	if (output_scale > 0.7)
+		disassemble(t, pc, node->end, n_lines);
+
+	editWnd = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 1, 1, window, NULL, dis_instance, 0);
 	SendMessage(editWnd, WM_SETFONT, (WPARAM)font, FALSE);
 	SendMessage(editWnd, WM_SETTEXT, 0, (LPARAM)asm);
 	SetWindowLongPtr(editWnd, GWLP_USERDATA, (LONG_PTR)node);
+
+	if (output_scale <= 0.7)
+	{
+		int unused;
+		t = asm;
+		t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
+		disassemble(t, pc, node->end, &unused);
+
+		HWND tooltip;
+		tooltip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL, WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, window, NULL, dis_instance, 0);
+		SendMessage(tooltip, WM_SETFONT, (WPARAM)font, FALSE);
+		TOOLINFO ti = { 0 };
+		ti.hwnd = window;
+		ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+		ti.uId = (UINT_PTR)editWnd;
+		ti.lpszText = asm;
+		SendMessage(tooltip, TTM_ADDTOOL, 0, (LPARAM)&ti);
+		SendMessage(tooltip, TTM_SETMAXTIPWIDTH, 0, 200);
+	}
 
 	return editWnd;
 }
@@ -423,10 +459,15 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	int fboxh = ptsToDev(bbox[3]);
 
 	LRESULT rv;
-	rv = SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	//rv = SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	BOOL rb;
+	rb = SetWindowPos(window, NULL, 0, 0, boxw, boxh, SWP_NOMOVE | SWP_NOZORDER);
+	assert(rb != 0);
 
-	//sizeinf->maxwidth = boxw;
-	//sizeinf->maxheight = boxh;
+	SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
+	sizeinf->maxwidth = boxw;
+	sizeinf->maxheight = boxh;
+	SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
 
 	HDC hdc = CreateCompatibleDC(NULL);
 	
@@ -452,7 +493,6 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	}
 
 	//rv = SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
-	BOOL rb;
 	rb = SetWindowPos(GetDlgItem(window, IDC_GRAPHPIC), NULL, 0, 0, boxw, boxh, SWP_NOMOVE | SWP_NOZORDER);
 	assert(rb != 0);
 

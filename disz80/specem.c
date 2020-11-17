@@ -6,6 +6,7 @@
 #define _WIN32_DCOM
 #define _WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <windowsx.h>
 #include <commctrl.h>
 #include <richedit.h>
 #include <process.h>
@@ -591,8 +592,8 @@ LRESULT CALLBACK EmuWindowProc(
 			{
 			RECT r;
 			r.left = r.top = 0;
-			r.right = LOWORD(lParam);
-			r.bottom = HIWORD(lParam);
+			r.right = GET_X_LPARAM(lParam);
+			r.bottom = GET_Y_LPARAM(lParam);
 			float scale = 1.0f/ ((PRETTY_BORDER_WIDTH * 2 + 256.0f) / (PRETTY_BORDER_WIDTH * 2 + 192.0f));
 			r.bottom = (int)(r.right * scale);
 
@@ -2705,8 +2706,8 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 			SendMessage(hwndDlg, WM_LBUTTONDOWN, MK_LBUTTON, lParam);
 
 			POINT p;
-			p.x = LOWORD(lParam);
-			p.y = HIWORD(lParam);
+			p.x = GET_X_LPARAM(lParam);
+			p.y = GET_Y_LPARAM(lParam);
 			ClientToScreen(hwndDlg, &p);
 			TrackPopupMenu(GetSubMenu(popup_menu,0), TPM_CENTERALIGN|TPM_TOPALIGN|TPM_RIGHTBUTTON, p.x, p.y, 0, dis_window, NULL);
 			}
