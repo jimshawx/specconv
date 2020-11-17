@@ -21,8 +21,8 @@
 #include "disview.h"
 #include "dasm.h"
 
-#define MARGIN_X 5
-#define MARGIN_Y 5
+#define MARGIN_X 10
+#define MARGIN_Y 10
 
 typedef struct
 {
@@ -32,7 +32,6 @@ typedef struct
 static HMODULE cgraph_dll = NULL;
 static HMODULE gvc_dll = NULL;
 
-//static char graph_class[]="specconvGraph";
 extern HINSTANCE dis_instance;
 extern HWND dis_window;
 
@@ -54,22 +53,9 @@ int graph_init(void)
 	//char **info = gvcInfo(gvc);
 	//while (*info != NULL && *info != (char *)-1)
 	//	elog("[GVC]\t%s\n", *info++);
+	//gvPluginList
+	//how to free what it returns?
 	gvFreeContext(gvc);
-
-	//WNDCLASSEX clas;
-	//clas.cbSize = sizeof(WNDCLASSEX);
-	//clas.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
-	//clas.lpfnWndProc = DefWindowProc;
-	//clas.cbClsExtra = 0;
-	//clas.cbWndExtra = 0;
-	//clas.hInstance = dis_instance;
-	//clas.hIcon = NULL;
-	//clas.hCursor = NULL;
-	//clas.hbrBackground = GetSysColorBrush(COLOR_3DFACE);
-	//clas.lpszMenuName = NULL;
-	//clas.lpszClassName = graph_class;
-	//clas.hIconSm = 0;
-	//RegisterClassEx(&clas);
 
 	return cgraph_dll == NULL || gvc_dll == NULL;
 }
@@ -82,9 +68,14 @@ void graph_shutdown(void)
 		FreeLibrary(cgraph_dll);
 }
 
-void graphtest()
+int graph_test_on = 0;
+void graphtest(void)
 {
 	//can't use the built-in because then the gchart.dll cannot be delay-loaded.
+
+	if (!graph_test_on)
+		return;
+
 	struct Agdesc_s strictdirected = { 1, 1, 0, 1 };
 
 	Agraph_t *g;
@@ -139,12 +130,12 @@ void graphtest()
 	return;
 }
 
-char **tok(char *s)
+static char **tok(char *s)
 {
 	static char *bits[100];
 	static char dup[2000];
 	strcpy_s(dup, 2000, s);
-	char *context;
+	char *context=NULL;
 	int idx = 0;
 	bits[idx] = strtok_s(dup, " ,", &context);
 	while (bits[idx] != NULL && idx < 100)
@@ -155,23 +146,14 @@ char **tok(char *s)
 
 static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
+	wParam;
+
 	SIZEINFO *s = (SIZEINFO *)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
-	if (s)
-	{
-		elog("%d,%d\n", s->maxwidth, s->maxheight);
-	}
-	else
-	{
-		elog("no window data\n");
-	}
 
 	switch (message)
 	{
 		case WM_INITDIALOG:
 		{
-			/*HBITMAP bitmap = CreateBitmap(32, 32, 1, 32, NULL);
-			SendDlgItemMessage(hwndDlg, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);*/
-
 			SCROLLBARINFO sbi = { 0 };
 			sbi.cbSize = sizeof sbi;
 			GetScrollBarInfo(hwndDlg, OBJID_HSCROLL, &sbi);
@@ -244,6 +226,78 @@ static int nc(const void *s0, const void *s1)
 	return (int)bs0->start - (int)bs1->start;
 }
 
+static double window_dpi = 96.0;
+static int ptsToDev(char *c)
+{
+	return (int)ceil(window_dpi / 72.0 * atof(c));
+}
+static int insToDev(char *c)
+{
+	return (int)ceil(window_dpi * atof(c));
+}
+static double devToIns(int d)
+{
+	return d / window_dpi;
+}
+static HWND setup_window(SIZE *size, HFONT *font)
+{
+	//SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
+	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
+	//SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
+
+	LOGFONT consolas = { 0 };
+	HFONT xfont = (HFONT)SendMessage(window, WM_GETFONT, 0, 0);
+	GetObject(xfont, sizeof consolas, &consolas);
+	strcpy_s(consolas.lfFaceName, 32, "Consolas");
+	*font = CreateFontIndirect(&consolas);
+	SendMessage(window, WM_SETFONT, (WPARAM)*font, TRUE);
+
+	window_dpi = (double)GetDpiForWindow(window);
+	size->cx = size->cy = 0;
+	{
+		HDC edc = GetDC(NULL);
+
+		HFONT of = SelectObject(edc, *font);
+
+		char *test = "01234567801234567801234678012345678901234\r\n0\r\n";
+
+		RECT rect = { 0 };
+		DrawText(edc, test, -1, &rect, DT_CALCRECT | DT_EDITCONTROL);
+		elog("DT (%d,%d)-(%d,%d)\n", rect.left, rect.top, rect.right, rect.bottom);
+		size->cx = rect.right;
+		size->cy = rect.bottom / 2;
+
+		SelectObject(edc, of);
+		ReleaseDC(NULL, edc);
+	}
+	return window;
+}
+static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int *n_lines)
+{
+	static char asm[1000000];
+	char *t = asm;
+	unsigned int pc = node->start;
+	*n_lines = 0;
+	t += sprintf_s(t, asm - t + 1000000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
+	(*n_lines)++;
+	do
+	{
+		DASM_RES res;
+		int sz;
+		sz = DAsmEx((unsigned short)pc, &res);
+		t += sprintf_s(t, asm - t + 1000000, " %04X %s\r\n", pc, res.instr);
+		pc += sz;
+		(*n_lines)++;
+	} while (pc < node->end);
+
+	HWND editWnd = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 1,1, window, NULL, dis_instance, 0);
+	SendMessage(editWnd, WM_SETFONT, (WPARAM)font, FALSE);
+	SendMessage(editWnd, WM_SETTEXT, 0, (LPARAM)asm);
+	SetWindowLongPtr(editWnd, GWLP_USERDATA, (LONG_PTR)node);
+
+	return editWnd;
+}
+
 void graph_nodes(BRANCH_NODE **branches, int node_idx)
 {
 	BRANCH_NODE **sorter = malloc(node_idx * sizeof * sorter);
@@ -295,95 +349,30 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	Agedge_t **edges = malloc(sizeof *edges * n_edges), **edge = edges;
 	if (edges == NULL) return;
 
-	SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
-	HWND window = CreateDialog(dis_instance, (LPCTSTR)IDD_GRAPH, dis_window, GraphDlgProc);
-	SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
-
-	LOGFONT consolas = { 0 };
-	consolas.lfHeight = -11;
-	consolas.lfWeight = FW_NORMAL;
-	consolas.lfCharSet = ANSI_CHARSET;
-	consolas.lfOutPrecision = OUT_DEFAULT_PRECIS;
-	consolas.lfClipPrecision = CLIP_DEFAULT_PRECIS;
-	consolas.lfQuality = DEFAULT_QUALITY;
-	consolas.lfPitchAndFamily = FIXED_PITCH;
-	strcpy_s(consolas.lfFaceName, 32, "Consolas");
-	HFONT font = CreateFontIndirect(&consolas);
-	SendMessage(window, WM_SETFONT, (WPARAM)font, TRUE);
-
-	HDC edc = GetDC(NULL);
-
-	HFONT of = SelectObject(edc, font);
-
-	char *test = "0123456780123456780123467801234567890123456789";
 	SIZE size;
-	GetTextExtentPoint32(edc, test, (int)strlen(test), &size);
-	elog("log %dx%d\n", size.cx, size.cy);
-	LPtoDP(edc, (POINT *)&size, 1);
-	elog("dev %dx%d\n", size.cx, size.cy);
-	SelectObject(edc, of);
-	UINT dpi = GetDpiForWindow(window);
+	HFONT font;
+	HWND window = setup_window(&size, &font);
 
-	HWND tmp = CreateWindowEx(0, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 100, 100, window, NULL, dis_instance, 0);
-	SendMessage(tmp, WM_SETTEXT, 0, "1\r\n2\r\n");
-	int i0 = SendMessage(tmp, EM_POSFROMCHAR, 0, 0);
-	int i1 = SendMessage(tmp, EM_POSFROMCHAR, 1, 0);
-	int i2 = SendMessage(tmp, EM_POSFROMCHAR, 2, 0);
-	int i3 = SendMessage(tmp, EM_POSFROMCHAR, 3, 0);
-	int i4 = SendMessage(tmp, EM_POSFROMCHAR, 4, 0);
-	int i5 = SendMessage(tmp, EM_POSFROMCHAR, 5, 0);
-	elog("%08X\n", i0);
-	elog("%08X\n", i1);
-	elog("%08X\n", i2);
-	elog("%08X\n", i3);
-	elog("%08X\n", i4);
-	elog("%08X\n", i5);
-	POINT tx;
-	tx.x = 0; tx.y = HIWORD(SendMessage(tmp, EM_POSFROMCHAR, 3, 0)) - HIWORD(SendMessage(tmp, EM_POSFROMCHAR, 0, 0));
-	DPtoLP(edc, &tx, 1);
-	int dcy = tx.y - size.cy;//this is the line spacing
-	size.cy = tx.y;
-	DestroyWindow(tmp);
-	ReleaseDC(NULL, edc);
-	elog("dcy %d (%d-%d)\n", dcy, tx.y, 0);
-
+	elog("creating nodes and edges...");
+	
+	//width and height are in inches (72 points), everything else is in points
+	//node position is the middle of the box
+	//need to convert points to device pixels (72 points is usually 96dp)
 
 	for (int i = 0; i < node_idx; i++)
 	{
-		static char asm[1000000];
-		char *t = asm;
-		unsigned int pc = sorter[i]->start;
 		int n_lines = 0;
-		do
-		{
-			DASM_RES res;
-			int sz;
-			sz = DAsmEx((unsigned short)pc, &res);
-			t += sprintf_s(t, asm - t + 1000000, "%04X %s\r\n", pc, res.instr);
-			pc += sz;
-			n_lines++;
-		} while (pc < sorter[i]->end);
+		sorter[i]->edit = create_edit_for_node(sorter[i], window, font, &n_lines);
 
-		sorter[i]->edit = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, size.cx, (2+n_lines) * size.cy, window, NULL, dis_instance, 0);
-		SendMessage(sorter[i]->edit, WM_SETFONT, (WPARAM)font, FALSE);
-		SendMessage(sorter[i]->edit, WM_SETTEXT, 0, (LPARAM)asm);
-		/*
-		agxset(sorter[i]->node, w, "1.0");
-		char height[20];
-		sprintf_s(height, 20, "%9.4f", 0.32 + 0.3 * (double)(sorter[i]->end - sorter[i]->start) / 2.0);
-		//elog("%04X %d %s\n", sorter[i]->start, sorter[i]->end - sorter[i]->start,height);
-		agxset(sorter[i]->node, h, height);
-		*/
-		float sx = (float)size.cx / (float)dpi;
-		//POINT pcx; pcx.x = 0; pcx.y = 2 * dcy;
-		//DPtoLP(edc, &pcx, 1);
-		float sy = (float)(size.cy * (n_lines+2)) / (float)dpi;
+		double sx = devToIns(size.cx);
+		double sy = devToIns(size.cy * n_lines);
+
 		char dim[20];
+
 		sprintf_s(dim, 20, "%9.4f", sx);
-		elog("%sx", dim);
 		agxset(sorter[i]->node, w, dim);
+
 		sprintf_s(dim, 20, "%9.4f", sy);
-		elog("%s\n", dim);
 		agxset(sorter[i]->node, h, dim);
 
 		if (sorter[i]->nottaken)
@@ -392,12 +381,15 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 			*edge++ = agedge(g, sorter[i]->node, sorter[i]->taken->node, "", TRUE);
 	}
 
+	elog("layout...");
+
 	GVC_t *gvc;
 	gvc = gvContext();
 
 	int err;
 	err = gvLayout(gvc, g, "dot");
-	
+
+	/*
 	char fname[MAX_PATH];
 	
 	sprintf_s(fname, MAX_PATH, "gv%04X.txt", sorter[0]->start);
@@ -405,7 +397,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	sprintf_s(fname, MAX_PATH, "gv%04X.png", sorter[0]->start);
 	err = gvRenderFilename(gvc, g, "png", fname);
-
+	
 	char *graph = NULL; unsigned int length;
 	err = gvRenderData(gvc, g, "dot", &graph, &length);
 	if (graph)
@@ -414,114 +406,122 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		OutputDebugString("\n");
 		gvFreeRenderData(graph);
 	}
+	*/
+	//if we don't render anything, need to run this to populate all the graph data
+	attach_attrs(g);
+
 	gvFreeLayout(gvc, g);
 
-	//width and height are in inches (72 points), everything else is in points
-	//node position is the middle of the box
-
-	elog("graph\n");
-	elog("%s\n", agxget(g, bb));
+	elog("rendering...\n");
 
 	int boxw, boxh;
 	char **bbox = tok(agxget(g, bb));
-	boxw = (int)ceil(atof(bbox[2])) + 2 * MARGIN_X + GetSystemMetrics(SM_CXVSCROLL);
-	boxh = (int)ceil(atof(bbox[3])) + 2 * MARGIN_Y + GetSystemMetrics(SM_CYHSCROLL);
+	boxw = ptsToDev(bbox[2]) + 2 * MARGIN_X + GetSystemMetrics(SM_CXVSCROLL) + 2 * GetSystemMetrics(SM_CXBORDER);
+	boxh = ptsToDev(bbox[3]) + 2 * MARGIN_Y + GetSystemMetrics(SM_CYHSCROLL) + 2 * GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYCAPTION);
+	int fboxh = ptsToDev(bbox[3]);
+
 	SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
 
-	sizeinf->maxwidth = boxw;
-	sizeinf->maxheight = boxh;
+	//sizeinf->maxwidth = boxw;
+	//sizeinf->maxheight = boxh;
 
 	HDC hdc = CreateCompatibleDC(NULL);
 	
-	int e3 = SetGraphicsMode(hdc, GM_ADVANCED);
+	SetGraphicsMode(hdc, GM_ADVANCED);
 	XFORM pxf = { 0 };
 	pxf.eM11 = 1.0f;
 	pxf.eM22 = -1.0f;
-	pxf.eDx = 0.0f;
-	pxf.eDy = (float)boxh;
-	BOOL ew = SetWorldTransform(hdc, &pxf);
+	pxf.eDx = (float)MARGIN_X;
+	pxf.eDy = (float)fboxh+(float)MARGIN_Y;
+	SetWorldTransform(hdc, &pxf);
 	
+	//32 bit
 	//HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
+	//1 bit
 	HBITMAP bitmap = CreateCompatibleBitmap(hdc, boxw, boxh);
 	HBITMAP obm = SelectObject(hdc, bitmap);
-
-	BITMAP bmp;
-	GetObject(bitmap, sizeof(BITMAP), (LPSTR)&bmp);
-
-	//HWND window = CreateDialog(NULL, 1000, NULL, DlgProc);
-	//HWND window = CreateWindowEx(0, graph_class, "Graph", WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE | WS_SIZEBOX, CW_USEDEFAULT, CW_USEDEFAULT, boxw, boxh, NULL, NULL, dis_instance, 0);
-	//HWND pic = CreateWindowEx(0, "STATIC", "Graph", WS_VISIBLE | WS_CHILD | SS_BITMAP, 0, 0, boxw, boxh, window, NULL, dis_instance, 0);
+	
+	{
+		BITMAP bmp;
+		GetObject(bitmap, sizeof(BITMAP), (LPSTR)&bmp);
+	}
 
 	SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
-	//SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SHOWWINDOW, 0,0);
 
-	
 	HBRUSH pen = SelectObject(hdc, GetStockObject(DC_PEN));
 	HBRUSH brush = SelectObject(hdc, GetStockObject(DC_BRUSH));
 
 	SetDCPenColor(hdc, RGB(0xff, 0xff, 0xff));
-	SetDCBrushColor(hdc, RGB(0xff, 00, 00));
+	SetDCBrushColor(hdc, RGB(0, 0, 0));
 
-	elog("nodes %d\n", node_idx);
 	for (int i = 0; i < node_idx; i++)
 	{
 		Agnode_t *n = sorter[i]->node;
-		double width = atof(agxget(n, w))*72.0;
-		double height = atof(agxget(n, h))*72.0;
-		char *p = agxget(n, pos);
-		char *idp = agxget(n, id);
-		elog(" %s %s %fx%f\n", idp, p, width, height);
+		int width = insToDev(agxget(n, w));
+		int height = insToDev(agxget(n, h));
 
-		char **ppos = tok(p);
-		double x = atof(ppos[0]);
-		double y = atof(ppos[1]);
-		x -= width * 0.5;
-		y -= height * 0.5;
-		x = floor(x);
-		y = floor(y);
-		width = ceil(width);
-		height = ceil(height);
-		elog("(%d,%d)-(%d,%d)\n", (int)x, (int)y, (int)(x + width), (int)(y + height));
+		char **ppos = tok(agxget(n, pos));
+		int x = ptsToDev(ppos[0]);
+		int y = ptsToDev(ppos[1]);
 
-		BOOL re = Rectangle(hdc, MARGIN_X+(int)x, MARGIN_Y + (int)y, MARGIN_X + (int)(x + width), MARGIN_Y + (int)(y + height));
+		x -= width / 2;
+		y -= height / 2;
 
-		MoveWindow(sorter[i]->edit, 5+MARGIN_X + (int)x, boxh-(int)height-(int)y - 2*MARGIN_Y - GetSystemMetrics(SM_CYHSCROLL), (int)width, (int)height, TRUE);
-		ShowWindow(sorter[i]->edit, SW_SHOW);
+		//Rectangle(hdc, x, y, x + width, y + height);
+		RECT r;
+		r.left = x;
+		r.top = y;
+		r.right = x + width;
+		r.bottom = y + height;
+		FillRect(hdc, &r, brush);
 	}
 
-	//HDC wdc = GetDC(window);
-	HDC wdc = hdc;
-	elog("edges %d\n", n_edges);
+	for (int i = 0; i < node_idx; i++)
+	{
+		Agnode_t *n = sorter[i]->node;
+		int width = insToDev(agxget(n, w));
+		int height = insToDev(agxget(n, h));
+
+		char **ppos = tok(agxget(n, pos));
+		int x = ptsToDev(ppos[0]);
+		int y = ptsToDev(ppos[1]);
+		//MoveWindow unaffected by SetWorldTransform
+		y = fboxh - y;
+
+		x -= width / 2;
+		y -= height / 2;
+
+		//MoveWindow unaffected by SetWorldTransform
+		MoveWindow(sorter[i]->edit, x + MARGIN_X, y + MARGIN_Y, width, height, TRUE);
+	}
+
 	edge = edges;
 	for (int i = 0; i < n_edges; i++)
 	{
-		char *p = agxget(*edge++, epos);
-		//elog("%s\n", p);
-		char **pp = tok(p);
-		elog("(%d,%d)->", atol(pp[3]), atol(pp[4]));
-		MoveToEx(wdc, MARGIN_X + atol(pp[3]), MARGIN_Y + atol(pp[4]), NULL);
+		char **pp = tok(agxget(*edge++, epos));
+		MoveToEx(hdc, MARGIN_X + ptsToDev(pp[3]), ptsToDev(pp[4]), NULL);
 		int j = 5;
 		while (pp[j])
 		{
-			elog("(%d,%d)->", atol(pp[j]), atol(pp[j+1]));
-			LineTo(wdc, MARGIN_X + atol(pp[j]), MARGIN_Y + atol(pp[j + 1]));
+			LineTo(hdc, MARGIN_X + ptsToDev(pp[j]), ptsToDev(pp[j + 1]));
 			j += 2;
 		}
-		LineTo(wdc, MARGIN_X + atol(pp[1]), MARGIN_Y + atol(pp[2]));
-		elog("(%d,%d)\n", atol(pp[1]), atol(pp[2]));
+		LineTo(hdc, MARGIN_X + ptsToDev(pp[1]), ptsToDev(pp[2]));
 	}
 
-	//ReleaseDC(window, wdc);
-
 	ShowWindow(window, SW_SHOWNORMAL);
+	for (int i = 0; i < node_idx; i++)
+		ShowWindow(sorter[i]->edit, SW_SHOW);
 
 	SelectObject(hdc, obm);
 	SelectObject(hdc, pen);
 	SelectObject(hdc, brush);
 
-	LRESULT er2r = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
-	//elog("err %u %08X\n", er2r, er2r);
-	BOOL be = InvalidateRect(window, NULL, TRUE);
+	SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+	InvalidateRect(window, NULL, TRUE);
+
+	//ModifyWorldTransform(hdc, NULL, MWT_IDENTITY);
+	//e3 = SetGraphicsMode(hdc, GM_COMPATIBLE);
 
 	//DeleteDC(hdc);
 	//DeleteObject(bitmap);
