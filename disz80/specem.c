@@ -2226,7 +2226,7 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 			char editing = SendMessage(hwndDlg, EM_LINEFROMCHAR, (WPARAM)-1, 0) == SendMessage(hwndDlg, EM_GETLINECOUNT, 0, 0) - 1;
 			
 			//pressed a key, but not on the editing (last) line? move the cursor to the end.
-			if (!editing)
+			if (!editing || wParam == VK_RETURN)
 			{
 				GETTEXTLENGTHEX gtlex = { GTL_DEFAULT, CP_ACP };
 				CHARRANGE range;

@@ -283,8 +283,12 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_JR, pctrace);
-				trace(curr->taken, depth+1, pctrace);
+				//jumped past the end of memory?
+				if (target < 65536)
+				{
+					curr->taken = new_node(target, BT_JR, pctrace);
+					trace(curr->taken, depth + 1, pctrace);
+				}
 
 				//if it's an unconditional jump (jr NN, 18 (24)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0x18)

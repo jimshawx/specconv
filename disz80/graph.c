@@ -363,6 +363,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	{
 		int n_lines = 0;
 		sorter[i]->edit = create_edit_for_node(sorter[i], window, font, &n_lines);
+		assert(sorter[i]->edit != NULL);
 
 		double sx = devToIns(size.cx);
 		double sy = devToIns(size.cy * n_lines);
@@ -388,6 +389,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	int err;
 	err = gvLayout(gvc, g, "dot");
+	assert(err == 0);
 
 	/*
 	char fname[MAX_PATH];
@@ -420,7 +422,8 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	boxh = ptsToDev(bbox[3]) + 2 * MARGIN_Y + GetSystemMetrics(SM_CYHSCROLL) + 2 * GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYCAPTION);
 	int fboxh = ptsToDev(bbox[3]);
 
-	SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	LRESULT rv;
+	rv = SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
 
 	//sizeinf->maxwidth = boxw;
 	//sizeinf->maxheight = boxh;
@@ -439,14 +442,19 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	//HBITMAP bitmap = CreateCompatibleBitmap(GetDC(NULL), boxw, boxh);
 	//1 bit
 	HBITMAP bitmap = CreateCompatibleBitmap(hdc, boxw, boxh);
+	assert(bitmap != NULL);
 	HBITMAP obm = SelectObject(hdc, bitmap);
 	
 	{
 		BITMAP bmp;
 		GetObject(bitmap, sizeof(BITMAP), (LPSTR)&bmp);
+		assert(bmp.bmBitsPixel == 1);
 	}
 
-	SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	//rv = SendDlgItemMessage(window, IDC_GRAPHPIC, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	BOOL rb;
+	rb = SetWindowPos(GetDlgItem(window, IDC_GRAPHPIC), NULL, 0, 0, boxw, boxh, SWP_NOMOVE | SWP_NOZORDER);
+	assert(rb != 0);
 
 	HBRUSH pen = SelectObject(hdc, GetStockObject(DC_PEN));
 	HBRUSH brush = SelectObject(hdc, GetStockObject(DC_BRUSH));
@@ -499,14 +507,14 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	for (int i = 0; i < n_edges; i++)
 	{
 		char **pp = tok(agxget(*edge++, epos));
-		MoveToEx(hdc, MARGIN_X + ptsToDev(pp[3]), ptsToDev(pp[4]), NULL);
+		MoveToEx(hdc, ptsToDev(pp[3]), ptsToDev(pp[4]), NULL);
 		int j = 5;
 		while (pp[j])
 		{
-			LineTo(hdc, MARGIN_X + ptsToDev(pp[j]), ptsToDev(pp[j + 1]));
+			LineTo(hdc, ptsToDev(pp[j]), ptsToDev(pp[j + 1]));
 			j += 2;
 		}
-		LineTo(hdc, MARGIN_X + ptsToDev(pp[1]), ptsToDev(pp[2]));
+		LineTo(hdc, ptsToDev(pp[1]), ptsToDev(pp[2]));
 	}
 
 	ShowWindow(window, SW_SHOWNORMAL);
@@ -517,7 +525,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	SelectObject(hdc, pen);
 	SelectObject(hdc, brush);
 
-	SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+	rv = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
+	HBITMAP img = (HBITMAP)SendDlgItemMessage(window, IDC_GRAPHPIC, STM_GETIMAGE, IMAGE_BITMAP, 0);
+	assert(img == bitmap);
 	InvalidateRect(window, NULL, TRUE);
 
 	//ModifyWorldTransform(hdc, NULL, MWT_IDENTITY);
