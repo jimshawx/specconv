@@ -3,6 +3,7 @@
 //---------------------------------------------------------------------------------------
 
 #include <windows.h>
+#include <windowsx.h>
 #include <commctrl.h>
 #include "resource.h"
 
@@ -192,25 +193,50 @@ static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, 
 		//	if (GetUpdateRect(hwndDlg, &paint.rcPaint, TRUE))
 		//	{
 		//		BeginPaint(hwndDlg, &paint);
-		//		/*MoveToEx(paint.hdc, paint.rcPaint.left, paint.rcPaint.top, NULL);
-		//		LineTo(paint.hdc, paint.rcPaint.right, paint.rcPaint.bottom);*/
 		//		EndPaint(hwndDlg, &paint);
 		//	}
 		//}
 		//break;
 
-		case WM_SIZING:
+		//case WM_ENTERSIZEMOVE:
+		//	SendMessage(hwndDlg, WM_SETREDRAW, FALSE, 0);
+		//	break;
+
+		//case WM_EXITSIZEMOVE:
+		//	SendMessage(hwndDlg, WM_SETREDRAW, TRUE, 0);
+		//	InvalidateRect(hwndDlg, NULL, TRUE);
+		//	break;
+
+		//case WM_SIZING:
+		//	if (s && s->maxwidth != 0 && s->maxheight != 0)
+		//	{
+		//		RECT *r = (RECT *)lParam;
+		//		//elog("s (%d,%d)-(%d,%d)\n", r->left, r->top, r->right, r->bottom);
+		//		int width = r->right - r->left;
+		//		int height= r->bottom - r->top;
+		//		if (width > s->maxwidth) width = s->maxwidth;
+		//		if (height > s->maxheight) height = s->maxheight;
+		//		SetWindowPos(hwndDlg, NULL, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOREDRAW);
+		//	}
+		//	break;
+
+		case WM_SIZE:
 			if (s && s->maxwidth != 0 && s->maxheight != 0)
 			{
-				RECT *r = (RECT *)lParam;
-				//elog("s (%d,%d)-(%d,%d)\n", r->left, r->top, r->right, r->bottom);
-				int width = r->right - r->left;
-				int height= r->bottom - r->top;
+				RECT box = { 0 };
+				box.right = GET_X_LPARAM(lParam);
+				box.bottom = GET_Y_LPARAM(lParam);
+
+				box.right += GetSystemMetrics(SM_CXVSCROLL);
+				box.bottom += GetSystemMetrics(SM_CYHSCROLL);
+				AdjustWindowRectEx(&box, GetWindowLong(hwndDlg, GWL_STYLE), FALSE, GetWindowLong(hwndDlg, GWL_EXSTYLE));
+				int width = box.right - box.left;
+				int height = box.bottom - box.top;
 				if (width > s->maxwidth) width = s->maxwidth;
-				if (height > s->maxheight) width = s->maxheight;
-				SetWindowPos(hwndDlg, NULL, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE);
+				if (height > s->maxheight) height = s->maxheight;
+				SetWindowPos(hwndDlg, NULL, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOREPOSITION);
+				return 0;
 			}
-			break;
 
 		case WM_CLOSE:
 			free(s);
@@ -229,8 +255,7 @@ static int nc(const void *s0, const void *s1)
 
 static double window_dpi = 96.0;
 static double input_scale = 1.0;
-static double output_scale = 0.3;
-
+static double output_scale = 1.0;
 
 static int ptsToDev(char *c)
 {
@@ -286,7 +311,7 @@ static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_li
 		DASM_RES res;
 		int sz;
 		sz = DAsmEx((unsigned short)pc, &res);
-		t += sprintf_s(t, asm - t + 100000, " %04X %s\r\n", pc, res.instr);
+		t += sprintf_s(t, 90000, " %04X %s\r\n", pc, res.instr);
 		pc += sz;
 		(*n_lines)++;
 	} while (pc < end);
@@ -454,19 +479,22 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	int boxw, boxh;
 	char **bbox = tok(agxget(g, bb));
-	boxw = ptsToDev(bbox[2]) + 2 * MARGIN_X + GetSystemMetrics(SM_CXVSCROLL) + 2 * GetSystemMetrics(SM_CXBORDER);
-	boxh = ptsToDev(bbox[3]) + 2 * MARGIN_Y + GetSystemMetrics(SM_CYHSCROLL) + 2 * GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYCAPTION);
+	boxw = ptsToDev(bbox[2]) + 2 * MARGIN_X;
+	boxh = ptsToDev(bbox[3]) + 2 * MARGIN_Y;
 	int fboxh = ptsToDev(bbox[3]);
 
-	LRESULT rv;
-	//rv = SendMessage(window, WM_SIZE, SIZE_RESTORED, (boxh << 16) | boxw);
+	RECT box = { 0 };
+	box.right = boxw + GetSystemMetrics(SM_CXVSCROLL);
+	box.bottom = boxh + GetSystemMetrics(SM_CYHSCROLL);
+	AdjustWindowRectEx(&box, GetWindowLong(window, GWL_STYLE), FALSE, GetWindowLong(window, GWL_EXSTYLE));
+
 	BOOL rb;
-	rb = SetWindowPos(window, NULL, 0, 0, boxw, boxh, SWP_NOMOVE | SWP_NOZORDER);
+	rb = SetWindowPos(window, NULL, 0, 0, box.right-box.left, box.bottom - box.top, SWP_NOMOVE | SWP_NOZORDER);
 	assert(rb != 0);
 
 	SIZEINFO *sizeinf = calloc(1, sizeof * sizeinf);
-	sizeinf->maxwidth = boxw;
-	sizeinf->maxheight = boxh;
+	sizeinf->maxwidth = box.right - box.left ;
+	sizeinf->maxheight = box.bottom - box.top ;
 	SetWindowLongPtr(window, GWLP_USERDATA, (LONG_PTR)sizeinf);
 
 	HDC hdc = CreateCompatibleDC(NULL);
@@ -565,7 +593,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		double dx = (double)(ex - x);
 		double dy = (double)(ey - y);
 		double a = atan2(dy, dx);
-		const double arrowlen = 6.0;
+		const double arrowlen = 7.0;
 		double ax = ex + arrowlen * cos(a + M_PI * 1.1);
 		double ay = ey + arrowlen * sin(a + M_PI * 1.1);
 		LineTo(hdc, (int)ax, (int)ay);
@@ -583,6 +611,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	SelectObject(hdc, pen);
 	SelectObject(hdc, brush);
 
+	LRESULT rv;
 	rv = SendDlgItemMessage(window, IDC_GRAPHPIC, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM)bitmap);
 	HBITMAP img = (HBITMAP)SendDlgItemMessage(window, IDC_GRAPHPIC, STM_GETIMAGE, IMAGE_BITMAP, 0);
 	assert(img == bitmap);
