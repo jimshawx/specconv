@@ -203,12 +203,12 @@ static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, 
 			if (s && s->maxwidth != 0 && s->maxheight != 0)
 			{
 				RECT *r = (RECT *)lParam;
-				elog("s (%d,%d)-(%d,%d)\n", r->left, r->top, r->right, r->bottom);
-				if (r->right - r->left > s->maxwidth)
-					r->right = r->left + s->maxwidth;
-				if (r->bottom - r->top > s->maxheight)
-					r->bottom = r->top + s->maxheight;
-				SetWindowPos(hwndDlg, NULL, 0, 0, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOMOVE);
+				//elog("s (%d,%d)-(%d,%d)\n", r->left, r->top, r->right, r->bottom);
+				int width = r->right - r->left;
+				int height= r->bottom - r->top;
+				if (width > s->maxwidth) width = s->maxwidth;
+				if (height > s->maxheight) width = s->maxheight;
+				SetWindowPos(hwndDlg, NULL, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE);
 			}
 			break;
 
@@ -547,14 +547,32 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	for (int i = 0; i < n_edges; i++)
 	{
 		char **pp = tok(agxget(*edge++, epos));
-		MoveToEx(hdc, ptsToDev(pp[3]), ptsToDev(pp[4]), NULL);
+		int x, y;
+		x = ptsToDev(pp[3]); y = ptsToDev(pp[4]);
+		MoveToEx(hdc, x, y, NULL);
 		int j = 5;
 		while (pp[j])
 		{
-			LineTo(hdc, ptsToDev(pp[j]), ptsToDev(pp[j + 1]));
+			x = ptsToDev(pp[j]); y = ptsToDev(pp[j+1]);
+			LineTo(hdc, x, y);
 			j += 2;
 		}
-		LineTo(hdc, ptsToDev(pp[1]), ptsToDev(pp[2]));
+		int ex, ey;
+		ex = ptsToDev(pp[1]); ey = ptsToDev(pp[2]);
+		LineTo(hdc, ex, ey);
+
+		//arrowhead
+		double dx = (double)(ex - x);
+		double dy = (double)(ey - y);
+		double a = atan2(dy, dx);
+		const double arrowlen = 6.0;
+		double ax = ex + arrowlen * cos(a + M_PI * 1.1);
+		double ay = ey + arrowlen * sin(a + M_PI * 1.1);
+		LineTo(hdc, (int)ax, (int)ay);
+		MoveToEx(hdc, ex, ey, NULL);
+		ax = ex + arrowlen * cos(a - M_PI * 1.1);
+		ay = ey + arrowlen * sin(a - M_PI * 1.1);
+		LineTo(hdc, (int)ax, (int)ay);
 	}
 
 	ShowWindow(window, SW_SHOWNORMAL);
