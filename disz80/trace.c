@@ -23,7 +23,7 @@ static int nc(const void *s0, const void *s1)
 	return (int)bs0->start - (int)bs1->start;
 }
 
-int dump_nodes_ok = 0;
+int dump_nodes_ok = 1;
 static void dump_nodes(PC_TRACE *pctrace)
 {
 	DASM_RES res;
@@ -41,6 +41,16 @@ static void dump_nodes(PC_TRACE *pctrace)
 	{
 		BRANCH_NODE *n = sorter[i];
 		elog("--- %s %04X->%04X\n", n->branchtype == BT_CALL?"SUB":"", n->start, n->end);
+
+		BRANCH_NODE *parent = n->parent;
+		elog("%04X<-", n->start);
+		while (parent != NULL)
+		{
+			elog("%04X<-", parent->start);
+			parent = parent->parent;
+		}
+		elog("\n");
+
 		unsigned int pc = n->start;
 		do
 		{
@@ -55,14 +65,18 @@ static void dump_nodes(PC_TRACE *pctrace)
 	elog("\n");
 }
 
-static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype, PC_TRACE *pctrace)
+static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype, PC_TRACE *pctrace, BRANCH_NODE *from)
 {
 	if (start > 65535 || start < 0)
 		return NULL;
 
+	//if we end up at the ROM START routine, stop tracing
+	if (start == 0)
+		return NULL;
+
 	//don't bother tracing into the ROM
-	//if (start < 16384)
-	//	return NULL;
+	if (start < 16384)
+		return NULL;
 
 	for (int i = 0; i < pctrace->node_idx; i++)
 	{
@@ -81,6 +95,7 @@ static BRANCH_NODE *new_node(int start, BRANCH_TYPE branchtype, PC_TRACE *pctrac
 	if (c == NULL) return NULL;
 	c->start = (unsigned short)start;
 	c->branchtype = branchtype;
+	c->parent = from;
 	pctrace->nodes[pctrace->node_idx++] = c;
 	return c;
 }
@@ -97,7 +112,7 @@ PC_TRACE *start_pc_trace(unsigned short pc)
 
 	elog("tracing...\n");
 
-	trace(new_node(pc, BT_FALLTHROUGH, pctrace), 0, pctrace);
+	trace(new_node(pc, BT_FALLTHROUGH, pctrace, NULL), 0, pctrace);
 
 	elog("found %d blocks...fixing overlaps...", pctrace->node_idx);
 
@@ -230,6 +245,7 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 
 	int pc = curr->start;
 
+	int nop_count = 0;
 	do
 	{
 		unsigned char ins = peek_fast((unsigned short)pc);
@@ -254,6 +270,29 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 			return;
 		}
 
+		// dead ends - if we hit an rst NN
+		if (ins == 0xC7 || ins == 0xCF || ins == 0xD7 || ins == 0xDF ||
+			ins == 0xE7 || ins == 0xEF || ins == 0xF7 || ins == 0xFF)
+		{
+			curr->end = pc + 1;
+			return;
+		}
+
+		// dead ends - more than 10 nops in a row (probably space for self-modifying code).
+		if (ins == 0x00)
+		{
+			nop_count++;
+			if (nop_count == 10)
+			{
+				curr->end = pc + 1;
+				return;
+			}
+		}
+		else
+		{
+			nop_count = 0;
+		}
+
 		int size = DAsm(disasm, (unsigned short)pc, &type, &target);
 
 		pc += size;
@@ -265,13 +304,13 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_JP, pctrace);
+				curr->taken = new_node(target, BT_JP, pctrace, curr);
 				trace(curr->taken, depth+1, pctrace);
 
 				//if it's an unconditional jump (jp NN, C3 (195)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0xC3)
 				{
-					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace, curr);
 					trace(curr->nottaken, depth+1, pctrace);
 				}
 
@@ -286,14 +325,14 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 				//jumped past the end of memory?
 				if (target < 65536)
 				{
-					curr->taken = new_node(target, BT_JR, pctrace);
+					curr->taken = new_node(target, BT_JR, pctrace, curr);
 					trace(curr->taken, depth + 1, pctrace);
 				}
 
 				//if it's an unconditional jump (jr NN, 18 (24)) don't follow the drop through case
 				if (peek_fast((unsigned short)(pc - size)) != 0x18)
 				{
-					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+					curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace, curr);
 					trace(curr->nottaken, depth + 1, pctrace);
 				}
 
@@ -304,10 +343,10 @@ static void trace(BRANCH_NODE *curr, int depth, PC_TRACE *pctrace)
 				curr->to = (unsigned short)target;
 				curr->end = pc;
 
-				curr->taken = new_node(target, BT_CALL, pctrace);
+				curr->taken = new_node(target, BT_CALL, pctrace, curr);
 				trace(curr->taken, depth+1, pctrace);
 
-				curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace);
+				curr->nottaken = new_node(pc, BT_FALLTHROUGH, pctrace, curr);
 				trace(curr->nottaken, depth+1, pctrace);
 
 				return;

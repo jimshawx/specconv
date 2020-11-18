@@ -254,7 +254,7 @@ static int nc(const void *s0, const void *s1)
 }
 
 static double window_dpi = 96.0;
-static double input_scale = 0.8;
+static double input_scale = 1.0;
 static double output_scale = 1.0;
 
 static int ptsToDev(char *c)
@@ -317,8 +317,10 @@ static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_li
 	} while (pc < end && (max_lines == -1 || *n_lines < max_lines));
 
 	if (*n_lines == max_lines)
+	{
 		t += sprintf_s(t, 90000, "...");
-
+		(*n_lines)++;
+	}
 	return asm;
 }
 
@@ -333,7 +335,7 @@ static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int
 	t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
 	(*n_lines)++;
 
-	disassemble(t, pc, node->end, n_lines, 10);
+	disassemble(t, pc, node->end, n_lines, 4);
 
 	editWnd = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 1, 1, window, NULL, dis_instance, 0);
 	SendMessage(editWnd, WM_SETFONT, (WPARAM)font, FALSE);
@@ -367,6 +369,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	if (sorter == NULL) return;
 
 	elog("graphing...");
+
+	output_scale = 1.0;
+	input_scale = 0.8;
 
 	for (int i = 0; i < node_idx; i++)
 		sorter[i] = branches[i];
@@ -488,10 +493,12 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	boxh = ptsToDev(bbox[3]);
 
 	//scale to 1024x1024 max
-	output_scale = min(1.0, 800.0 / max(boxw,boxh));
-	elog("output scale %f\n", output_scale);
-	boxw = (int)((float)boxw * output_scale);
-	boxh = (int)((float)boxh * output_scale);
+	{
+		output_scale = min(1.0, 800.0 / max(boxw, boxh));
+		elog("output scale %f\n", output_scale);
+		boxw = (int)((float)boxw * output_scale);
+		boxh = (int)((float)boxh * output_scale);
+	}
 
 	fboxh = boxh;
 
@@ -610,7 +617,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 		double dx = (double)(ex - x);
 		double dy = (double)(ey - y);
 		double a = atan2(dy, dx);
-		const double arrowlen = 7.0;
+		const double arrowlen = max(2.0,7.0 * output_scale);
 		double ax = ex + arrowlen * cos(a + M_PI * 1.1);
 		double ay = ey + arrowlen * sin(a + M_PI * 1.1);
 		LineTo(hdc, (int)ax, (int)ay);

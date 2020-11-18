@@ -28,6 +28,8 @@ typedef struct BRANCH_NODE
 	void *node;
 	void *edit;
 
+	struct BRANCH_NODE *parent;
+
 } BRANCH_NODE;
 
 
