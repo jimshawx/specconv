@@ -59,6 +59,7 @@ HWND sysvar_dialog;
 HWND pctrace_dialog;
 HWND tapeinfo_dialog;
 HWND console_dialog;
+HWND pokes_dialog;
 HMENU main_menu;
 HMENU popup_menu;
 HCURSOR hourglass, old_cursor;
@@ -92,6 +93,7 @@ void update_sysvars_view(void);
 void update_gfx_view(void);
 void update_tapeinfo_view(void);
 void update_console_view(void);
+void update_pokes_view(void);
 
 static struct
 {
@@ -111,7 +113,8 @@ static struct
 	{0,ID_VIEW_SYSVARS, update_sysvars_view},
 	{0,ID_VIEW_GFX, update_gfx_view},
 	{0,ID_VIEW_TAPEINFO, update_tapeinfo_view},
-	{0,ID_VIEW_CONSOLE, update_console_view}
+	{0,ID_VIEW_CONSOLE, update_console_view},
+	{0,ID_VIEW_POKES, update_pokes_view},
 };
 
 void set_rom_menu(int machine_no)
@@ -1603,6 +1606,219 @@ return 0;
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
+typedef struct
+{
+	unsigned char lastvalue;
+	unsigned char interesting;
+} POKE_REC;
+
+static char pokemode = 0;
+static char has_search;
+static POKE_REC pokes[65536];
+static void update_interesting(void)
+{
+	SendDlgItemMessage(pokes_dialog, IDC_POKELIST, LB_RESETCONTENT, 0, 0);
+	
+	if (!has_search) return;
+
+	for (int i = 0; i < 65536; i++)
+	{
+		if (pokes[i].interesting)
+		{
+			char msg[1000];
+			if (pokemode == 0)
+				sprintf_s(msg, 1000, "B %04X %d (%d)", i, peek_fast((unsigned short)i), pokes[i].lastvalue);
+			else if (pokemode == 1 && i != 65535)
+				sprintf_s(msg, 1000, "W %04X %d (%d)", i, peek_fastw((unsigned short)i), pokes[i].lastvalue + ((unsigned short)pokes[i+1].lastvalue<<8));
+			SendDlgItemMessage(pokes_dialog, IDC_POKELIST, LB_ADDSTRING, 0, (LPARAM)msg);
+		}
+	}
+}
+
+static void poke_reset(void)
+{
+	has_search = 0;
+	for (int i = 0; i < 65536; i++)
+	{
+		pokes[i].lastvalue = peek_fast((unsigned short)i);
+		pokes[i].interesting = 1;
+	}
+	update_interesting();
+}
+static void poke_searchb(unsigned char srch)
+{
+	for (int i = 0; i < 65536; i++)
+	{
+		unsigned char b = peek_fast((unsigned short)i);
+		if (b != srch)
+		{
+			pokes[i].interesting = 0;
+			pokes[i].lastvalue = b;
+		}
+	}
+	has_search = 1;
+	update_interesting();
+}
+static void poke_searchw(unsigned short srch)
+{
+	for (int i = 0; i < 65535; i++)
+	{
+		unsigned short b = peek_fastw((unsigned short)i);
+		if (b != srch)
+		{
+			pokes[i].interesting = 0;
+			pokes[i].lastvalue = (unsigned char)b;
+			pokes[i+1].lastvalue = (unsigned char)(b>>8);
+		}
+	}
+	has_search = 1;
+	update_interesting();
+}
+static void poke_incb(void)
+{
+	for (int i = 0; i < 65536; i++)
+	{
+		unsigned char b = peek_fast((unsigned short)i);
+		if (b <= pokes[i].lastvalue)
+			pokes[i].interesting = 0;
+	}
+	has_search = 1;
+	update_interesting();
+}
+static void poke_incw(void)
+{
+	for (int i = 0; i < 65535; i++)
+	{
+		unsigned short b = peek_fastw((unsigned short)i);
+		if (b <= pokes[i].lastvalue + ((unsigned short)pokes[i+1].lastvalue<<8))
+			pokes[i].interesting = 0;
+	}
+	has_search = 1;
+	update_interesting();
+}
+static void poke_decb(void)
+{
+	for (int i = 0; i < 65536; i++)
+	{
+		unsigned char b = peek_fast((unsigned short)i);
+		if (b >= pokes[i].lastvalue)
+			pokes[i].interesting = 0;
+	}
+	has_search = 1;
+	update_interesting();
+}
+static void poke_decw(void)
+{
+	for (int i = 0; i < 65535; i++)
+	{
+		unsigned short b = peek_fastw((unsigned short)i);
+		if (b >= pokes[i].lastvalue + ((unsigned short)pokes[i + 1].lastvalue << 8))
+			pokes[i].interesting = 0;
+	}
+	has_search = 1;
+	update_interesting();
+}
+
+LRESULT CALLBACK PokesDialogProc(
+	HWND hwndDlg,  // handle to dialog box
+	UINT uMsg,     // message
+	WPARAM wParam, // first message parameter
+	LPARAM lParam  // second message parameter
+)
+{
+	lParam; wParam;
+
+	switch (uMsg)
+	{
+		case WM_INITDIALOG:
+		{
+			CHARFORMAT charfmt;
+
+			charfmt.cbSize = sizeof(CHARFORMAT);
+			charfmt.dwMask = CFM_CHARSET | CFM_FACE | CFM_SIZE;
+			charfmt.dwEffects = 0;
+			charfmt.yHeight = 8 * 20;
+			charfmt.yOffset = 0;
+			charfmt.crTextColor = 0;
+			charfmt.bCharSet = ANSI_CHARSET;
+			charfmt.bPitchAndFamily = 0;
+			strcpy_s(charfmt.szFaceName, LF_FACESIZE, UI_FONT_NAME);
+
+			SendDlgItemMessage(hwndDlg, IDC_POKELIST, EM_SETCHARFORMAT, (WPARAM)SCF_ALL, (LPARAM)&charfmt);
+
+			SendDlgItemMessage(hwndDlg, IDC_POKEBYTE, BM_SETCHECK, pokemode == 0 ? BST_CHECKED : BST_UNCHECKED, 0);
+			SendDlgItemMessage(hwndDlg, IDC_POKEWORD, BM_SETCHECK, pokemode == 1 ? BST_CHECKED : BST_UNCHECKED, 0);
+
+			SetDlgItemInt(hwndDlg, IDC_POKEVALUE, 0, FALSE);
+
+			poke_reset();
+			update_interesting();
+		}
+		return 0;
+
+		case WM_SIZING:
+		{
+			RECT edit;
+			RECT parent;
+			GetWindowRect(GetDlgItem(hwndDlg, IDC_POKELIST), &edit);
+			parent = *(RECT *)lParam;
+
+			edit.right = parent.right - 18;
+			edit.bottom = parent.bottom - 20;
+
+			SetWindowPos(GetDlgItem(hwndDlg, IDC_POKELIST), NULL, 0, 0, edit.right - edit.left, edit.bottom - edit.top, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOREPOSITION | SWP_NOZORDER);
+		}
+		return 0;
+
+		case WM_COMMAND:
+			switch (LOWORD(wParam))
+			{
+				case IDC_POKEBYTE:
+					pokemode = 0;
+					SendDlgItemMessage(hwndDlg, IDC_POKEBYTE, BM_SETCHECK, pokemode == 0 ? BST_CHECKED : BST_UNCHECKED, 0);
+					SendDlgItemMessage(hwndDlg, IDC_POKEWORD, BM_SETCHECK, pokemode == 1 ? BST_CHECKED : BST_UNCHECKED, 0);
+				case IDC_POKEWORD:
+					pokemode = 1;
+					SendDlgItemMessage(hwndDlg, IDC_POKEBYTE, BM_SETCHECK, pokemode == 0 ? BST_CHECKED : BST_UNCHECKED, 0);
+					SendDlgItemMessage(hwndDlg, IDC_POKEWORD, BM_SETCHECK, pokemode == 1 ? BST_CHECKED : BST_UNCHECKED, 0);
+					break;
+				case IDC_POKERESET:
+					poke_reset();
+					break;
+				case IDC_POKEINC:
+					if (pokemode == 0) poke_incb(); else poke_incw();
+					break;
+				case IDC_POKEDEC:
+					if (pokemode == 0) poke_decb(); else poke_decw();
+					break;
+				case IDC_POKESEARCH:
+				{
+					int s = (int)GetDlgItemInt(hwndDlg, IDC_POKEVALUE, NULL, FALSE);
+					int t = s;
+					if (pokemode == 0)
+						t = min(max(s, 0), 255);
+					else
+						t = min(max(s, 0), 65535);
+					if (t != s)
+						SetDlgItemInt(hwndDlg, IDC_POKEVALUE, t, FALSE);
+					if (pokemode == 0) poke_searchb((unsigned char)t);
+					else poke_searchw((unsigned short)t);
+					break;
+				}
+			}
+			break;
+
+		case WM_CLOSE:
+			set_dialog_status(DLG_STATS, 0);
+			ShowWindow(hwndDlg, SW_HIDE);
+			return 0;
+	}
+	return 0;
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
 LRESULT CALLBACK StackDialogProc(
   HWND hwndDlg,  // handle to dialog box
   UINT uMsg,     // message
@@ -2971,6 +3187,10 @@ LRESULT CALLBACK CtlDialogProc(
 					toggle_dialog(console_dialog, DLG_CONSOLE, -1);
 					break;
 
+				case IDC_TOGGLE_POKES:
+					toggle_dialog(pokes_dialog, DLG_POKES, -1);
+					break;
+
 				case IDC_RESET_COVERAGE:
 					reset_coverage();
 					update_display();
@@ -3362,6 +3582,8 @@ void update_gfx_view(void) {}
 
 void update_console_view(void) {}
 
+void update_pokes_view(void) {}
+
 void update_display(void)
 {
 	for (int i = 0; i < sizeof dialog_status / sizeof dialog_status[0]; i++)
@@ -3642,6 +3864,10 @@ int WINAPI WinMain(
 	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
 	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 	ShowWindow(zxgfx_dialog, SW_HIDE);
+
+	pokes_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_POKES, dis_window, (DLGPROC)PokesDialogProc);
+	ShowWindow(pokes_dialog, SW_SHOWNORMAL);
+	ShowWindow(pokes_dialog, SW_HIDE);
 
 	go();
 
