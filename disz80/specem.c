@@ -1182,9 +1182,14 @@ LRESULT CALLBACK WindowProc(
 					case ID_VIEW_SYSVARS:
 						toggle_dialog(sysvar_dialog, DLG_SYSVAR, ~GetMenuState(main_menu, ID_VIEW_SYSVARS, 0) & MF_CHECKED);
 						break;
-
 					case ID_VIEW_TAPEINFO:
 						toggle_dialog(tapeinfo_dialog, DLG_TAPEINFO, ~GetMenuState(main_menu, ID_VIEW_TAPEINFO, 0) & MF_CHECKED);
+						break;
+					case ID_VIEW_CONSOLE:
+						toggle_dialog(console_dialog, DLG_CONSOLE, ~GetMenuState(main_menu, ID_VIEW_CONSOLE, 0) & MF_CHECKED);
+						break;
+					case ID_VIEW_POKES:
+						toggle_dialog(pokes_dialog, DLG_POKES, ~GetMenuState(main_menu, ID_VIEW_POKES, 0) & MF_CHECKED);
 						break;
 
 					case ID_EMULATE_GO:
@@ -1626,6 +1631,7 @@ static void update_interesting(void)
 		if (pokes[i].interesting)
 		{
 			char msg[1000];
+			msg[0] = '\0';
 			if (pokemode == 0)
 				sprintf_s(msg, 1000, "B %04X %d (%d)", i, peek_fast((unsigned short)i), pokes[i].lastvalue);
 			else if (pokemode == 1 && i != 65535)
@@ -1651,10 +1657,8 @@ static void poke_searchb(unsigned char srch)
 	{
 		unsigned char b = peek_fast((unsigned short)i);
 		if (b != srch)
-		{
 			pokes[i].interesting = 0;
-			pokes[i].lastvalue = b;
-		}
+		pokes[i].lastvalue = b;
 	}
 	has_search = 1;
 	update_interesting();
@@ -1665,11 +1669,9 @@ static void poke_searchw(unsigned short srch)
 	{
 		unsigned short b = peek_fastw((unsigned short)i);
 		if (b != srch)
-		{
 			pokes[i].interesting = 0;
-			pokes[i].lastvalue = (unsigned char)b;
-			pokes[i+1].lastvalue = (unsigned char)(b>>8);
-		}
+		pokes[i].lastvalue = (unsigned char)b;
+		pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
 	}
 	has_search = 1;
 	update_interesting();
@@ -1681,6 +1683,7 @@ static void poke_incb(void)
 		unsigned char b = peek_fast((unsigned short)i);
 		if (b <= pokes[i].lastvalue)
 			pokes[i].interesting = 0;
+		//pokes[i].lastvalue = b;
 	}
 	has_search = 1;
 	update_interesting();
@@ -1692,6 +1695,8 @@ static void poke_incw(void)
 		unsigned short b = peek_fastw((unsigned short)i);
 		if (b <= pokes[i].lastvalue + ((unsigned short)pokes[i+1].lastvalue<<8))
 			pokes[i].interesting = 0;
+		//pokes[i].lastvalue = (unsigned char)b;
+		//pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
 	}
 	has_search = 1;
 	update_interesting();
@@ -1703,6 +1708,7 @@ static void poke_decb(void)
 		unsigned char b = peek_fast((unsigned short)i);
 		if (b >= pokes[i].lastvalue)
 			pokes[i].interesting = 0;
+		//pokes[i].lastvalue = b;
 	}
 	has_search = 1;
 	update_interesting();
@@ -1714,6 +1720,8 @@ static void poke_decw(void)
 		unsigned short b = peek_fastw((unsigned short)i);
 		if (b >= pokes[i].lastvalue + ((unsigned short)pokes[i + 1].lastvalue << 8))
 			pokes[i].interesting = 0;
+		//pokes[i].lastvalue = (unsigned char)b;
+		//pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
 	}
 	has_search = 1;
 	update_interesting();
@@ -1777,6 +1785,7 @@ LRESULT CALLBACK PokesDialogProc(
 					pokemode = 0;
 					SendDlgItemMessage(hwndDlg, IDC_POKEBYTE, BM_SETCHECK, pokemode == 0 ? BST_CHECKED : BST_UNCHECKED, 0);
 					SendDlgItemMessage(hwndDlg, IDC_POKEWORD, BM_SETCHECK, pokemode == 1 ? BST_CHECKED : BST_UNCHECKED, 0);
+					break;
 				case IDC_POKEWORD:
 					pokemode = 1;
 					SendDlgItemMessage(hwndDlg, IDC_POKEBYTE, BM_SETCHECK, pokemode == 0 ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -2406,7 +2415,7 @@ static void exec_console_command(char *cmdx)
 			if (expr_eval(p.tokens[0], 0, &value, get_db_labels()))
 			{
 				char tmp[100];
-				sprintf_s(tmp, 100, "%d\r\n", value);
+				sprintf_s(tmp, 100, "%d %04X\r\n", value, value);
 				console_out(tmp);
 			}
 			else

@@ -254,7 +254,7 @@ static int nc(const void *s0, const void *s1)
 }
 
 static double window_dpi = 96.0;
-static double input_scale = 1.0;
+static double input_scale = 0.8;
 static double output_scale = 1.0;
 
 static int ptsToDev(char *c)
@@ -303,7 +303,7 @@ static HWND setup_window(SIZE *size, HFONT *font)
 	return window;
 }
 
-static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_lines)
+static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_lines, int max_lines)
 {
 	char *t = asm;
 	do
@@ -314,7 +314,11 @@ static char *disassemble(char *asm, unsigned int pc, unsigned int end, int *n_li
 		t += sprintf_s(t, 90000, " %04X %s\r\n", pc, res.instr);
 		pc += sz;
 		(*n_lines)++;
-	} while (pc < end);
+	} while (pc < end && (max_lines == -1 || *n_lines < max_lines));
+
+	if (*n_lines == max_lines)
+		t += sprintf_s(t, 90000, "...");
+
 	return asm;
 }
 
@@ -329,20 +333,18 @@ static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int
 	t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
 	(*n_lines)++;
 
-	if (output_scale > 0.7)
-		disassemble(t, pc, node->end, n_lines);
+	disassemble(t, pc, node->end, n_lines, 10);
 
 	editWnd = CreateWindowEx(WS_EX_TOPMOST, "Edit", "", WS_CHILD | ES_MULTILINE | ES_READONLY, 0, 0, 1, 1, window, NULL, dis_instance, 0);
 	SendMessage(editWnd, WM_SETFONT, (WPARAM)font, FALSE);
 	SendMessage(editWnd, WM_SETTEXT, 0, (LPARAM)asm);
 	SetWindowLongPtr(editWnd, GWLP_USERDATA, (LONG_PTR)node);
 
-	if (output_scale <= 0.7)
 	{
 		int unused;
 		t = asm;
 		t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
-		disassemble(t, pc, node->end, &unused);
+		disassemble(t, pc, node->end, &unused, -1);
 
 		HWND tooltip;
 		tooltip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL, WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, window, NULL, dis_instance, 0);
@@ -379,6 +381,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	Agsym_t *bb = agattr(g, AGRAPH, "bb", "0,0,0,0");
 	agattr(g, AGRAPH, "splines", "polyline");
 	agattr(g, AGNODE, "shape", "box");
+	//agattr(g, AGNODE, "overlap", "false");
 
 	//node attrbiutes
 	Agsym_t *w = agattr(g, AGNODE, "width", "1.0");
@@ -449,7 +452,9 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	gvc = gvContext();
 
 	int err;
-	err = gvLayout(gvc, g, "dot");
+	static char *algs[] = {"dot", "neato", "fdp", "sfdp", "twopi", "circo", "patchwork", "osage"};
+	int alg_no = 0;
+	err = gvLayout(gvc, g, algs[alg_no]);
 	assert(err == 0);
 
 	/*
@@ -477,11 +482,21 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 
 	elog("rendering...\n");
 
-	int boxw, boxh;
+	int boxw, boxh, fboxh;
 	char **bbox = tok(agxget(g, bb));
-	boxw = ptsToDev(bbox[2]) + 2 * MARGIN_X;
-	boxh = ptsToDev(bbox[3]) + 2 * MARGIN_Y;
-	int fboxh = ptsToDev(bbox[3]);
+	boxw = ptsToDev(bbox[2]);
+	boxh = ptsToDev(bbox[3]);
+
+	//scale to 1024x1024 max
+	output_scale = min(1.0, 800.0 / max(boxw,boxh));
+	elog("output scale %f\n", output_scale);
+	boxw = (int)((float)boxw * output_scale);
+	boxh = (int)((float)boxh * output_scale);
+
+	fboxh = boxh;
+
+	boxw += 2 * MARGIN_X;
+	boxh += 2 * MARGIN_Y;
 
 	RECT box = { 0 };
 	box.right = boxw + GetSystemMetrics(SM_CXVSCROLL);
@@ -576,6 +591,8 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	{
 		char **pp = tok(agxget(*edge++, epos));
 		int x, y;
+		if (pp[3] == NULL) continue;
+
 		x = ptsToDev(pp[3]); y = ptsToDev(pp[4]);
 		MoveToEx(hdc, x, y, NULL);
 		int j = 5;

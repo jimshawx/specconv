@@ -1548,7 +1548,7 @@ typedef struct
 	int end;
 } TYPE_RANGE;
 
-#define MAX_RANGES 10
+#define MAX_RANGES 30
 static TYPE_RANGE ranges[MAX_RANGES];
 int n_ranges;
 
@@ -1882,10 +1882,10 @@ static int get_neighbours(unsigned int address, unsigned int size)
 {
 	DB_RES *typeres = search_types_neighbour(address, size);
 	ZX_TYPE *type = typeres->rows;
-	if (typeres->count > 4)
+	if (typeres->count > MAX_RANGES)
 		elog("typecount %d, @ %u size %u\n", typeres->count, address, size);
 
-	assert(typeres->count < MAX_RANGES);
+	//assert(typeres->count < MAX_RANGES);
 	if (typeres->count >= MAX_RANGES)
 		return -1;
 

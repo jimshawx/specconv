@@ -964,9 +964,15 @@ static void compute_data_access(void)
 	elog("done\n");
 }
 
+typedef enum
+{
+	XREF_RD,
+	XREF_WR
+} XREF_TYPE;
 typedef struct XREF
 {
 	unsigned short from;
+	XREF_TYPE rw;
 	struct XREF *next;
 } XREF;
 #define MAX_XREFS 65536
@@ -984,11 +990,12 @@ void add_cxref(unsigned short target, int pc)
 	n_xrefs++;
 	assert(n_xrefs < MAX_XREFS);
 }
-void add_dxref(unsigned short target, int pc)
+void add_dxref(unsigned short target, int pc, XREF_TYPE type)
 {
 	XREF *head = dxrefs[target];
 	XREF *dxref = dxrefs[target] = &xrefspace[n_xrefs];
 	dxref->from = (unsigned short)pc;
+	dxref->rw = type;
 	dxref->next = head;
 	n_xrefs++;
 	assert(n_xrefs < MAX_XREFS);
@@ -1034,19 +1041,19 @@ static void compute_xrefs(void)
 					break;
 				//data src
 				case M_DSRCW:
-					add_dxref(target, pc);
+					add_dxref(target, pc, XREF_RD);
 					break;
 				//data src
 				case M_DSRCB:
-					add_dxref(target, pc);
+					add_dxref(target, pc, XREF_RD);
 					break;
 				//data dest
 				case M_DDSTW:
-					add_dxref(target, pc);
+					add_dxref(target, pc, XREF_WR);
 					break;
 				//data dest
 				case M_DDSTB:
-					add_dxref(target, pc);
+					add_dxref(target, pc, XREF_WR);
 					break;
 				//code dest relative
 				case M_CDSTR:
@@ -1394,7 +1401,7 @@ void disassemble_advanced(void)
 			XREF *dxref = dxrefs[pc];
 			do
 			{
-				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", dxref->from, pc_to_label(dxref->from, 0, 0));
+				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0));
 				dxref = dxref->next;
 			} while (dxref);
 		}
