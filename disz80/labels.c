@@ -1122,15 +1122,17 @@ void loadcsrd()
 static void gen_rom_labels_48k()
 {
 	const ROM_LABEL *lab = &rom_labels[0];
-	ZX_LABEL l = { 0 };
+	//ZX_LABEL l = { 0 };
 
 	while (lab->label != NULL)
 	{
-		l.address = lab->address;
-		l.name = (char *)lab->label;
-		l.source = SR_LIBRARY;
-		l.type = LT_SUB;
-		save_label(&l);
+		//memset(&l, 0, sizeof l);
+		//l.address = lab->address;
+		//l.name = (char *)lab->label;
+		//l.source = SR_LIBRARY;
+		//l.type = LT_SUB;
+		//save_label(&l);
+		make_label(lab->label, SR_LIBRARY, lab->address, LT_SUB);
 		lab++;
 	}
 }
@@ -1175,38 +1177,43 @@ static void gen_rom_data_48k(void)
 
 	for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
 	{
-		ZX_TYPE zx = { 0 };
-		zx.address = data[i].start;
-		zx.size = data[i].end - data[i].start + 1;
-		zx.type = data[i].type;
-		zx.source = SR_LIBRARY;
-		save_type(&zx);
+		//ZX_TYPE zx = { 0 };
+		//zx.address = data[i].start;
+		//zx.size = data[i].end - data[i].start + 1;
+		//zx.type = data[i].type;
+		//zx.source = SR_LIBRARY;
+		//save_type(&zx);
+		make_data_type(data[i].type, SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
 	}
 }
 
 static void gen_screen_labels(void)
 {
-	ZX_LABEL label = { 0 };
-	label.address = 16384;
-	label.name = "SCREEN";
-	label.source = SR_LIBRARY;
-	label.type = LT_DATA;
-	save_label(&label);
+	//ZX_LABEL label = { 0 };
+	//label.address = 16384;
+	//label.name = "SCREEN";
+	//label.source = SR_LIBRARY;
+	//label.type = LT_DATA;
+	//save_label(&label);
+	make_label("SCREEN", SR_LIBRARY, 16384, LT_DATA);
 
-	label.address = 22528;
-	label.name = "ATTRIBUTES";
-	save_label(&label);
+	//label.address = 22528;
+	//label.name = "ATTRIBUTES";
+	//save_label(&label);
+	make_label("ATTRIBUTES", SR_LIBRARY, 22528, LT_DATA);
 
-	ZX_TYPE type = { 0 };
-	type.address = 16384;
-	type.type = DEFS;
-	type.size = 6144;
-	type.source = SR_LIBRARY;
-	save_type(&type);
+	//ZX_TYPE type = { 0 };
+	//type.address = 16384;
+	//type.type = DEFS;
+	//type.size = 6144;
+	//type.source = SR_LIBRARY;
+	//save_type(&type);
+	make_data_type(DEFS, SR_LIBRARY, 16384, 6144);
 
-	type.address = 22528;
-	type.size = 768;
-	save_type(&type);
+	//type.address = 22528;
+	//type.size = 768;
+	//save_type(&type);
+	make_data_type(DEFS, SR_LIBRARY, 22528, 768);
 }
 
 void gen_rom_labels(void)
@@ -1214,6 +1221,9 @@ void gen_rom_labels(void)
 	ZX_LABEL start;
 	if (!get_label_by_name("START", &start))
 	{
+		make_code_with_size(SR_LIBRARY, 0, 16384);
+		make_data(SR_LIBRARY, 16384, 49152);
+
 		bulk_insert_begin();
 
 		gen_sysvar_if1_labels();
@@ -1979,6 +1989,15 @@ void make_number(ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	assert((size % 5) == 0);
 	make_type(DEFN, source, address, size);
+}
+
+void make_data_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size)
+{
+	assert(datatype == DEFB ||
+		datatype == DEFW ||
+		datatype == DEFM ||
+		datatype == DEFS);
+	make_type(datatype, source, address, size);
 }
 
 void make_fpstknumber(ZX_SOURCE source, unsigned short address, unsigned int size)

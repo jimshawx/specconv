@@ -525,7 +525,7 @@ DB_RES *search_ZXTYPE_by_dbid(sqlite3 *db, int dbid)
 DB_RES *search_ZXTYPE_neighbours(sqlite3 *db, int dbid, unsigned int address, unsigned int size)
 {
 	SEARCH_PREAMBLE(ZX_TYPE);
-	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address < ? and address + size >= ? order by address desc limit 1),"\
+	sqlite3_prepare_v2(db, "with p as (select id,time,type,address,size,dbid,source,structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address < ? and address >= ? - size order by address desc limit 1),"\
 		"q as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address = ? limit 1),"\
 		"r as (select id, time, type, address, size, dbid, source, structid, gfxtype, gfxwidth, gfxheight from zxtype where dbid = ? and address > ? and address <= ? order by address) "\
 		"select * from p union select * from q union select * from r order by address"\

@@ -442,22 +442,27 @@ static void save_sysvar(const SYSVAR *sv)
 {
 	if (sv->name[0] == '\0') return;
 
-	ZX_LABEL label = { 0 };
-	label.address = sv->address;
-	label.name = (char *)sv->name;
-	label.source = SR_LIBRARY;
-	label.type = LT_DATA;
-	save_label(&label);
+	//ZX_LABEL label = { 0 };
+	//label.address = sv->address;
+	//label.name = (char *)sv->name;
+	//label.source = SR_LIBRARY;
+	//label.type = LT_DATA;
+	//save_label(&label);
+	make_label(sv->name, SR_LIBRARY, sv->address, LT_DATA);
 
-	ZX_TYPE type = { 0 };
-	type.address = sv->address;
+	//ZX_TYPE type = { 0 };
+	//type.address = sv->address;
+	//if (sv->size == 2)
+	//	type.type = DEFW;
+	//else
+	//	type.type = DEFB;
+	//type.size = sv->size;
+	//type.source = SR_LIBRARY;
+	//save_type(&type);
 	if (sv->size == 2)
-		type.type = DEFW;
+		make_dataw(SR_LIBRARY, sv->address, sv->size);
 	else
-		type.type = DEFB;
-	type.size = sv->size;
-	type.source = SR_LIBRARY;
-	save_type(&type);
+		make_data(SR_LIBRARY, sv->address, sv->size);
 }
 
 void gen_sysvar_labels_48k(void)

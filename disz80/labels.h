@@ -23,5 +23,6 @@ void make_code_with_size(ZX_SOURCE source, unsigned short address, unsigned int 
 void make_data(ZX_SOURCE source, unsigned short address, unsigned int size);
 void make_dataw(ZX_SOURCE source, unsigned short address, unsigned int size);
 void make_datac(ZX_SOURCE source, unsigned short address, unsigned int size);
+void make_data_type(ZX_DATA_TYPE datatype, ZX_SOURCE source, unsigned short address, unsigned int size);
 void make_number(ZX_SOURCE source, unsigned short address, unsigned int size);
 void make_fpstknumber(ZX_SOURCE source, unsigned short address, unsigned int size);
