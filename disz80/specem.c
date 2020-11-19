@@ -1235,7 +1235,18 @@ LRESULT CALLBACK WindowProc(
 					case ID_HELP_ABOUT:
 						MessageBoxW(NULL, L"Speccy Emulator and Decompiler.\n"
 							L"\xA9 Copyright 2020 James Shaw.\n"
-							L"All Rights Reserved.\n",
+							L"All Rights Reserved.\n"
+							L"\n"
+							L"Binaries built from the following sources are included in this project:\n"
+							L"\tcJSON is Copyright 2009-2017 Dave Gamble and cJSON contributors and licensed under the MIT License.\n"
+							L"\tSQLite is in the Public Domain.\n"
+							L"\tKubazip is in the Public Domain.\n"
+							L"\tGraphviz is licensed under the Common Public License V1.0.\n"
+							L"\n"
+							L"Many, many thanks to the people who have contributed to thes projects.\n"
+							L"\n"
+							L"Binaries of ZX Spectrum ROMs are included.\n"
+							L"\tAmstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright.",
 							L"About", MB_OK);
 						break;
 
@@ -2173,6 +2184,14 @@ static void con_define_code(PARMS *p)
 	}
 }
 
+static void con_label(PARMS *p)
+{
+	if (p->n_tokens < 2) return;
+	unsigned short address;
+	address = (unsigned short)number(p->tokens[1]);
+	make_label(p->tokens[1], SR_MANUAL, address, LT_SUB);
+}
+
 static void con_run(PARMS *p) { p; go(); }
 static void con_out(PARMS *p) { p; stepout(); }
 static void con_step(PARMS *p) { p; stepover(); }
@@ -2283,6 +2302,7 @@ static CONSOLE_CMD commands[] =
 	{"db", con_define_byte, "define byte: db address [size]"},
 	{"dw", con_define_word, "define word: dw address [size]"},
 	{"c", con_define_code, "define code: c address [size]"},
+	{"l", con_label, "define a label: l address name"},
 	{"r", con_run, "go"},
 	{"o", con_out, "step out"},
 	{"n", con_step, "step over"},
@@ -2297,7 +2317,8 @@ static CONSOLE_CMD commands[] =
 	{"p", con_poke, "poke byte: p address,value"},
 	{"kw", con_peekw, "peek word: kw address"},
 	{"k", con_peek, "peek byte: k address"},
-	{"help", con_help, "help"},
+	{"help", con_help, "help,?"},
+	{"?", con_help, "help,?"},
 	{NULL, NULL}
 };
 
