@@ -1,7 +1,6 @@
 //----------------------------------------------------------------------------------------------------------
 // (C) Copyright 2004 James Shaw. All Rights Reserved.
 //----------------------------------------------------------------------------------------------------------
-#define _CRT_SECURE_NO_DEPRECATE
 
 #define _WIN32_DCOM
 #define _WIN32_LEAN_AND_MEAN
@@ -165,7 +164,7 @@ static void set_mru_menu(void)
 	i = 0;
 	AppendMenu(menu, MF_SEPARATOR, MRU_MENU_DBX + i++, NULL);
 	while (*mru != NULL)
-		AppendMenu(menu, MF_STRING, MRU_MENU_DBX+i++, *mru++);
+		AppendMenu(menu, MF_STRING, MRU_MENU_DBX + i++, *mru++);
 
 	menu = GetSubMenu(main_menu, 0);
 
@@ -627,30 +626,64 @@ LRESULT CALLBACK CoverageWindowProc(
   LPARAM lParam   // second message parameter
 )
 {
+	static HWND tooltip;
 	switch (uMsg)
 	{
+		case WM_INITDIALOG:
+			{
+			tooltip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL, WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, hwndDlg, NULL, dis_instance, 0);
+			TOOLINFO ti = { 0 };
+			ti.cbSize = sizeof ti;
+			ti.hwnd = hwndDlg;
+			ti.uFlags = TTF_SUBCLASS | TTF_IDISHWND | TTF_ABSOLUTE;
+			ti.uId = (UINT_PTR)hwndDlg;
+			ti.lpszText = "0";
+			SendMessage(tooltip, TTM_ADDTOOL, 0, (LPARAM)&ti);
+
+			SendMessage(tooltip, TTM_SETDELAYTIME, TTDT_AUTOPOP, -1);
+			SendMessage(tooltip, TTM_SETDELAYTIME, TTDT_INITIAL, 0);
+			SendMessage(tooltip, TTM_SETDELAYTIME, TTDT_RESHOW, 0);
+			}
+			break;
+
 		case WM_ERASEBKGND:
 			return 1;
 
-//		case WM_PAINT:
-//			{
-//			PAINTSTRUCT paint={0};
-//			paint.hdc = (HDC)wParam;
-//			if (GetUpdateRect(hwnd, &paint.rcPaint,TRUE))
-//			{
-//				BeginPaint(hwnd, &paint);
-//				paint_screen(paint.hdc);
-//				EndPaint(hwnd, &paint);
-//			}
-//			}
-//			break;
-//
-//		case WM_KEYDOWN:
-//			process_kbd_message(wParam, 1);
-//			break;
-//		case WM_KEYUP:
-//			process_kbd_message(wParam, 0);
-//			break;
+		case WM_MOUSEMOVE:
+			{
+			POINT pt;
+			pt.x = GET_X_LPARAM(lParam);
+			pt.y = GET_Y_LPARAM(lParam);
+
+			RECT rect;
+			GetClientRect(hwndDlg, &rect);
+
+			int xs = (int)((double)pt.x * 256.0 / (double)rect.right);
+			int ys = (int)((double)pt.y * 256.0 / (double)rect.bottom);
+			unsigned int address = xs + (ys << 8);
+
+			char tmp[100];
+			sprintf_s(tmp, 100, "%04X %d", address, address);
+
+			TOOLINFO ti = { 0 };
+			ti.cbSize = sizeof ti;
+			ti.hwnd = hwndDlg;
+			ti.uFlags = TTF_SUBCLASS | TTF_IDISHWND | TTF_ABSOLUTE;
+			ti.uId = (UINT_PTR)hwndDlg;
+			ti.lpszText = tmp;
+
+			if (pt.x < 0 || pt.y < 0 || pt.x > rect.right || pt.y > rect.bottom)
+				break;
+
+			ClientToScreen(hwndDlg, &pt);
+			SendMessage(tooltip, TTM_TRACKPOSITION, 0, (pt.y<<16)|pt.x);
+			SendMessage(tooltip, TTM_UPDATETIPTEXT, 0, (LPARAM)&ti);
+			}
+			break;
+
+		case WM_SIZE:
+			update_coverage_view();
+			break;
 
 		case WM_CLOSE:
 			set_dialog_status(DLG_COV, 0);
@@ -660,7 +693,7 @@ LRESULT CALLBACK CoverageWindowProc(
 		default:
 			return DefWindowProc(hwndDlg, uMsg, wParam, lParam);
 	}
-return 0;
+	return 0;
 }
 
 void set_database_caption(char *fname)
@@ -2939,7 +2972,6 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 			break;
 
 		case WM_VSCROLL:
-		{
 			if (lParam == 0)
 			{
 				SCROLLINFO si = { 0 };
@@ -2966,8 +2998,7 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 				GetScrollInfo(hwndDlg, SB_VERT, &si);
 				return 0;
 			}
-		}
-		break;
+			break;
 	}
 
 	return result;
@@ -3299,8 +3330,6 @@ LRESULT CALLBACK CtlDialogProc(
 	return 0;
 }
 
-static char mem_text[210000+100000];
-
 extern int code_stats[7][256];
 extern MK_TYPE coverage[65536];
 extern const char * const *mnemtab[7];
@@ -3308,8 +3337,7 @@ extern const char * const *mnemtab[7];
 extern unsigned short pc_track[];
 extern int pc_track_pos;
 
-#pragma warning(push)
-#pragma warning(disable: 4706)
+
 
 static char *peek_N(unsigned short a, int count)
 {
@@ -3414,15 +3442,18 @@ void update_memory_view(void)
 	int line = get_edit_current_line(mem_dialog, IDC_MEMORY);
 
 	//memory window
+	char *mem_text = malloc(310000);
+	if (mem_text == NULL) return;
+
 	char *out = mem_text;
 	for (int y = 0; y < 65536; y += 16)
 	{
-		out += sprintf_s(out, 100, "%04X  ", y);
+		out += sprintf_s(out, mem_text-out+310000, "%04X  ", y);
 		for (int i = 0; i < 8; i++)
-			out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + i)));
+			out += sprintf_s(out, mem_text - out + 310000, "%02X ", peek_fast((unsigned short)(y + i)));
 		*out++ = ' ';
 		for (int i = 0; i < 8; i++)
-			out += sprintf_s(out, 100, "%02X ", peek_fast((unsigned short)(y + 8 + i)));
+			out += sprintf_s(out, mem_text - out + 310000, "%02X ", peek_fast((unsigned short)(y + 8 + i)));
 		*out++ = ' ';
 		for (int i = 0; i < 16; i++)
 		{
@@ -3436,6 +3467,8 @@ void update_memory_view(void)
 	SendDlgItemMessage(mem_dialog, IDC_MEMORY, WM_SETTEXT, 0, (LPARAM)mem_text);
 
 	set_edit_current_line(mem_dialog, IDC_MEMORY, line);
+	
+	free(mem_text);
 }
 
 void update_stack_view(void)
@@ -3443,12 +3476,13 @@ void update_stack_view(void)
 	//stack window (last 32 stack entries)
 	REG_PACK *regs = get_regs();
 	unsigned short mem;
+	char mem_text[4000];
 	char *out = mem_text;
 	mem = regs->sp;
 	for (int y = 0; y < 32; y++)
 	{
 		unsigned short value = peek_fastw(mem);
-		out += sprintf(out, "%04X : %04X %5d %s\r\n", mem, value, value, pc_to_label(value,0,0));
+		out += sprintf_s(out, mem_text - out + 4000, "%04X : %04X %5d %s\r\n", mem, value, value, pc_to_label(value,0,0));
 		mem += 2;
 	}
 	SendDlgItemMessage(stack_dialog, IDC_STACK, WM_SETTEXT, 0, (LPARAM)mem_text);
@@ -3458,7 +3492,7 @@ void update_fpstack_view(void)
 {
 	//fp-stack window
 	unsigned short mem;
-
+	char mem_text[4000];
 	char *out = mem_text;
 	mem = peek_fastw(23656);
 	for (int y = 0; y < 6; y++)
@@ -3466,7 +3500,7 @@ void update_fpstack_view(void)
 		unsigned char fp[5];
 		for (int i = 0; i < 5; i++)
 			fp[i] = peek_fast((unsigned short)(mem + i));
-		out += sprintf_s(out, 1000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
+		out += sprintf_s(out, mem_text - out + 4000, "%04X : %02X %02X %02X %02X %02X  %lf\x0d\x0a", mem, fp[0], fp[1], fp[2], fp[3], fp[4], decodeFP(fp));
 		mem += 5;
 	}
 	SendDlgItemMessage(fpu_dialog, IDC_FPSTACK, WM_SETTEXT, 0, (LPARAM)mem_text);
@@ -3518,13 +3552,21 @@ void update_coverage_view(void)
 		screen_out[x] = cols[coverage[x] & 7];
 
 	HDC hdc = GetDC(coverage_window);
-	SetDIBitsToDevice(hdc, 0, 0, 256, 256, 0, 0, 0, 256, screen_out, &coverage_bmi, DIB_RGB_COLORS);
+	//SetDIBitsToDevice(hdc, 0, 0, 256, 256, 0, 0, 0, 256, screen_out, &coverage_bmi, DIB_RGB_COLORS);
+	RECT rect;
+	GetClientRect(coverage_window, &rect);
+	StretchDIBits(hdc, 0, 0, rect.right, rect.bottom, 0, 0, 256, 256, screen_out, &coverage_bmi, DIB_RGB_COLORS, SRCCOPY);
 	ReleaseDC(coverage_window, hdc);
 }
+
+#pragma warning(push)
+#pragma warning(disable: 4706)
 
 void update_stats_view(void)
 {
 	//instruction stats
+	char *mem_text = malloc(50000);
+	if (mem_text == NULL) return;
 
 	char *out = mem_text;
 	for (int y = 0; y < 256; y++)
@@ -3536,7 +3578,7 @@ void update_stats_view(void)
 
 			last = out;
 			//out += sprintf(out, "%-8.8s %4d ", mnemtab[x][y], code_stats[x][y]);
-			out += sprintf(out, "%-*.*s %8d | ", 13, 13, mnemtab[x][y], code_stats[x][y]);
+			out += sprintf_s(out, mem_text - out + 50000, "%-*.*s %8d | ", 13, 13, mnemtab[x][y], code_stats[x][y]);
 
 			// % - IX or IY
 			// * - immediate byte
@@ -3556,15 +3598,19 @@ void update_stats_view(void)
 			if (p = strstr(last, "^")) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
 		}
 		out -= 3;
-		out += sprintf(out, "\x0d\x0a");
+		out += sprintf_s(out, mem_text - out + 50000, "\x0d\x0a");
 	}
 	SendDlgItemMessage(stats_dialog, IDC_STATS, WM_SETTEXT, 0, (LPARAM)mem_text);
+	free(mem_text);
 }
+
+#pragma warning(pop)
 
 void update_pctrace_view(void)
 {
 	//pc trace
 	REG_PACK *regs = get_regs();
+	char mem_text[1000];
 
 	SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_RESETCONTENT, 0, 0);
 
@@ -3581,7 +3627,6 @@ void update_pctrace_view(void)
 		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
 		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
 	}
-
 }
 
 void update_basic_view(void)
@@ -3652,7 +3697,6 @@ void update_aux_display(void)
 
 	return;
 }
-#pragma warning(pop)
 
 static void update_status_bar(void)
 {
@@ -3797,7 +3841,6 @@ int WINAPI WinMain(
 	rect.top=rect.left=0;
 	rect.right=256+2* PRETTY_BORDER_WIDTH;//border;
 	rect.bottom=192+2* PRETTY_BORDER_WIDTH;//border;
-//	get_emu_screen_size(&rect.right, &rect.bottom);
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
 	emu_window = CreateWindowEx(ex_style, emu_class, "Emulation", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
 
@@ -3806,12 +3849,13 @@ int WINAPI WinMain(
 	clas.lpszClassName = coverage_class;
 	RegisterClassEx(&clas);
 	ex_style = WS_EX_TOOLWINDOW;
-	style = WS_CAPTION|WS_VISIBLE|WS_SYSMENU;
+	style = WS_CAPTION|WS_VISIBLE|WS_SYSMENU|WS_SIZEBOX;
 	rect.top=rect.left=0;
 	rect.right=256;
 	rect.bottom=256;
 	AdjustWindowRectEx(&rect, style , FALSE, ex_style);
 	coverage_window = CreateWindowEx(ex_style, coverage_class, "Coverage", style, CW_USEDEFAULT, CW_USEDEFAULT,rect.right - rect.left, rect.bottom - rect.top, dis_window, NULL, hInstance, 0);
+	SendMessage(coverage_window, WM_INITDIALOG, 0, 0);
 
 	reg_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_REGISTERS, dis_window, (DLGPROC)RegDialogProc);
 	mem_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_MEMORY, dis_window, (DLGPROC)MemDialogProc);

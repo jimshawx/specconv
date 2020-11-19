@@ -89,6 +89,9 @@ int update_setting(char *name, int valueint, char *valuestring)
 
 int save_mru(MRU_TYPE type, char *fname)
 {
+	if (type == MRU_DB && strcmp(fname, "default") == 0)
+		return 0;
+
 	DB_RES *res = search_settings(NULL);
 	ZX_SETTING *setting = res->rows;
 

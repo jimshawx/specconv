@@ -387,6 +387,7 @@ static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int
 		tooltip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL, WS_POPUP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, window, NULL, dis_instance, 0);
 		SendMessage(tooltip, WM_SETFONT, (WPARAM)font, FALSE);
 		TOOLINFO ti = { 0 };
+		ti.cbSize = sizeof ti;
 		ti.hwnd = window;
 		ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
 		ti.uId = (UINT_PTR)editWnd;
