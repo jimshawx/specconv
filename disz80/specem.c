@@ -2938,9 +2938,39 @@ LRESULT CALLBACK RichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPAR
 			}
 			break;
 
+		case WM_VSCROLL:
+		{
+			if (lParam == 0)
+			{
+				SCROLLINFO si = { 0 };
+				si.cbSize = sizeof si;
+				si.fMask = SIF_ALL;
+				GetScrollInfo(hwndDlg, SB_VERT, &si);
+
+				switch (LOWORD(wParam))
+				{
+					case SB_TOP: si.nPos = si.nMin; break;
+					case SB_BOTTOM: si.nPos = si.nMax; break;
+					case SB_LINEUP: si.nPos--; break;
+					case SB_LINEDOWN: si.nPos++; break;
+					case SB_PAGEUP: si.nPos -= si.nPage; break;
+					case SB_PAGEDOWN: si.nPos += si.nPage; break;
+					case SB_THUMBTRACK: si.nPos = si.nTrackPos; break;
+					case SB_ENDSCROLL:
+					case SB_THUMBPOSITION: return 0;
+					default:
+						assert(0);
+				}
+				si.fMask = SIF_POS;
+				SetScrollInfo(hwndDlg, SB_VERT, &si, TRUE);
+				GetScrollInfo(hwndDlg, SB_VERT, &si);
+				return 0;
+			}
+		}
+		break;
 	}
 
-return result;
+	return result;
 }
 
 //---------------------------------------------------------------------------------------

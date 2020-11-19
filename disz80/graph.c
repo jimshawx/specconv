@@ -149,7 +149,7 @@ static char **tok(char *s)
 static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	wParam;
-
+	int whichBar;
 	SIZEINFO *s = (SIZEINFO *)GetWindowLongPtr(hwndDlg, GWLP_USERDATA);
 
 	switch (message)
@@ -237,6 +237,41 @@ static INT_PTR CALLBACK GraphDlgProc(HWND hwndDlg, UINT message, WPARAM wParam, 
 				SetWindowPos(hwndDlg, NULL, 0, 0, width, height, SWP_NOZORDER | SWP_NOMOVE | SWP_NOREPOSITION);
 				return 0;
 			}
+
+		case WM_HSCROLL:
+			whichBar = SB_HORZ;
+			goto doBar;
+
+		case WM_VSCROLL:
+			whichBar = SB_VERT;
+doBar:
+			if (lParam == 0)
+			{
+				SCROLLINFO si = { 0 };
+				si.cbSize = sizeof si;
+				si.fMask = SIF_ALL;
+				GetScrollInfo(hwndDlg, whichBar, &si);
+
+				switch (LOWORD(wParam))
+				{
+					case SB_TOP: si.nPos = si.nMin; break;
+					case SB_BOTTOM: si.nPos = si.nMax; break;
+					case SB_LINEUP: si.nPos--; break;
+					case SB_LINEDOWN: si.nPos++; break;
+					case SB_PAGEUP: si.nPos -= si.nPage; break;
+					case SB_PAGEDOWN: si.nPos += si.nPage; break;
+					case SB_THUMBTRACK: si.nPos = si.nTrackPos; break;
+					case SB_ENDSCROLL:
+					case SB_THUMBPOSITION: return 0;
+					default:
+						assert(0);
+				}
+				si.fMask = SIF_POS;
+				SetScrollInfo(hwndDlg, whichBar, &si, TRUE);
+				GetScrollInfo(hwndDlg, whichBar, &si);
+				return 0;
+			}
+			break;
 
 		case WM_CLOSE:
 			free(s);
