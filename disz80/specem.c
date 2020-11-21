@@ -1234,19 +1234,18 @@ LRESULT CALLBACK WindowProc(
 					//help menu
 					case ID_HELP_ABOUT:
 						MessageBoxW(NULL, L"Speccy Emulator and Decompiler.\n"
-							L"\xA9 Copyright 2020 James Shaw.\n"
-							L"All Rights Reserved.\n"
+							L"\xA9 Copyright 2020 James Shaw. All Rights Reserved.\n"
 							L"\n"
-							L"Binaries built from the following sources are included in this project:\n"
-							L"\tcJSON is Copyright 2009-2017 Dave Gamble and cJSON contributors and licensed under the MIT License.\n"
-							L"\tSQLite is in the Public Domain.\n"
-							L"\tKubazip is in the Public Domain.\n"
-							L"\tGraphviz is licensed under the Common Public License V1.0.\n"
+							L"Binaries built from the following sources are included in this project:\n\n"
+							L"\tcJSON https://github.com/DaveGamble/cJSON \n\t\xA9 Copyright 2009-2017 Dave Gamble and cJSON contributors.\n\tMIT License.\n\n"
+							L"\tSQLite https://www.sqlite.org \n\tPublic Domain.\n\n"
+							L"\tKubazip https://github.com/kuba--/zip \n\tPublic Domain.\n\n"
+							L"\tGraphviz https://graphviz.org/ \n\tCommon Public License V1.0.\n\n"
 							L"\n"
-							L"Many, many thanks to the people who have contributed to thes projects.\n"
+							L"Many, many thanks to the people who have contributed to these projects.\n"
 							L"\n"
-							L"Binaries of ZX Spectrum ROMs are included.\n"
-							L"\tAmstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright.",
+							L"Binaries of ZX Spectrum ROMs are included.\n\n"
+							L"Amstrad have kindly given their permission for the redistribution of their copyrighted material but retain that copyright.",
 							L"About", MB_OK);
 						break;
 
@@ -3775,6 +3774,45 @@ return working_directory;
 //---------------------------------------------------------------------------------------
 void typetest();
 
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+static void invalid_param_handler(wchar_t const *expression, wchar_t const *function, wchar_t const *file, unsigned int line, uintptr_t pReserved)
+{
+	pReserved;
+
+	OutputDebugString("[PANIC] Invalid Parameter Handler invoked!\n");
+	if (expression && wcslen(expression))
+	{
+		OutputDebugString("expression: ");
+		OutputDebugStringW(expression);
+		OutputDebugString("\n");
+	}
+	if (function && wcslen(function))
+	{
+		OutputDebugString("function:   ");
+		OutputDebugStringW(function);
+		OutputDebugString("\n");
+	}
+	if (file && wcslen(file))
+	{
+		OutputDebugString("file:       ");
+		OutputDebugStringW(file);
+		OutputDebugString("\n");
+	}
+	if (line)
+	{
+		OutputDebugString("line:       ");
+		char tmp[12];
+#pragma warning(push)
+#pragma warning(disable: 4996)
+		OutputDebugString(_itoa(line, tmp, 10));
+#pragma warning(pop)
+		OutputDebugString("\n");
+	}
+	return;
+}
+
 int WINAPI WinMain(
 	_In_ HINSTANCE hInstance,
 	_In_opt_ HINSTANCE hPrevInstance,
@@ -3794,6 +3832,8 @@ int WINAPI WinMain(
 	hPrevInstance;
 
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+
+	_set_invalid_parameter_handler(invalid_param_handler);
 
 	err = CoInitializeEx(NULL, COINIT_MULTITHREADED);
 	if (err != S_OK) return 0;

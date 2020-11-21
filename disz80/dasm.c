@@ -67,6 +67,42 @@ const char * const mnemonics[256] =
 	"ret m",  "ld sp,hl","jp m,&", "ei",        "call m,&", "pfx_fd", "cp *", "rst 38h"
 };
 
+const char *const mnemC[256] =
+{
+	"",					"bc=#",		"memory[bc]=a", "bc++", "b++", "b--", "b=*", "a=rlc(a)",
+	"ex_af_af_()",		"hl+=bc",	"a=memory[bc]", "bc--", "c++", "c--", "c=*", "a=rrc(a)",
+	"if (!--b) goto @",	"de=#",		"memory[de]=a", "de++", "d++", "d--", "d=*", "a=rla(a)",
+	"goto @",			"hl+=de",	"a=memory[de]", "de--", "e++", "e--", "e=*", "a=rra(a)",
+	"if (!Z) goto @",	"hl=#",		"memory[!]=hl", "hl++", "h++", "h--", "h=*", "a=daa(a)",
+	"if (Z) goto @",	"hl+=hl",	"hl=memory[!]", "hl--", "l++", "l--", "l=*", "a=~a",
+	"if (!C) goto @",	"sp=#",		"memory[!]=a",  "sp++", "memory[hl]++", "memory[hl]--", "memory[hl]=*", "C=1",
+	"if (C) goto @",	"hl+=sp",	"a=memory[!]",  "sp--", "a++", "a--", "a=*", "C=0",
+	"b=b", "b=c", "b=d", "b=e", "b=h", "b=l", "b=memory[hl]", "b=a",
+	"c=b", "c=c", "c=d", "c=e", "c=h", "c=l", "c=memory[hl]", "c=a",
+	"d=b", "d=c", "d=d", "d=e", "d=h", "d=l", "d=memory[hl]", "d=a",
+	"e=b", "e=c", "e=d", "e=e", "e=h", "e=l", "e=memory[hl]", "e=a",
+	"h=b", "h=c", "h=d", "h=e", "h=h", "h=l", "h=memory[hl]", "h=a",
+	"l=b", "l=c", "l=d", "l=e", "l=h", "l=l", "l=memory[hl]", "l=a",
+	"memory[hl]=b", "memory[hl]=c", "memory[hl]=d", "memory[hl]=e", "memory[hl]=h", "memory[hl]=l", "halt()", "memory[hl]=a",
+	"a=b", "a=c", "a=d", "a=e", "a=h", "a=l", "a=memory[hl]", "a=a",
+	"a+=b", "a+=c", "a+=d", "a+=e", "a+=h", "a+=l", "a+=memory[hl]", "a+=a",
+	"a+=b+C", "a+=c+C", "a+=d+C", "a+=e+C", "a+=h+C", "a+=l+C", "a+=memory[hl]+C", "a+=a+C",
+	"a-=b", "a-=c", "a-=d", "a-=e", "a-=h", "a-=l", "a-=memory[hl]", "a-=a",
+	"a-=b+C", "a-=c+C", "a-=d+C", "a-=e+C", "a-=h+C", "a-=l+C", "a-=memory[hl]+C", "a-=a+C",
+	"a&=b", "a&=c", "a&=d", "a&=e", "a&=h", "a&=l", "a&=memory[hl]", "a&=a",
+	"a^=b", "a^=c", "a^=d", "a^=e", "a^=h", "a^=l", "a^=memory[hl]", "a^=a",
+	"a|=b", "a|=c", "a|=d", "a|=e", "a|=h", "a|=l", "a|=memory[hl]", "a|=a",
+	"if (a==b)", "if (a==c)", "if (a==d)", "if (a==e)", "if (a==h)", "if (a==l)", "if (a==memory[hl])", "if (a==a)",
+	"if (!Z) return",	"bc=pop()", "if (!Z) goto &",	"goto &",		"if (!Z) &()",	"push(bc)",	"a+=*",		"_0000();"
+	"if (Z) return",	"return",	"if (Z) goto &",	"",				"if (Z) &()",	"&()",		"a+=*+C",	"_0008();"
+	"if (!C) return",	"de=pop()",	"if (!C) goto &",	"out(*,a)",		"if (!C) &()",	"push(de)",	"a-=*",		"_0010();"
+	"if (C) return",	"exx()",	"if (C) goto &",	"a=in(*)",		"if (C) &()",	"",			"a-=*+C",	"_0018();"
+	"if (!P) return",	"hl=pop()",	"if (!P) goto &",	"ex_sp_hl()",	"if (!P) &()",	"push(hl)",	"a&=*",		"_0020();"
+	"if (P) return",	"goto hl",	"if (P) goto &",	"ex_de_hl()",	"if (P) &()",	"",			"a^=*",		"_0028();"
+	"if (!S) return",	"af=pop()",	"if (!S) goto &",	"di()",			"if (!S) &()",	"push(af)",	"a|=*",		"_0030();"
+	"if (S) return",	"sp=hl",	"if (S) goto &",	"ei()",			"if (S) &()",	"",			"if (a==*)","_0038();"
+};
+
 static const int mnemtime[256] =
 {
 	4 ,10 ,7 ,6 ,4 ,4 ,7 ,4 ,
@@ -222,6 +258,42 @@ const char * const mnemonicsCB[256] =
 	"set 7,b", "set 7,c", "set 7,d", "set 7,e", "set 7,h", "set 7,l", "set 7,(hl)", "set 7,a"
 };
 
+const char *const mnemC_CB[256] =
+{
+	"b=rlc(b)", "c=rlc(c)", "d=rlc(d)", "e=rlc(d)", "h=rlc(h)", "l=rlc(l)", "memory[hl]=rlc(memory[hl])", "a=rlc(a)",
+	"b=rrc(b)", "c=rrc(c)", "d=rrc(d)", "e=rrc(d)", "h=rrc(h)", "l=rrc(l)", "memory[hl]=rrc(memory[hl])", "a=rrc(a)",
+	"b=rl(b)", "c=rl(c)", "d=rl(d)", "e=rl(d)", "h=rl(h)", "l=rl(l)", "memory[hl]=rl(memory[hl])", "a=rl(a)",
+	"b=rr(b)", "c=rr(c)", "d=rr(d)", "e=rr(d)", "h=rr(h)", "l=rr(l)", "memory[hl]=rr(memory[hl])", "a=rr(a)",
+	"b=sla(b)", "c=sla(c)", "d=sla(d)", "e=sla(d)", "h=sla(h)", "l=sla(l)", "memory[hl]=sla(memory[hl])", "a=sla(a)",
+	"b=sra(b)", "c=sra(c)", "d=sra(d)", "e=sra(d)", "h=sra(h)", "l=sra(l)", "memory[hl]=sra(memory[hl])", "a=sra(a)",
+	"b=sll(b)", "c=sll(c)", "d=sll(d)", "e=sll(d)", "h=sll(h)", "l=sll(l)", "memory[hl]=sll(memory[hl])", "a=sll(a)",
+	"b=srl(b)", "c=srl(c)", "d=srl(d)", "e=srl(d)", "h=srl(h)", "l=srl(l)", "memory[hl]=srl(memory[hl])", "a=srl(a)",
+	"Z=b&0x01", "Z=c&0x01", "Z=d&0x01", "Z=e&0x01", "Z=h&0x01", "Z=l&0x01", "Z=memory[hl]&0x01", "Z=a&0x01",
+	"Z=b&0x02", "Z=c&0x02", "Z=d&0x02", "Z=e&0x02", "Z=h&0x02", "Z=l&0x02", "Z=memory[hl]&0x02", "Z=a&0x02",
+	"Z=b&0x04", "Z=c&0x04", "Z=d&0x04", "Z=e&0x04", "Z=h&0x04", "Z=l&0x04", "Z=memory[hl]&0x04", "Z=a&0x04",
+	"Z=b&0x08", "Z=c&0x08", "Z=d&0x08", "Z=e&0x08", "Z=h&0x08", "Z=l&0x08", "Z=memory[hl]&0x08", "Z=a&0x08",
+	"Z=b&0x10", "Z=c&0x10", "Z=d&0x10", "Z=e&0x10", "Z=h&0x10", "Z=l&0x10", "Z=memory[hl]&0x10", "Z=a&0x10",
+	"Z=b&0x20", "Z=c&0x20", "Z=d&0x20", "Z=e&0x20", "Z=h&0x20", "Z=l&0x20", "Z=memory[hl]&0x20", "Z=a&0x20",
+	"Z=b&0x40", "Z=c&0x40", "Z=d&0x40", "Z=e&0x40", "Z=h&0x40", "Z=l&0x40", "Z=memory[hl]&0x40", "Z=a&0x40",
+	"Z=b&0x80", "Z=c&0x80", "Z=d&0x80", "Z=e&0x80", "Z=h&0x80", "Z=l&0x80", "Z=memory[hl]&0x80", "Z=a&0x80",
+	"b&=~0x01", "c&=~0x01", "d&=~0x01", "e&=~0x01", "h&=~0x01", "l&=~0x01", "memory[hl]&=~0x01", "a&=~0x01",
+	"b&=~0x02", "c&=~0x02", "d&=~0x02", "e&=~0x02", "h&=~0x02", "l&=~0x02", "memory[hl]&=~0x02", "a&=~0x02",
+	"b&=~0x04", "c&=~0x04", "d&=~0x04", "e&=~0x04", "h&=~0x04", "l&=~0x04", "memory[hl]&=~0x04", "a&=~0x04",
+	"b&=~0x08", "c&=~0x08", "d&=~0x08", "e&=~0x08", "h&=~0x08", "l&=~0x08", "memory[hl]&=~0x08", "a&=~0x08",
+	"b&=~0x10", "c&=~0x10", "d&=~0x10", "e&=~0x10", "h&=~0x10", "l&=~0x10", "memory[hl]&=~0x10", "a&=~0x10",
+	"b&=~0x20", "c&=~0x20", "d&=~0x20", "e&=~0x20", "h&=~0x20", "l&=~0x20", "memory[hl]&=~0x20", "a&=~0x20",
+	"b&=~0x40", "c&=~0x40", "d&=~0x40", "e&=~0x40", "h&=~0x40", "l&=~0x40", "memory[hl]&=~0x40", "a&=~0x40",
+	"b&=~0x80", "c&=~0x80", "d&=~0x80", "e&=~0x80", "h&=~0x80", "l&=~0x80", "memory[hl]&=~0x80", "a&=~0x80",
+	"b|=0x01", "c|=0x01", "d|=0x01", "e|=0x01", "h|=0x01", "l|=0x01", "memory[hl]|=0x01", "a|=0x01",
+	"b|=0x02", "c|=0x02", "d|=0x02", "e|=0x02", "h|=0x02", "l|=0x02", "memory[hl]|=0x02", "a|=0x02",
+	"b|=0x04", "c|=0x04", "d|=0x04", "e|=0x04", "h|=0x04", "l|=0x04", "memory[hl]|=0x04", "a|=0x04",
+	"b|=0x08", "c|=0x08", "d|=0x08", "e|=0x08", "h|=0x08", "l|=0x08", "memory[hl]|=0x08", "a|=0x08",
+	"b|=0x10", "c|=0x10", "d|=0x10", "e|=0x10", "h|=0x10", "l|=0x10", "memory[hl]|=0x10", "a|=0x10",
+	"b|=0x20", "c|=0x20", "d|=0x20", "e|=0x20", "h|=0x20", "l|=0x20", "memory[hl]|=0x20", "a|=0x20",
+	"b|=0x40", "c|=0x40", "d|=0x40", "e|=0x40", "h|=0x40", "l|=0x40", "memory[hl]|=0x40", "a|=0x40",
+	"b|=0x80", "c|=0x80", "d|=0x80", "e|=0x80", "h|=0x80", "l|=0x80", "memory[hl]|=0x80", "a|=0x80",
+};
+
 static const int mnemtimeCB[256] =
 {
 	8 ,8 ,8 ,8 ,8 ,8 ,15 ,8 ,
@@ -330,6 +402,76 @@ const char * const mnemonicsED[256] =
 	"edh,e8h", "edh,e9h", "edh,eah", "edh,ebh",	"edh,ech", "edh,edh", "edh,eeh", "edh,efh",
 	"edh,f0h", "edh,f1h", "edh,f2h", "edh,f3h",	"edh,f4h", "edh,f5h", "edh,f6h", "edh,f7h",
 	"edh,f8h", "edh,f9h", "edh,fah", "edh,fbh",	"edh,fch", "edh,fdh", "edh,feh", "edh,ffh"
+};
+
+const char *const mnemC_ED[256] =
+{
+	/*
+	"edh,00h", "edh,01h", "edh,02h", "edh,03h",	"edh,04h", "edh,05h", "edh,06h", "edh,07h",
+	"edh,08h", "edh,09h", "edh,0ah", "edh,0bh",	"edh,0ch", "edh,0dh", "edh,0eh", "edh,0fh",
+	"edh,10h", "edh,11h", "edh,12h", "edh,13h",	"edh,14h", "edh,15h", "edh,16h", "edh,17h",
+	"edh,18h", "edh,19h", "edh,1ah", "edh,1bh",	"edh,1ch", "edh,1dh", "edh,1eh", "edh,1fh",
+	"edh,20h", "edh,21h", "edh,22h", "edh,23h",	"edh,24h", "edh,25h", "edh,26h", "edh,27h",
+	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
+	"edh,30h", "edh,31h", "edh,32h", "edh,33h",	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
+	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
+	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (!),bc",	"neg",		"retn", "im 0", "ld i,a",
+	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(!)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
+	"in d,(c)", "out (c),d", "sbc hl,de", "ld (!),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
+	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(!)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
+	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (!),hl",	"edh,64h", "edh,65h", "edh,66h", "rrd",
+	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(!)",	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
+	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (!),sp",	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
+	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(!)",	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
+	"edh,80h", "edh,81h", "edh,82h", "edh,83h",	"edh,84h", "edh,85h", "edh,86h", "edh,87h",
+	"edh,88h", "edh,89h", "edh,8ah", "edh,8bh",	"edh,8ch", "edh,8dh", "edh,8eh", "edh,8fh",
+	"edh,90h", "edh,91h", "edh,92h", "edh,93h",	"edh,94h", "edh,95h", "edh,96h", "edh,97h",
+	"edh,98h", "edh,99h", "edh,9ah", "edh,9bh",	"edh,9ch", "edh,9dh", "edh,9eh", "edh,9fh",
+	"ldi", "cpi", "ini", "outi",	"edh,a4h", "edh,a5h", "edh,a6h", "edh,a7h",
+	"ldd", "cpd", "ind", "outd",	"edh,ach", "edh,adh", "edh,aeh", "edh,afh",
+	"ldir", "cpir", "inir", "otir",	"edh,b4h", "edh,b5h", "edh,b6h", "edh,b7h",
+	"lddr", "cpdr", "indr", "otdr",	"edh,bch", "edh,bdh", "edh,beh", "edh,bfh",
+	"edh,c0h", "edh,c1h", "edh,c2h", "edh,c3h",	"edh,c4h", "edh,c5h", "edh,c6h", "edh,c7h",
+	"edh,c8h", "edh,c9h", "edh,cah", "edh,cbh",	"edh,cch", "edh,cdh", "edh,ceh", "edh,cfh",
+	"edh,d0h", "edh,d1h", "edh,d2h", "edh,d3h",	"edh,d4h", "edh,d5h", "edh,d6h", "edh,d7h",
+	"edh,d8h", "edh,d9h", "edh,dah", "edh,dbh",	"edh,dch", "edh,ddh", "edh,deh", "edh,dfh",
+	"edh,e0h", "edh,e1h", "edh,e2h", "edh,e3h",	"edh,e4h", "edh,e5h", "edh,e6h", "edh,e7h",
+	"edh,e8h", "edh,e9h", "edh,eah", "edh,ebh",	"edh,ech", "edh,edh", "edh,eeh", "edh,efh",
+	"edh,f0h", "edh,f1h", "edh,f2h", "edh,f3h",	"edh,f4h", "edh,f5h", "edh,f6h", "edh,f7h",
+	"edh,f8h", "edh,f9h", "edh,fah", "edh,fbh",	"edh,fch", "edh,fdh", "edh,feh", "edh,ffh"
+	*/
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"b=in(c)", "out(c,b)",	"hl-=bc+C", "memoryw[!]=bc", "a=-a",	"retn(); return",	"im(0)",	"i=a",
+	"c=in(c)", "out(c,c)",	"hl+=bc+C", "bc=memoryw[!]", "",		"reti(); return",	"",			"r=a",
+	"d=in(c)", "out(c,d)",	"hl-=de+C", "memoryw[!]=de", "",		"",					"im(1)",	"a=i",
+	"e=in(c)", "out(c,e)",	"hl+=de+C", "de=memoryw[!]", "",		"",					"im(2)",	"a=r",
+	"h=in(c)", "out(c,h)",	"hl-=hl+C", "memoryw[!]=hl", "",		"",					"",			"a=rrd(a)",
+	"l=in(c)", "out(c,l)",	"hl+=h;+C", "hl=memoryw[!]", "",		"",					"",			"a=rld(a)",
+	"f=in(c)", "",			"hl-=sp+C", "memoryw[!]=sp", "",		"",					"",			"",
+	"a=in(c)", "out(c,a)",	"hl+=sp+C", "sp=memoryw[!]", "",		"",					"",			"",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"memory[de++]=memory[hl++]; bc--", "if (a==memory[hl++]) bc--", "", "", "", "", "", "",
+	"memory[de--]=memory[hl--]; bc--", "if (a==memory[hl--]) bc--", "", "", "", "", "", "",
+	"do { memory[de++]=memory[hl++]; } while (bc--)", "while (a==memory[hl++]) bc--", "", "", "", "", "", "",
+	"do { memory[de--]=memory[hl--]; } while (bc--)", "while (a==memory[hl--]) bc--", "", "", "", "", "", "",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
 };
 
 static const int mnemtimeED[256] =
