@@ -181,27 +181,71 @@ void preamble(FILE *f)
 {
 	fputs(
 		"\
-unsigned char memory[65536];\n\
-unsigned short bc,de,hl,sp,ix,iy;\n\
-unsigned char a;\n\
+#include <windows.h>\n\
+#include <process.h>\n\
 \n\
-#define b *((unsigned char *)&bc+1);\n\
-#define c *(unsigned char *)&bc;\n\
-#define d *((unsigned char *)&de+1);\n\
-#define e *(unsigned char *)&de;\n\
-#define h *((unsigned char *)&hl+1);\n\
-#define l *(unsigned char *)&hl;\n\
-#define ixh *((unsigned char *)&ix+1);\n\
-#define ixl *(unsigned char *)&ix;\n\
-#define iyh *((unsigned char *)&iy+1);\n\
-#define iyl *(unsigned char *)&iy;\n\
+static unsigned char memory[65536];\n\
+static unsigned short *memoryw = (unsigned short *)memory;\n\
+static unsigned short bc,de,hl,sp,ix,iy;\n\
+static unsigned char a,f;\n\
+static unsigned short bc_,de_,hl_;\n\
+static unsigned char _a,_f;\n\
+static char Z,C,S;\n\
+static unsigned char im,iff1,iff2;\n\
+volatile char hlt;\n\
 \n\
-void init_memory();\n\
-void _START();\n\
+#define b *((unsigned char *)&bc+1)\n\
+#define c *(unsigned char *)&bc\n\
+#define d *((unsigned char *)&de+1)\n\
+#define e *(unsigned char *)&de\n\
+#define h *((unsigned char *)&hl+1)\n\
+#define l *(unsigned char *)&hl\n\
+#define ixh *((unsigned char *)&ix+1)\n\
+#define ixl *(unsigned char *)&ix\n\
+#define iyh *((unsigned char *)&iy+1)\n\
+#define iyl *(unsigned char *)&iy\n\
+\n\
+static void exx_af_af_(void){unsigned char tmp=a;a=_a;_a=tmp;tmp=f;f=_f;_f=tmp;}\n\
+static void exx_sp_hl(void){unsigned short tmp=memoryw[sp];memoryw[sp]=hl;hl=tmp;\n\
+static void exx_sp_ix(void){unsigned short tmp=memoryw[sp];memoryw[sp]=ix;ix=tmp;\n\
+static void exx_sp_iy(void){unsigned short tmp=memoryw[sp];memoryw[sp]=iy;iy=tmp;\n\
+static void exx_de_hl(void){unsigned short tmp=de;de=hl;hl=tmp;}\n\
+static void exx(void){unsigned short tmp=bc;bc_=bc;_bc=tmp;tmp=de;de_=de;_de=tmp;tmp=hl;hl_=hl;_hl=tmp;}\n\
+static void push(unsigned short p){sp-=2;memoryw[sp]=p;}\n\
+static unsigned short pop(void){unsigned short tmp=memory[sp];sp+=2;return tmp;}\n\
+static unsigned char rlc(unsigned char v){C=v>>7;return (v<<1)|C;}\n\
+static unsigned char rrc(unsigned char v){C=v&1; return (v>>1)|(C<<7);}\n\
+static unsigned char rla(unsigned char v){char OC=C;C=v>>7;return (v<<1)|OC;}\n\
+static unsigned char rra(unsigned char v){char OC=C;C=v&1;return (v>>1)|(OC<<7);}\n\
+static unsigned char sla(unsigned char v){C=v>>7;return v<<1;}\n\
+static unsigned char sra(unsigned char v){C=v&1;return (v>>1)|(v&0x80);}\n\
+static unsigned char sll(unsigned char v){C=v>>7;return (v<<1)|1;}\n\
+static unsigned char srl(unsigned char v){C=v&1;return v>>1;}\n\
+static unsigned char daa(unsigned char v){return v;}\n\
+static void im(char m){im=m;}\n\
+static void di(void){iff1=iff2=0;}\n\
+static void ei(void){iff1=iff2=1;}\n\
+static void reti(void){/*iff1=iff2;*/}\n\
+static void retn(void){iff1=iff2;}\n\
+static void halt(void){hlt=1;while(hlt);}\n\
+static unsigned char in(unsigned char p){p;return 0xFF;}\n\
+static void out(unsigned char p, unsigned char v){p;v;}\n\
+\n\
+static void updatescreen(void){}\n\
+static void init_memory(void);\n\
+static void run(void *);\n\
 int main(void)\n\
 {\n\
 	init_memory();\n\
-	_START();\n\
+	_beginthread(run,0,NULL);\n\
+	for (;;) {\n\
+		Sleep(50);\n\
+		if (regs.iff1) {\n\
+		iff1 = iff2 = 0;\n\
+		if (im == 0 || im == 1) _0x0038();\n\
+		else memoryw[(i<<8)|0xff]();\n\
+		hlt=0; }\n\
+	}\n\
 	return 0;\n\
 }\n\n\
 ", f);
@@ -236,14 +280,15 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *finallabel = label + labelres->count;
 
-	static char code[1000000];
-	static char data[1000000];
+	static char code[10000000];
+	static char data[10000000];
 	code[0] = '\0';
 	data[0] = '\0';
 	char *tc = code;
 	char *td = data;
 
-	td += sprintf_s(td, 1000, "void init_memory(void)\n{\n");
+	td += sprintf_s(td, 1000, "static void init_memory(void)\n{\n");
+	tc += sprintf_s(tc, 1000, "static void run(void *p)\n{\n\tp;\n");
 
 	int pc = 0;
 
@@ -290,23 +335,29 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 	}
 
 	pc = 0;
-
-	while (pc < 16384)
+	char in_sub = 0;
+	while (pc < 65536)
 	{
 		//address
 		row.address = (unsigned short)pc;
 
 		int size = 0;
 
+		//comment
+		row.comment = NULL;
+
 		if (types[pc]->type == CODE)
 		{
+			DASM_RES comment;
 			DASM_RES asm;
 
+			DAsmEx((unsigned short)pc, &comment);
 			size = DCEx((unsigned short)pc, &asm);
 			row.asm = asm.instr;
 
 			//autocomment
 			row.autocomment = asm.autocomment[0] != '\0' ? asm.autocomment : NULL;
+			row.comment = comment.instr;
 		}
 		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{
@@ -405,7 +456,7 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 			//asm
 			static char defw[100];
 			unsigned short b = peek_fastw((unsigned short)pc);
-			sprintf_s(defw, 100, "memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X;", pc, b & 0xff, pc + 1, b >> 8);
+			sprintf_s(defw, 100, "memoryw[0x%04X]=0x%04X;", pc, b);
 			row.asm = defw;
 
 			//autocomment
@@ -471,30 +522,44 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 			row.label = NULL;
 		}
 
-		//comment
-		row.comment = NULL;
-
 		if (types[pc]->type == CODE)
 		{
-			if (row.label != NULL && row.label->address == pc && (row.label->type == LT_SUB || row.label->type == LT_JUMP))
-				//tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
-				tc += sprintf_s(tc, 1000, "%s:\n", Csafe(row.label->name));
+			if (!in_sub && row.label != NULL && row.label->address == pc && (row.label->type == LT_SUB || row.label->type == LT_JUMP))
+			{
+				tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
+				in_sub = 1;
+			}
+			else
+			{
+				if (row.label != NULL && row.label->address == pc)
+					tc += sprintf_s(tc, 1000, "%s:\n", Csafe(row.label->name));
+			}
+			//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
 
 			tc += sprintf_s(tc, 1000, "\t%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
 			tc += sprintf_s(tc, 1000, "\n");
 
-			//if (strcmp(row.asm, "return;") == 0)
-			//	tc += sprintf_s(tc, 1000, "}\n\n");
+			if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ",5) == 0))
+			{
+				tc += sprintf_s(tc, 1000, "}\n\n");
+				in_sub = 0;
+			}
 		}
 		else
 		{
+			if (row.label != NULL && row.label->address == pc)// && row.label->type == LT_DATA)
+				td += sprintf_s(td, 1000, "#define %s memory[0x%04X]\n", Csafe(row.label->name), row.address);
+
 			td += sprintf_s(td, 1000, "%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
 			td += sprintf_s(td, 1000, "\n");
+			in_sub = 0;
 		}
+
 		pc += size;
 	}
 
 	td += sprintf_s(td, 1000, "}\n\n");
+	tc += sprintf_s(tc, 1000, "}\n\n");
 
 	FILE *f;
 	fopen_s(&f, "quazatron.c", "w");

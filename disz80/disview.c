@@ -268,7 +268,7 @@ char *pc_to_label(unsigned short target, signed char offset, char is_offset, int
 				if (targetdiff == 0)
 					sprintf_s(labeltext, 1000, "%s%s", Csafe(label->name), dir);
 				else
-					sprintf_s(labeltext, 1000, "%s", hexw(target, hexfmt));
+					sprintf_s(labeltext, 1000, "_%s", hexw(target, hexfmt));
 			}
 			else
 			{
