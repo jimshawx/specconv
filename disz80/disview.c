@@ -30,6 +30,7 @@ extern HWND dis_dialog;
 #include "breakpoint.h"
 #include "gfxview.h"
 #include "perf.h"
+#include "z80toC.h"
 
 //pc_entry contains the pc for each line number
 typedef struct
@@ -208,7 +209,25 @@ void disview_get_labels(void)
 	}
 }
 
-char *pc_to_label(unsigned short target, signed char offset, char is_offset)
+static char *hex(unsigned char c, int useC)
+{
+	static char tmp[10];
+	if (useC)
+		sprintf_s(tmp, 10, "0x%02X", c);
+	else
+		sprintf_s(tmp, 10, "%02Xh", c);
+	return tmp;
+}
+static char *hexw(int c, int useC)
+{
+	static char tmp[10];
+	if (useC)
+		sprintf_s(tmp, 10, "0x%04X", c);
+	else
+		sprintf_s(tmp, 10, "%04Xh", c);
+	return tmp;
+}
+char *pc_to_label(unsigned short target, signed char offset, char is_offset, int hexfmt)
 {
 	static char labeltext[1000];
 
@@ -244,13 +263,22 @@ char *pc_to_label(unsigned short target, signed char offset, char is_offset)
 			//this will only be positive
 			unsigned short targetdiff = target - label->address;
 
-			if (targetdiff == 0)
-				sprintf_s(labeltext, 1000, "%s%s", label->name, dir);
-			else if (targetdiff < 256)
-				sprintf_s(labeltext, 1000, "%s+%02Xh%s", label->name, (unsigned int)targetdiff, dir);
+			if (hexfmt == 1)
+			{
+				if (targetdiff == 0)
+					sprintf_s(labeltext, 1000, "%s%s", Csafe(label->name), dir);
+				else
+					sprintf_s(labeltext, 1000, "%s", hexw(target, hexfmt));
+			}
 			else
-				sprintf_s(labeltext, 1000, "%s+%04Xh%s", label->name, (unsigned int)targetdiff, dir);
-
+			{
+				if (targetdiff == 0)
+					sprintf_s(labeltext, 1000, "%s%s", label->name, dir);
+				else if (targetdiff < 256)
+					sprintf_s(labeltext, 1000, "%s+%s%s", label->name, hex((unsigned char)targetdiff, hexfmt), dir);
+				else
+					sprintf_s(labeltext, 1000, "%s+%s%s", label->name, hexw((int)targetdiff, hexfmt), dir);
+			}
 			return labeltext;
 		}
 		label++;
@@ -258,9 +286,9 @@ char *pc_to_label(unsigned short target, signed char offset, char is_offset)
 
 nolabelfound:
 	if (is_offset)
-		sprintf_s(labeltext, 1000, "%c%02Xh", offset < 0 ? '-' : '+', (offset < 0 ? -offset:offset) & 0x7f);
+		sprintf_s(labeltext, 1000, "%c%s", offset < 0 ? '-' : '+', hex((offset < 0 ? -offset:offset) & 0x7f, hexfmt));
 	else
-		sprintf_s(labeltext, 1000, "%04Xh", target);
+		sprintf_s(labeltext, 1000, "%s", hexw(target,hexfmt));
 
 	return labeltext;
 }
@@ -818,7 +846,7 @@ void disassemble_advanced(void)
 			row.cycles = NULL;
 
 			//autocomment
-			row.autocomment = pc_to_label(b, 0, 0);
+			row.autocomment = pc_to_label(b, 0, 0, 0);
 
 			//breakpoint
 			row.breakpoint = NULL;
@@ -905,7 +933,7 @@ void disassemble_advanced(void)
 			XREF *cxref = cxrefs[pc];
 			do
 			{
-				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0));
+				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0, 0));
 				cxref = cxref->next;
 			} while (cxref);
 		}
@@ -915,7 +943,7 @@ void disassemble_advanced(void)
 			XREF *dxref = dxrefs[pc];
 			do
 			{
-				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0));
+				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0, 0));
 				dxref = dxref->next;
 			} while (dxref);
 		}
@@ -1002,5 +1030,7 @@ void disassemble_advanced(void)
 	RedrawWindow(dis_dialog, NULL, NULL, RDW_ERASE | RDW_FRAME | RDW_INVALIDATE | RDW_ALLCHILDREN);
 
 	free(output);
+
+	GetC2(labelres, typeres);
 }
 

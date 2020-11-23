@@ -23,7 +23,6 @@
 #include "files.h"
 #include "emu.h"
 #include "zxgfx.h"
-#include "z80toC.h"
 #include "sound.h"
 #include "ay8912.h"
 #include "basic.h"
@@ -3502,7 +3501,7 @@ void update_stack_view(void)
 	for (int y = 0; y < 32; y++)
 	{
 		unsigned short value = peek_fastw(mem);
-		out += sprintf_s(out, mem_text - out + 4000, "%04X : %04X %5d %s\r\n", mem, value, value, pc_to_label(value,0,0));
+		out += sprintf_s(out, mem_text - out + 4000, "%04X : %04X %5d %s\r\n", mem, value, value, pc_to_label(value,0,0, 0));
 		mem += 2;
 	}
 	SendDlgItemMessage(stack_dialog, IDC_STACK, WM_SETTEXT, 0, (LPARAM)mem_text);
@@ -3634,17 +3633,17 @@ void update_pctrace_view(void)
 
 	SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_RESETCONTENT, 0, 0);
 
-	sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", regs->pc, pc_to_label(regs->pc, 0, 0));
+	sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", regs->pc, pc_to_label(regs->pc, 0, 0, 0));
 	SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
 
 	for (int x = pc_track_pos - 1; x >= 0; x--)
 	{
-		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
+		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0, 0));
 		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
 	}
 	for (int x = PC_TRACK_SIZE; x >= pc_track_pos; x--)
 	{
-		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0));
+		sprintf_s(mem_text, 1000, "%04X %s\x0d\x0a", pc_track[x], pc_to_label(pc_track[x], 0, 0, 0));
 		SendDlgItemMessage(pctrace_dialog, IDC_PCTRACE, LB_ADDSTRING, 0, (LPARAM)mem_text);
 	}
 }

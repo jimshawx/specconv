@@ -93,13 +93,13 @@ const char *const mnemC[256] =
 	"a^=b", "a^=c", "a^=d", "a^=e", "a^=h", "a^=l", "a^=memory[hl]", "a^=a",
 	"a|=b", "a|=c", "a|=d", "a|=e", "a|=h", "a|=l", "a|=memory[hl]", "a|=a",
 	"if (a==b)", "if (a==c)", "if (a==d)", "if (a==e)", "if (a==h)", "if (a==l)", "if (a==memory[hl])", "if (a==a)",
-	"if (!Z) return",	"bc=pop()", "if (!Z) goto &",	"goto &",		"if (!Z) &()",	"push(bc)",	"a+=*",		"_0000();"
-	"if (Z) return",	"return",	"if (Z) goto &",	"",				"if (Z) &()",	"&()",		"a+=*+C",	"_0008();"
-	"if (!C) return",	"de=pop()",	"if (!C) goto &",	"out(*,a)",		"if (!C) &()",	"push(de)",	"a-=*",		"_0010();"
-	"if (C) return",	"exx()",	"if (C) goto &",	"a=in(*)",		"if (C) &()",	"",			"a-=*+C",	"_0018();"
-	"if (!P) return",	"hl=pop()",	"if (!P) goto &",	"ex_sp_hl()",	"if (!P) &()",	"push(hl)",	"a&=*",		"_0020();"
-	"if (P) return",	"goto hl",	"if (P) goto &",	"ex_de_hl()",	"if (P) &()",	"",			"a^=*",		"_0028();"
-	"if (!S) return",	"af=pop()",	"if (!S) goto &",	"di()",			"if (!S) &()",	"push(af)",	"a|=*",		"_0030();"
+	"if (!Z) return",	"bc=pop()", "if (!Z) goto &",	"goto &",		"if (!Z) &()",	"push(bc)",	"a+=*",		"_0000();",
+	"if (Z) return",	"return",	"if (Z) goto &",	"",				"if (Z) &()",	"&()",		"a+=*+C",	"_0008();",
+	"if (!C) return",	"de=pop()",	"if (!C) goto &",	"out(*,a)",		"if (!C) &()",	"push(de)",	"a-=*",		"_0010();",
+	"if (C) return",	"exx()",	"if (C) goto &",	"a=in(*)",		"if (C) &()",	"",			"a-=*+C",	"_0018();",
+	"if (!P) return",	"hl=pop()",	"if (!P) goto &",	"ex_sp_hl()",	"if (!P) &()",	"push(hl)",	"a&=*",		"_0020();",
+	"if (P) return",	"goto hl",	"if (P) goto &",	"ex_de_hl()",	"if (P) &()",	"",			"a^=*",		"_0028();",
+	"if (!S) return",	"af=pop()",	"if (!S) goto &",	"di()",			"if (!S) &()",	"push(af)",	"a|=*",		"_0030();",
 	"if (S) return",	"sp=hl",	"if (S) goto &",	"ei()",			"if (S) &()",	"",			"if (a==*)","_0038();"
 };
 
@@ -406,40 +406,6 @@ const char * const mnemonicsED[256] =
 
 const char *const mnemC_ED[256] =
 {
-	/*
-	"edh,00h", "edh,01h", "edh,02h", "edh,03h",	"edh,04h", "edh,05h", "edh,06h", "edh,07h",
-	"edh,08h", "edh,09h", "edh,0ah", "edh,0bh",	"edh,0ch", "edh,0dh", "edh,0eh", "edh,0fh",
-	"edh,10h", "edh,11h", "edh,12h", "edh,13h",	"edh,14h", "edh,15h", "edh,16h", "edh,17h",
-	"edh,18h", "edh,19h", "edh,1ah", "edh,1bh",	"edh,1ch", "edh,1dh", "edh,1eh", "edh,1fh",
-	"edh,20h", "edh,21h", "edh,22h", "edh,23h",	"edh,24h", "edh,25h", "edh,26h", "edh,27h",
-	"edh,28h", "edh,29h", "edh,2ah", "edh,2bh",	"edh,2ch", "edh,2dh", "edh,2eh", "edh,2fh",
-	"edh,30h", "edh,31h", "edh,32h", "edh,33h",	"edh,34h", "edh,35h", "edh,36h", "edh,37h",
-	"edh,38h", "edh,39h", "edh,3ah", "edh,3bh",	"edh,3ch", "edh,3dh", "edh,3eh", "edh,3fh",
-	"in b,(c)", "out (c),b", "sbc hl,bc", "ld (!),bc",	"neg",		"retn", "im 0", "ld i,a",
-	"in c,(c)", "out (c),c", "adc hl,bc", "ld bc,(!)",	"edh,4ch", "reti", "edh,4eh", "ld r,a",
-	"in d,(c)", "out (c),d", "sbc hl,de", "ld (!),de",	"edh,54h", "edh,55h", "im 1", "ld a,i",
-	"in e,(c)", "out (c),e", "adc hl,de", "ld de,(!)",	"edh,5ch", "edh,5dh", "im 2", "ld a,r",
-	"in h,(c)", "out (c),h", "sbc hl,hl", "ld (!),hl",	"edh,64h", "edh,65h", "edh,66h", "rrd",
-	"in l,(c)", "out (c),l", "adc hl,hl", "ld hl,(!)",	"edh,6ch", "edh,6dh", "edh,6eh", "rld",
-	"in f,(c)", "edh,71h", "sbc hl,sp", "ld (!),sp",	"edh,74h", "edh,75h", "edh,76h", "edh,77h",
-	"in a,(c)", "out (c),a", "adc hl,sp", "ld sp,(!)",	"edh,7ch", "edh,7dh", "edh,7eh", "edh,7fh",
-	"edh,80h", "edh,81h", "edh,82h", "edh,83h",	"edh,84h", "edh,85h", "edh,86h", "edh,87h",
-	"edh,88h", "edh,89h", "edh,8ah", "edh,8bh",	"edh,8ch", "edh,8dh", "edh,8eh", "edh,8fh",
-	"edh,90h", "edh,91h", "edh,92h", "edh,93h",	"edh,94h", "edh,95h", "edh,96h", "edh,97h",
-	"edh,98h", "edh,99h", "edh,9ah", "edh,9bh",	"edh,9ch", "edh,9dh", "edh,9eh", "edh,9fh",
-	"ldi", "cpi", "ini", "outi",	"edh,a4h", "edh,a5h", "edh,a6h", "edh,a7h",
-	"ldd", "cpd", "ind", "outd",	"edh,ach", "edh,adh", "edh,aeh", "edh,afh",
-	"ldir", "cpir", "inir", "otir",	"edh,b4h", "edh,b5h", "edh,b6h", "edh,b7h",
-	"lddr", "cpdr", "indr", "otdr",	"edh,bch", "edh,bdh", "edh,beh", "edh,bfh",
-	"edh,c0h", "edh,c1h", "edh,c2h", "edh,c3h",	"edh,c4h", "edh,c5h", "edh,c6h", "edh,c7h",
-	"edh,c8h", "edh,c9h", "edh,cah", "edh,cbh",	"edh,cch", "edh,cdh", "edh,ceh", "edh,cfh",
-	"edh,d0h", "edh,d1h", "edh,d2h", "edh,d3h",	"edh,d4h", "edh,d5h", "edh,d6h", "edh,d7h",
-	"edh,d8h", "edh,d9h", "edh,dah", "edh,dbh",	"edh,dch", "edh,ddh", "edh,deh", "edh,dfh",
-	"edh,e0h", "edh,e1h", "edh,e2h", "edh,e3h",	"edh,e4h", "edh,e5h", "edh,e6h", "edh,e7h",
-	"edh,e8h", "edh,e9h", "edh,eah", "edh,ebh",	"edh,ech", "edh,edh", "edh,eeh", "edh,efh",
-	"edh,f0h", "edh,f1h", "edh,f2h", "edh,f3h",	"edh,f4h", "edh,f5h", "edh,f6h", "edh,f7h",
-	"edh,f8h", "edh,f9h", "edh,fah", "edh,fbh",	"edh,fch", "edh,fdh", "edh,feh", "edh,ffh"
-	*/
 	"","","","","","","","",
 	"","","","","","","","",
 	"","","","","","","","",
@@ -460,10 +426,10 @@ const char *const mnemC_ED[256] =
 	"","","","","","","","",
 	"","","","","","","","",
 	"","","","","","","","",
-	"memory[de++]=memory[hl++]; bc--", "if (a==memory[hl++]) bc--", "", "", "", "", "", "",
-	"memory[de--]=memory[hl--]; bc--", "if (a==memory[hl--]) bc--", "", "", "", "", "", "",
-	"do { memory[de++]=memory[hl++]; } while (bc--)", "while (a==memory[hl++]) bc--", "", "", "", "", "", "",
-	"do { memory[de--]=memory[hl--]; } while (bc--)", "while (a==memory[hl--]) bc--", "", "", "", "", "", "",
+	"memory[de++]=memory[hl++]; bc--", "if (a==memory[hl++]) bc--", "memory[hl++]=in(c)", "", "", "", "", "",
+	"memory[de--]=memory[hl--]; bc--", "if (a==memory[hl--]) bc--", "out(c,memory[hl++])", "", "", "", "", "",
+	"do { memory[de++]=memory[hl++]; } while (--bc)", "while (--bc && a==memory[hl++])", "do { memory[hl++]=in(c); } while (--b)", "", "", "", "", "",
+	"do { memory[de--]=memory[hl--]; } while (--bc)", "while (--bc && a==memory[hl--])", "do { out(c,memory[hl++]); } while (--b)", "", "", "", "", "",
 	"","","","","","","","",
 	"","","","","","","","",
 	"","","","","","","","",
@@ -601,6 +567,42 @@ const char * const mnemonicsXX[256] =
 	"fdh", "jp (i%)", "fdh", "fdh", "fdh", "pfx_ed", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "ld sp,i%", "fdh", "fdh", "fdh", "pfx_fd", "fdh", "fdh"
+};
+
+const char *const mnemC_XX[256] =
+{
+	"","","","","","","","",
+	"","i%+=bc","","","","","","",
+	"","","","","","","","",
+	"","i%+=de","","","","","","",
+	"","i%=#","memory[!]=i%","i%++","i%h++","i%h--","i%h=*","",
+	"","i%+=i%","i%=memory[!]","i%--","i%l++","i%l--","i%l=*","",
+	"","","","","memory[i%^]++","memory[i%^]--","memory[i%^]=*","",
+	"","i%+=sp","","","","","","",
+	"","","","","b=i%h","b=i%l","b=memory[i%^]","",
+	"","","","","c=i%h","c=i%l","c=memory[i%^]","",
+	"","","","","d=i%h","d=i%l","d=memory[i%^]","",
+	"","","","","e=i%h","e=i%l","e=memory[i%^]","",
+	"i%h=b", "i%h=c", "i%h=d", "i%h=e", "i%h=i%h", "i%h=i%l", "h=memory[i%^]", "i%h=a",
+	"i%l=b", "i%l=c", "i%l=d", "i%l=e", "i%l=i%h", "i%l=i%l", "l=memory[i%^]", "i%l=a",
+	"memory[i%^]=b","memory[i%^]=c","memory[i%^]=d","memory[i%^]=e","memory[i%^]=h","memory[i%^]=l","","memory[i%^]=a",
+	"","","","","a=i%h","a=i%l","a=memory[i%^]","",
+	"","","","","a+=i%h","a+=i%l","a+=memory[i%^]","",
+	"","","","","a+=i%h+C","a+=i%l+C","a+=memory[i%^]+C","",
+	"","","","","a-=i%h","a-=i%l","a-=memory[i%^]","",
+	"","","","","a-=i%h+C","a-=i%l+C","a-=memory[i%^]+c","",
+	"","","","","a&=i%h","a&=i%l","a&=memory[i%^]","",
+	"","","","","a^=i%h","a^=i%l","a^=memory[i%^]","",
+	"","","","","a|=i%h","a|=i%l","a|=memory[i%^]","",
+	"","","","","if (a==i%h)","if (a==i%l)","if (a==memory[i%^])","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","","","","","","","",
+	"","i%=pop()","","ex_sp_i%()","","push(i%)","","",
+	"","goto i%","","","","","","",
+	"","","","","","","","",
+	"","sp=i%","","","","","","",
 };
 
 // DD/FD prefix (IX/IY instead of HL)
@@ -747,6 +749,42 @@ const char * const mnemonicsXXCB[256] =
 	"set 7,(i%^),b", "set 7,(i%^),c", "set 7,(i%^),d", "set 7,(i%^),e", "set 7,(i%^),h", "set 7,(i%^),l", "set 7,(i%^)", "set 7,(i%^),a"
 };
 
+const char *const mnemC_XXCB[256] =
+{
+	"b=rlc(i%^)","c=rlc(i%^)","d=rlc(i%^)","e=rlc(i%^)","h=rlc(i%^)","l=rlc(i%^)","rlc(i%^)","a=rlc(i%^)",
+	"b=rrc(i%^)","c=rrc(i%^)","d=rrc(i%^)","e=rrc(i%^)","h=rrc(i%^)","l=rrc(i%^)","rrc(i%^)","a=rrc(i%^)",
+	"b=rl(i%^)","c=rl(i%^)","d=rl(i%^)","e=rl(i%^)","h=rl(i%^)","l=rl(i%^)","rl(i%^)","a=rl(i%^)",
+	"b=rr(i%^)","c=rr(i%^)","d=rr(i%^)","e=rr(i%^)","h=rr(i%^)","l=rr(i%^)","rr(i%^)","a=rr(i%^)",
+	"b=sla(i%^)","c=sla(i%^)","d=sla(i%^)","e=sla(i%^)","h=sla(i%^)","l=sla(i%^)","sla(i%^)","a=sla(i%^)",
+	"b=sra(i%^)","c=sra(i%^)","d=sra(i%^)","e=sra(i%^)","h=sra(i%^)","l=sra(i%^)","sra(i%^)","a=sra(i%^)",
+	"b=sll(i%^)","c=sll(i%^)","d=sll(i%^)","e=sll(i%^)","h=sll(i%^)","l=sll(i%^)","sll(i%^)","a=sll(i%^)",
+	"b=srl(i%^)","c=srl(i%^)","d=srl(i%^)","e=srl(i%^)","h=srl(i%^)","l=srl(i%^)","srl(i%^)","a=srl(i%^)",
+	"Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01","Z=memory[i%^]&0x01",
+	"Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02","Z=memory[i%^]&0x02",
+	"Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04","Z=memory[i%^]&0x04",
+	"Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08","Z=memory[i%^]&0x08",
+	"Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10","Z=memory[i%^]&0x10",
+	"Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20","Z=memory[i%^]&0x20",
+	"Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40","Z=memory[i%^]&0x40",
+	"Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80","Z=memory[i%^]&0x80",
+	"b=memory[i%^]=memory[i%^]&~0x01","c=memory[i%^]=memory[i%^]&~0x01","d=memory[i%^]=memory[i%^]&~0x01","e=memory[i%^]=memory[i%^]&~0x01","h=memory[i%^]=memory[i%^]&~0x01","l=memory[i%^]=memory[i%^]&~0x01","memory[i%^]&=~0x01","a=memory[i%^]=memory[i%^]&~0x01",
+	"b=memory[i%^]=memory[i%^]&~0x02","c=memory[i%^]=memory[i%^]&~0x02","d=memory[i%^]=memory[i%^]&~0x02","e=memory[i%^]=memory[i%^]&~0x02","h=memory[i%^]=memory[i%^]&~0x02","l=memory[i%^]=memory[i%^]&~0x02","memory[i%^]&=~0x02","a=memory[i%^]=memory[i%^]&~0x02",
+	"b=memory[i%^]=memory[i%^]&~0x04","c=memory[i%^]=memory[i%^]&~0x04","d=memory[i%^]=memory[i%^]&~0x04","e=memory[i%^]=memory[i%^]&~0x04","h=memory[i%^]=memory[i%^]&~0x04","l=memory[i%^]=memory[i%^]&~0x04","memory[i%^]&=~0x04","a=memory[i%^]=memory[i%^]&~0x04",
+	"b=memory[i%^]=memory[i%^]&~0x08","c=memory[i%^]=memory[i%^]&~0x08","d=memory[i%^]=memory[i%^]&~0x08","e=memory[i%^]=memory[i%^]&~0x08","h=memory[i%^]=memory[i%^]&~0x08","l=memory[i%^]=memory[i%^]&~0x08","memory[i%^]&=~0x08","a=memory[i%^]=memory[i%^]&~0x08",
+	"b=memory[i%^]=memory[i%^]&~0x10","c=memory[i%^]=memory[i%^]&~0x10","d=memory[i%^]=memory[i%^]&~0x10","e=memory[i%^]=memory[i%^]&~0x10","h=memory[i%^]=memory[i%^]&~0x10","l=memory[i%^]=memory[i%^]&~0x10","memory[i%^]&=~0x10","a=memory[i%^]=memory[i%^]&~0x10",
+	"b=memory[i%^]=memory[i%^]&~0x20","c=memory[i%^]=memory[i%^]&~0x20","d=memory[i%^]=memory[i%^]&~0x20","e=memory[i%^]=memory[i%^]&~0x20","h=memory[i%^]=memory[i%^]&~0x20","l=memory[i%^]=memory[i%^]&~0x20","memory[i%^]&=~0x20","a=memory[i%^]=memory[i%^]&~0x20",
+	"b=memory[i%^]=memory[i%^]&~0x40","c=memory[i%^]=memory[i%^]&~0x40","d=memory[i%^]=memory[i%^]&~0x40","e=memory[i%^]=memory[i%^]&~0x40","h=memory[i%^]=memory[i%^]&~0x40","l=memory[i%^]=memory[i%^]&~0x40","memory[i%^]&=~0x40","a=memory[i%^]=memory[i%^]&~0x40",
+	"b=memory[i%^]=memory[i%^]&~0x80","c=memory[i%^]=memory[i%^]&~0x80","d=memory[i%^]=memory[i%^]&~0x80","e=memory[i%^]=memory[i%^]&~0x80","h=memory[i%^]=memory[i%^]&~0x80","l=memory[i%^]=memory[i%^]&~0x80","memory[i%^]&=~0x80","a=memory[i%^]=memory[i%^]&~0x80",
+	"b=memory[i%^]=memory[i%^]|0x01","c=memory[i%^]=memory[i%^]|0x01","d=memory[i%^]=memory[i%^]|0x01","e=memory[i%^]=memory[i%^]|0x01","h=memory[i%^]=memory[i%^]|0x01","l=memory[i%^]=memory[i%^]|0x01","memory[i%^]|=0x01","a=memory[i%^]=memory[i%^]|0x01",
+	"b=memory[i%^]=memory[i%^]|0x02","c=memory[i%^]=memory[i%^]|0x02","d=memory[i%^]=memory[i%^]|0x02","e=memory[i%^]=memory[i%^]|0x02","h=memory[i%^]=memory[i%^]|0x02","l=memory[i%^]=memory[i%^]|0x02","memory[i%^]|=0x02","a=memory[i%^]=memory[i%^]|0x02",
+	"b=memory[i%^]=memory[i%^]|0x04","c=memory[i%^]=memory[i%^]|0x04","d=memory[i%^]=memory[i%^]|0x04","e=memory[i%^]=memory[i%^]|0x04","h=memory[i%^]=memory[i%^]|0x04","l=memory[i%^]=memory[i%^]|0x04","memory[i%^]|=0x04","a=memory[i%^]=memory[i%^]|0x04",
+	"b=memory[i%^]=memory[i%^]|0x08","c=memory[i%^]=memory[i%^]|0x08","d=memory[i%^]=memory[i%^]|0x08","e=memory[i%^]=memory[i%^]|0x08","h=memory[i%^]=memory[i%^]|0x08","l=memory[i%^]=memory[i%^]|0x08","memory[i%^]|=0x08","a=memory[i%^]=memory[i%^]|0x08",
+	"b=memory[i%^]=memory[i%^]|0x10","c=memory[i%^]=memory[i%^]|0x10","d=memory[i%^]=memory[i%^]|0x10","e=memory[i%^]=memory[i%^]|0x10","h=memory[i%^]=memory[i%^]|0x10","l=memory[i%^]=memory[i%^]|0x10","memory[i%^]|=0x10","a=memory[i%^]=memory[i%^]|0x10",
+	"b=memory[i%^]=memory[i%^]|0x20","c=memory[i%^]=memory[i%^]|0x20","d=memory[i%^]=memory[i%^]|0x20","e=memory[i%^]=memory[i%^]|0x20","h=memory[i%^]=memory[i%^]|0x20","l=memory[i%^]=memory[i%^]|0x20","memory[i%^]|=0x20","a=memory[i%^]=memory[i%^]|0x20",
+	"b=memory[i%^]=memory[i%^]|0x40","c=memory[i%^]=memory[i%^]|0x40","d=memory[i%^]=memory[i%^]|0x40","e=memory[i%^]=memory[i%^]|0x40","h=memory[i%^]=memory[i%^]|0x40","l=memory[i%^]=memory[i%^]|0x40","memory[i%^]|=0x40","a=memory[i%^]=memory[i%^]|0x40",
+	"b=memory[i%^]=memory[i%^]|0x80","c=memory[i%^]=memory[i%^]|0x80","d=memory[i%^]=memory[i%^]|0x80","e=memory[i%^]=memory[i%^]|0x80","h=memory[i%^]=memory[i%^]|0x80","l=memory[i%^]=memory[i%^]|0x80","memory[i%^]|=0x80","a=memory[i%^]=memory[i%^]|0x80",
+};
+
 // DD CB / FD CB prefix
 static const int mnemtimeXXCB[256] =
 {
@@ -844,7 +882,25 @@ const char *const *mnemtab[7] =
 //---------------------------------------------------------------------------------------
 // Disassemble a single instruction and return the number of bytes consumed.
 //---------------------------------------------------------------------------------------
-static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(unsigned short))
+static char *hex(unsigned char c, int useC)
+{
+	static char tmp[10];
+	if(useC)
+		sprintf_s(tmp, 10, "0x%02X", c);
+	else
+		sprintf_s(tmp, 10, "%02Xh", c);
+	return tmp;
+}
+static char *hexw(int c, int useC)
+{
+	static char tmp[10];
+	if (useC)
+		sprintf_s(tmp, 10, "0x%04X", c);
+	else
+		sprintf_s(tmp, 10, "%04Xh", c);
+	return tmp;
+}
+static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(unsigned short), int useC)
 {
 	memset(res, 0, sizeof *res);
 	char R[128], H[100];
@@ -873,7 +929,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			ins = peeker(address++);
 			*bytes++ = ins;
 			*code = mnemtypeCB[ins];
-			T = mnemonicsCB[ins];
+			T = useC?mnemC_CB[ins]:mnemonicsCB[ins];
 			res->cycles = mnemtimeCB[ins];
 			res->flags = mnemflagsCB[ins];
 			break;
@@ -882,7 +938,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			ins = peeker(address++);
 			*bytes++ = ins;
 			*code = mnemtypeED[ins];
-			T = mnemonicsED[ins];
+			T = useC ? mnemC_ED[ins] : mnemonicsED[ins];
 			res->cycles = mnemtimeED[ins];
 			res->flags = mnemflagsED[ins];
 			break;
@@ -899,7 +955,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 				offset = peeker(address++);
 				have_offset = 1;
 				*code = mnemtypeXX[ins];
-				T = mnemonicsXX[ins];
+				T = useC ? mnemC_XX[ins] : mnemonicsXX[ins];
 				res->cycles = mnemtimeXX[ins];
 				res->flags = mnemflagsXX[ins];
 			}
@@ -910,7 +966,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 				*bytes++ = offset;
 				*bytes++ = ins;
 				*code = mnemtypeXXCB[ins];
-				T = mnemonicsXXCB[ins];
+				T = useC ? mnemC_XXCB[ins] : mnemonicsXXCB[ins];
 				res->cycles = mnemtimeXXCB[ins];
 				res->flags = mnemflagsXXCB[ins];
 			}
@@ -918,7 +974,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 
 		default:
 			*code = mnemtype[ins];
-			T = mnemonics[ins];
+			T = useC ? mnemC[ins] : mnemonics[ins];
 			res->cycles = mnemtime[ins];
 			res->flags = mnemflags[ins];
 	}
@@ -930,7 +986,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		R[P-T] = '\0';
 		signed char d = offset;
 		*bytes++ = (unsigned char)d;
-		sprintf(H, "%c%02Xh", d<0?'-':'+', d<0?-d:d);
+		sprintf(H, "%c%s", d<0?'-':'+', hex(d<0?-d:d, useC));
 		strcat(R, H);
 		strcat(R, P+1);
 	}
@@ -956,7 +1012,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		else
 			d = peeker(address++);
 		*bytes++ = d;
-		sprintf(H, "%02Xh", d);
+		sprintf(H, "%s", hex(d, useC));
 		strcat(instr, H);
 		strcat(instr, P+1);
 	}
@@ -968,7 +1024,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		offset = peeker(address++);
 		*bytes++ = offset;
 		*loc = (signed char)offset + pc + 2;
-		sprintf(H, "%s", pc_to_label((unsigned short)*loc, (signed char)offset, 1));
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, (signed char)offset, 1, useC));
 		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P+1);
@@ -981,7 +1037,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc>>8);
-		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0, useC));
 		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P+1);
@@ -997,7 +1053,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
-		sprintf(H, "%04Xh", *loc);
+		sprintf(H, "%s", hexw(*loc,useC));
 		strcat(instr, H);
 		strcat(instr, P + 1);
 	}
@@ -1012,7 +1068,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
-		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0));
+		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0,useC));
 		sprintf_s(res->autocomment, 100, "REF %04Xh", *loc);
 		strcat(instr, H);
 		strcat(instr, P + 1);
@@ -1034,7 +1090,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 int DAsm(char *instr, unsigned short address, M_TYPE *code, int *loc)
 {
 	DASM_RES res;
-	int r = DAsm2(address, &res, peek_fast);
+	int r = DAsm2(address, &res, peek_fast,0);
 	strcpy(instr, res.instr);
 	*code = res.type;
 	*loc = res.target;
@@ -1049,7 +1105,20 @@ int DAsmEx(unsigned short address, DASM_RES *res)
 {
 	static DASM_RES null_res;
 	if (res == NULL) res = &null_res;
-	return DAsm2(address, res, peek_fast);
+	return DAsm2(address, res, peek_fast,0);
+}
+
+//---------------------------------------------------------------------------------------
+//
+//---------------------------------------------------------------------------------------
+int DCEx(unsigned short address, DASM_RES *res)
+{
+	static DASM_RES null_res;
+	if (res == NULL) res = &null_res;
+	int size = DAsm2(address, res, peek_fast, 1);
+	if (res->instr[0] != '\0')
+		strcat_s(res->instr, 100, ";");
+	return size;
 }
 
 //---------------------------------------------------------------------------------------
@@ -1086,5 +1155,5 @@ int DAsmExMem(unsigned char *memory, unsigned short address, DASM_RES *res)
 	mem = memory;
 	static DASM_RES null_res;
 	if (res == NULL) res = &null_res;
-	return DAsm2(address, res, peekmem);
+	return DAsm2(address, res, peekmem,0);
 }

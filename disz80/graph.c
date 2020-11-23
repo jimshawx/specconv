@@ -367,7 +367,7 @@ static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int
 	HWND editWnd;
 
 	*n_lines = 0;
-	t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
+	t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0, 0));
 	(*n_lines)++;
 
 	disassemble(t, pc, node->end, n_lines, 4);
@@ -380,7 +380,7 @@ static HWND create_edit_for_node(BRANCH_NODE *node, HWND window, HFONT font, int
 	{
 		int unused;
 		t = asm;
-		t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0));
+		t += sprintf_s(t, asm - t + 100000, "%s:\r\n", pc_to_label((unsigned short)pc, 0, 0, 0));
 		disassemble(t, pc, node->end, &unused, -1);
 
 		HWND tooltip;
@@ -438,7 +438,7 @@ void graph_nodes(BRANCH_NODE **branches, int node_idx)
 	{
 		char tmp[1000];
 		
-		sprintf_s(tmp, 1000, "%s",  pc_to_label(sorter[i]->start,0,0));
+		sprintf_s(tmp, 1000, "%s",  pc_to_label(sorter[i]->start,0,0, 0));
 		node[i] = agnode(g, tmp, TRUE);
 		
 		sprintf_s(tmp, 1000, "%d", i);
