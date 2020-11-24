@@ -34,24 +34,25 @@ void preamble(FILE *f)
 \n\
 static unsigned char memory[65536];\n\
 static unsigned short *memoryw = (unsigned short *)memory;\n\
-static unsigned short bc,de,hl,sp,ix,iy;\n\
-static unsigned char a,f;\n\
-static unsigned short bc_,de_,hl_;\n\
-static unsigned char _a,_f;\n\
-static char Z,C,S;\n\
-static unsigned char im,iff1,iff2;\n\
+static unsigned short af,bc,de,hl,sp,ix,iy;\n\
+static unsigned char i,r;\n\
+static unsigned short af_,bc_,de_,hl_;\n\
+static char Z,C,S,P;\n\
+static unsigned char im_,iff1,iff2;\n\
 volatile char hlt;\n\
 \n\
-#define b *((unsigned char *)&bc+1)\n\
-#define c *(unsigned char *)&bc\n\
-#define d *((unsigned char *)&de+1)\n\
-#define e *(unsigned char *)&de\n\
-#define h *((unsigned char *)&hl+1)\n\
-#define l *(unsigned char *)&hl\n\
-#define ixh *((unsigned char *)&ix+1)\n\
-#define ixl *(unsigned char *)&ix\n\
-#define iyh *((unsigned char *)&iy+1)\n\
-#define iyl *(unsigned char *)&iy\n\
+#define a (*((unsigned char *)&af+1))\n\
+#define f (*(unsigned char *)&af)\n\
+#define b (*((unsigned char *)&bc+1))\n\
+#define c (*(unsigned char *)&bc)\n\
+#define d (*((unsigned char *)&de+1))\n\
+#define e (*(unsigned char *)&de)\n\
+#define h (*((unsigned char *)&hl+1))\n\
+#define l (*(unsigned char *)&hl)\n\
+#define ixh (*((unsigned char *)&ix+1))\n\
+#define ixl (*(unsigned char *)&ix)\n\
+#define iyh (*((unsigned char *)&iy+1))\n\
+#define iyl (*(unsigned char *)&iy)\n\
 \n\
 static const unsigned char parity[256]=\n\
 {	0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
@@ -72,12 +73,12 @@ static const unsigned char parity[256]=\n\
 	0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
 };\n\
 \n\
-static void exx_af_af_(void){unsigned char tmp=a;a=_a;_a=tmp;tmp=f;f=_f;_f=tmp;}\n\
-static void exx_sp_hl(void){unsigned short tmp=memoryw[sp];memoryw[sp]=hl;hl=tmp;\n\
-static void exx_sp_ix(void){unsigned short tmp=memoryw[sp];memoryw[sp]=ix;ix=tmp;\n\
-static void exx_sp_iy(void){unsigned short tmp=memoryw[sp];memoryw[sp]=iy;iy=tmp;\n\
+static void exx_af_af_(void){unsigned short tmp=af;af=af_;af_=tmp;}\n\
+static void exx_sp_hl(void){unsigned short tmp=memoryw[sp];memoryw[sp]=hl;hl=tmp;}\n\
+static void exx_sp_ix(void){unsigned short tmp=memoryw[sp];memoryw[sp]=ix;ix=tmp;}\n\
+static void exx_sp_iy(void){unsigned short tmp=memoryw[sp];memoryw[sp]=iy;iy=tmp;}\n\
 static void exx_de_hl(void){unsigned short tmp=de;de=hl;hl=tmp;}\n\
-static void exx(void){unsigned short tmp=bc;bc_=bc;_bc=tmp;tmp=de;de_=de;_de=tmp;tmp=hl;hl_=hl;_hl=tmp;}\n\
+static void exx(void){unsigned short tmp=bc;bc_=bc;bc_=tmp;tmp=de;de_=de;de_=tmp;tmp=hl;hl_=hl;hl_=tmp;}\n\
 static void push(unsigned short p){sp-=2;memoryw[sp]=p;}\n\
 static unsigned short pop(void){unsigned short tmp=memory[sp];sp+=2;return tmp;}\n\
 static unsigned char rlc(unsigned char v){C=v>>7;return (v<<1)|C;}\n\
@@ -89,7 +90,7 @@ static unsigned char sra(unsigned char v){C=v&1;return (v>>1)|(v&0x80);}\n\
 static unsigned char sll(unsigned char v){C=v>>7;return (v<<1)|1;}\n\
 static unsigned char srl(unsigned char v){C=v&1;return v>>1;}\n\
 static unsigned char daa(unsigned char v){return v;}\n\
-static void im(char m){im=m;}\n\
+static void im(char m){im_=m;}\n\
 static void di(void){iff1=iff2=0;}\n\
 static void ei(void){iff1=iff2=1;}\n\
 static void reti(void){/*iff1=iff2;*/}\n\
@@ -107,9 +108,9 @@ int main(void)\n\
 	_beginthread(run,0,NULL);\n\
 	for (;;) {\n\
 		Sleep(50);\n\
-		if (regs.iff1) {\n\
+		if (iff1) {\n\
 		iff1 = iff2 = 0;\n\
-		if (im == 0 || im == 1) _0x0038();\n\
+		if (im_ == 0 || im_ == 1) _0x0038();\n\
 		else memoryw[(i<<8)|0xff]();\n\
 		hlt=0; }\n\
 	}\n\
@@ -543,7 +544,6 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 			in_sub = 0;
 		}
 	}
-
 
 	FILE *f;
 	fopen_s(&f, "quazatron.c", "w");

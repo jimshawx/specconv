@@ -539,8 +539,8 @@ const char * const mnemonicsXX[256] =
 	"fdh", "add i%,bc", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "add i%,de", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
-	"fdh", "ld i%,#", "ld (!),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*", "fdh",
-	"fdh", "add i%,i%", "ld i%,(!)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*", "fdh",
+	"fdh", "ld i%,#", "ld (:),i%", "inc i%", "inc i%h", "dec i%h", "ld i%h,*", "fdh",
+	"fdh", "add i%,i%", "ld i%,(:)", "dec i%", "inc i%l", "dec i%l", "ld i%l,*", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "inc (i%`)", "dec (i%`)", "ld (i%`),*", "fdh",
 	"fdh", "add i%,sp", "fdh", "fdh", "fdh", "fdh", "fdh", "fdh",
 	"fdh", "fdh", "fdh", "fdh", "ld b,i%h", "ld b,i%l", "ld b,(i%`)", "fdh",
@@ -575,8 +575,8 @@ const char *const mnemC_XX[256] =
 	"","i%+=bc","","","","","","",
 	"","","","","","","","",
 	"","i%+=de","","","","","","",
-	"","i%=#","memory[!]=i%","i%++","i%h++","i%h--","i%h=*","",
-	"","i%+=i%","i%=memory[!]","i%--","i%l++","i%l--","i%l=*","",
+	"","i%=#","memory[:]=i%","i%++","i%h++","i%h--","i%h=*","",
+	"","i%+=i%","i%=memory[:]","i%--","i%l++","i%l--","i%l=*","",
 	"","","","","memory[i%`]++","memory[i%`]--","memory[i%`]=*","",
 	"","i%+=sp","","","","","","",
 	"","","","","b=i%h","b=i%l","b=memory[i%`]","",
@@ -1075,13 +1075,18 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		strcat(instr, P+1);
 		if (useC)
 		{
-			if (!strstr(instr, "memory[0x") && !strstr(instr, "memoryw[0x"))
+			if (!strstr(instr, "memory[_0x") && !strstr(instr, "memoryw[_0x"))
 			{
 				char *c = strstr(instr, "memory");
 				char *d = strchr(c, '[');
 				memmove(c, d + 1, d-instr + strlen(instr));
 				char *e = strchr(c, ']');
 				memmove(e, e + 1, e-instr + strlen(instr));
+			}
+			else
+			{
+				char *u = strchr(instr, '_');
+				*u = ' ';
 			}
 		}
 	}
