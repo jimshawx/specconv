@@ -20,163 +20,11 @@
 #include "gfxview.h"
 #include "basic.h"
 #include "disview.h"
+#include "emu.h"
 
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-
-//--------------------------------------------------------------------------------------
-//
-//--------------------------------------------------------------------------------------
-/*
-char header[]=
-{
-	"//--------------------------------------------------------------------------------------\n"
-	"// Auto-generated output from z80toC\n"
-	"//--------------------------------------------------------------------------------------\n"
-	"\n"
-	"#include <windows.h>\n"
-	"#include <assert.h>\n"
-	"\n"
-	"#include \"%s.h\"\n"
-	"\n"
-	"enum\n"
-	"{\n"
-	"\tFLAGS_CF=1,\n"
-	"\tFLAGS_NF=2,\n"
-	"\tFLAGS_PF=4,\n"
-	"\tFLAGS_XF=8,\n"
-	"\tFLAGS_HF=16,\n"
-	"\tFLAGS_YF=32,\n"
-	"\tFLAGS_ZF=64,\n"
-	"\tFLAGS_SF=128,\n"
-	"};\n"
-	"\n"
-	"\n"
-	"unsigned char memory[65536];\n"
-	"int z80_stack[2048];\n"
-	"int *sp = z80_stack;\n"
-	"\n"
-	"#pragma pack(push,1)\n"
-	"\n"
-	"typedef struct\n"
-	"{\n"
-	"\tunion\n"
-	"\t{\n"
-	"\t\tunsigned char\tf,a,c,b,e,d,l,h;\n"
-	"\t\tunsigned short\taf,bc,de,hl;\n"
-	"\t};\n"
-	"\tunsigned short sp;\n"
-	"\tunsigned char i, r;\n"
-	"} REG_PACK;\n"
-	"\n"
-	"typedef union\n"
-	"{\n"
-	"\tunsigned char ixl, ixh, iyl, iyh;\n"
-	"\tunsigned short ix, iy;\n"
-	"} IXIY_PACK;\n"
-	"\n"
-	"#pragma pack(pop)\n"
-	"\n"
-	"REG_PACK regs;\n"
-	"REG_PACK exregs;\n"
-	"IXIY_PACK ixiyregs;\n"
-	"\n"
-	"int main(void)\n"
-	"{\n"
-	"return 0;\n"
-	"}\n"
-	"\n"
-	"void rol(unsigned char *a)\n"
-	"{\n"
-	"\tunsigned char b;\n"
-	"\tb = *a&0x80;\n"
-	"\t*a<<=1;\n"
-	"\t*a |= b>>7;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void ror(unsigned char *a)\n"
-	"{\n"
-	"\tunsigned char b;\n"
-	"\tb = *a&1;\n"
-	"\t*a>>=1;\n"
-	"\t*a |= b<<7;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void rolc(unsigned char *a)\n"
-	"{\n"
-	"\tunsigned char b;\n"
-	"\tb = *a&0x80;\n"
-	"\t*a<<=1;\n"
-	"\t*a |= b>>7;\n"
-	"\tif (b)\n"
-	"\t\tregs.f |= FLAGS_CF;\n"
-	"\telse\n"
-	"\t\tregs.f &= ~FLAGS_CF;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void rorc(unsigned char *a)\n"
-	"{\n"
-	"\tunsigned char b;\n"
-	"\tb = *a&1;\n"
-	"\t*a>>=1;\n"
-	"\t*a |= b<<7;\n"
-	"\tif (b)\n"
-	"\t\tregs.f |= FLAGS_CF;\n"
-	"\telse\n"
-	"\t\tregs.f &= ~FLAGS_CF;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void exx()\n"
-	"{\n"
-	"\tREG_PACK tmp;\n"
-	"\ttmp = regs;\n"
-	"\tregs = exregs;\n"
-	"\texregs = tmp;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void push(int a)\n"
-	"{\n"
-	"\t*sp++ = a;\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"int pop()\n"
-	"{\n"
-	"return *--sp;\n"
-	"}\n"
-	"\n"
-	"void get_flags()\n"
-	"{\n"
-	"\t__asm\n"
-	"\t{\n"
-	"\t\tlahf\n"
-	"\t\tmov [regs.f],ah\n"
-	"\t};\n"
-	"return;\n"
-	"}\n"
-	"\n"
-	"void set_flags(int v, int c)\n"
-	"{\n"
-	"\t__asm\n"
-	"\t{\n"
-	"\t\tmov	eax,v\n"
-	"\t\tmov	ebx,c\n"
-	"\t\tcmp	eax,ebx\n"
-	"\t\tlahf\n"
-	"\t\tmov [regs.f],ah\n"
-	"\t};\n"
-	"return;\n"
-	"}\n"
-	"\n"
-};
-*/
-
 void preamble(FILE *f)
 {
 	fputs(
@@ -204,6 +52,25 @@ volatile char hlt;\n\
 #define ixl *(unsigned char *)&ix\n\
 #define iyh *((unsigned char *)&iy+1)\n\
 #define iyl *(unsigned char *)&iy\n\
+\n\
+static const unsigned char parity[256]=\n\
+	{		0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00,\n\
+			0x04, 0x00, 0x00, 0x04, 0x00, 0x04, 0x04, 0x00, 0x00, 0x04, 0x04, 0x00, 0x04, 0x00, 0x00, 0x04,\n\
+	};\n\
 \n\
 static void exx_af_af_(void){unsigned char tmp=a;a=_a;_a=tmp;tmp=f;f=_f;_f=tmp;}\n\
 static void exx_sp_hl(void){unsigned short tmp=memoryw[sp];memoryw[sp]=hl;hl=tmp;\n\
@@ -254,7 +121,6 @@ int main(void)\n\
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-
 char *Csafe(char *name)
 {
 	static char csafe[1000];
@@ -274,7 +140,19 @@ char *Csafe(char *name)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
+typedef struct
+{
+	unsigned short address;
+	ZX_LABEL *label;
+	char *asm;
+	char *xrefs;
+	char *comment;
+	char *autocomment;
+} ASM_ROW;
 
+//--------------------------------------------------------------------------------------
+//
+//--------------------------------------------------------------------------------------
 void GetC2(DB_RES *labelres, DB_RES *typeres)
 {
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
@@ -282,6 +160,10 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 
 	static char code[10000000];
 	static char data[10000000];
+	static DASM_RES dis[65536];
+	static ASM_ROW rows[65536];
+	int n_rows = 0;
+	int n_dasm = 0;
 	code[0] = '\0';
 	data[0] = '\0';
 	char *tc = code;
@@ -292,15 +174,7 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 
 	int pc = 0;
 
-	struct
-	{
-		unsigned short address;
-		ZX_LABEL *label;
-		char *asm;
-		char *xrefs;
-		char *comment;
-		char *autocomment;
-	} row = { 0 };
+	ASM_ROW row = { 0 };
 
 	static ZX_TYPE *types[65536];
 	memset(types, 0, sizeof types);
@@ -353,11 +227,80 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 
 			DAsmEx((unsigned short)pc, &comment);
 			size = DCEx((unsigned short)pc, &asm);
-			row.asm = asm.instr;
+			dis[n_dasm++] = asm;
+
+			row.comment = _strdup(comment.instr);
+
+			if (asm.flags.in)
+			{
+				//this instruction needs flags, work out where to get them from
+				for (int x = n_dasm - 2; x >= 0; x--)
+				{
+					row.comment = "needs flags";
+					unsigned char mask = dis[x].flags.out & asm.flags.in;
+					if (mask)
+					{
+						//dis[x] instruction is the supplier of flags to this instruction
+						if (mask & FLAGS_ZF)
+						{
+							if (dis[x].instr[0] != 'Z')
+							{
+								char tmp[20];
+								sprintf_s(tmp, 20, "Z=(%c==0);", dis[x].instr[0]);
+								strcat_s(dis[x].instr, 100, tmp);
+							}
+						}
+												//dis[x] instruction is the supplier of flags to this instruction
+						if (mask & FLAGS_SF)
+						{
+							char tmp[20];
+							sprintf_s(tmp, 20, "S=(%c&0x80);", dis[x].instr[0]);
+							strcat_s(dis[x].instr, 100, tmp);
+						}
+
+						if (mask & FLAGS_CF)
+						{
+							if (dis[x].instr[0] != 'C'
+								&& !strstr(dis[x].instr, "rl(")
+								&& !strstr(dis[x].instr, "rr(")
+								&& !strstr(dis[x].instr, "rlc(")
+								&& !strstr(dis[x].instr, "rrc(")
+								&& !strstr(dis[x].instr, "rla(")
+								&& !strstr(dis[x].instr, "rra(")
+								&& !strstr(dis[x].instr, "sla(")
+								&& !strstr(dis[x].instr, "sra(")
+								&& !strstr(dis[x].instr, "sll(")
+								&& !strstr(dis[x].instr, "rrc(")
+								)
+							{
+								char tmp[20];
+								if (strstr(dis[x].instr, "&=") || strstr(dis[x].instr, "^=") || strstr(dis[x].instr, "|="))
+									sprintf_s(tmp, 20, "C=0;");
+								else
+									sprintf_s(tmp, 20, "C=??;//for %04X", pc);
+								strcat_s(dis[x].instr, 100, tmp);
+							}
+						}
+
+						if (mask & FLAGS_PF)
+						{
+							char tmp[30];
+							sprintf_s(tmp, 30, "P=parity[%c];//for %04X", dis[x].instr[0], pc);
+							strcat_s(dis[x].instr, 100, tmp);
+						}
+
+						mask &= ~(FLAGS_CF | FLAGS_ZF | FLAGS_SF | FLAGS_PF);
+
+						assert(mask == 0);
+						break;
+					}
+				}
+			}
+
+			row.asm = dis[n_dasm-1].instr;
 
 			//autocomment
-			row.autocomment = asm.autocomment[0] != '\0' ? asm.autocomment : NULL;
-			row.comment = comment.instr;
+			row.autocomment = dis[n_dasm - 1].autocomment[0] != '\0' ? dis[n_dasm - 1].autocomment : NULL;
 		}
 		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{
@@ -524,26 +467,7 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 
 		if (types[pc]->type == CODE)
 		{
-			if (!in_sub && row.label != NULL && row.label->address == pc && (row.label->type == LT_SUB || row.label->type == LT_JUMP))
-			{
-				tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
-				in_sub = 1;
-			}
-			else
-			{
-				if (row.label != NULL && row.label->address == pc)
-					tc += sprintf_s(tc, 1000, "%s:\n", Csafe(row.label->name));
-			}
-			//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
-
-			tc += sprintf_s(tc, 1000, "\t%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
-			tc += sprintf_s(tc, 1000, "\n");
-
-			if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ",5) == 0))
-			{
-				tc += sprintf_s(tc, 1000, "}\n\n");
-				in_sub = 0;
-			}
+			rows[n_rows++] = row;
 		}
 		else
 		{
@@ -556,6 +480,31 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 		}
 
 		pc += size;
+	}
+
+	for (int i = 0; i < n_rows; i++)
+	{
+		row = rows[i];
+		if (!in_sub && row.label != NULL && row.label->address == row.address && (row.label->type == LT_SUB || row.label->type == LT_JUMP))
+		{
+			tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
+			in_sub = 1;
+		}
+		else
+		{
+			if (row.label != NULL && row.label->address == row.address)
+				tc += sprintf_s(tc, 1000, "%s:\n", Csafe(row.label->name));
+		}
+		//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
+
+		tc += sprintf_s(tc, 1000, "\t%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+		tc += sprintf_s(tc, 1000, "\n");
+
+		if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ", 5) == 0))
+		{
+			tc += sprintf_s(tc, 1000, "}\n\n");
+			in_sub = 0;
+		}
 	}
 
 	td += sprintf_s(td, 1000, "}\n\n");
