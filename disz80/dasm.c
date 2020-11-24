@@ -71,8 +71,8 @@ const char *const mnemC[256] =
 {
 	"",					"bc=#",		"memory[bc]=a", "bc++", "b++", "b--", "b=*", "a=rlc(a)",
 	"ex_af_af_()",		"hl+=bc",	"a=memory[bc]", "bc--", "c++", "c--", "c=*", "a=rrc(a)",
-	"if (!--b) goto @",	"de=#",		"memory[de]=a", "de++", "d++", "d--", "d=*", "a=rla(a)",
-	"goto @",			"hl+=de",	"a=memory[de]", "de--", "e++", "e--", "e=*", "a=rra(a)",
+	"if (!--b) goto @",	"de=#",		"memory[de]=a", "de++", "d++", "d--", "d=*", "a=rl(a)",
+	"goto @",			"hl+=de",	"a=memory[de]", "de--", "e++", "e--", "e=*", "a=rr(a)",
 	"if (!Z) goto @",	"hl=#",		"memory[:]=hl", "hl++", "h++", "h--", "h=*", "a=daa(a)",
 	"if (Z) goto @",	"hl+=hl",	"hl=memory[:]", "hl--", "l++", "l--", "l=*", "a=~a",
 	"if (!C) goto @",	"sp=#",		"memory[:]=a",  "sp++", "memory[hl]++", "memory[hl]--", "memory[hl]=*", "C=1",
