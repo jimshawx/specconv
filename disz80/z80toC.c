@@ -170,7 +170,6 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 	char *td = data;
 
 	td += sprintf_s(td, 1000, "static void init_memory(void)\n{\n");
-	tc += sprintf_s(tc, 1000, "static void run(void *p)\n{\n\tp;\n");
 
 	int pc = 0;
 
@@ -273,11 +272,26 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 								&& !strstr(dis[x].instr, "rrc(")
 								)
 							{
-								char tmp[20];
+								char tmp[40];
 								if (strstr(dis[x].instr, "&=") || strstr(dis[x].instr, "^=") || strstr(dis[x].instr, "|="))
 									sprintf_s(tmp, 20, "C=0;");
 								else
-									sprintf_s(tmp, 20, "C=??;//for %04X", pc);
+								{
+									if (dis[x].instr[0] == 'Z' && strstr(dis[x].instr, "=="))
+									{
+										char *cmp = strstr(dis[x].instr, "==");
+										char *e = strstr(dis[x].instr, ")");
+										char t2[100]; int k = 0;
+										for (char *c = cmp + 2; c < e; c++)
+											t2[k++] = *c;
+										t2[k++] = '\0';
+										sprintf_s(tmp, 20, "C=(%c<%s);", *(cmp - 1), t2);
+									}
+									else
+									{
+										sprintf_s(tmp, 20, "C=??;//for %04X", pc);
+									}
+								}
 								strcat_s(dis[x].instr, 100, tmp);
 							}
 						}
@@ -481,11 +495,25 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 
 		pc += size;
 	}
+	td += sprintf_s(td, 1000, "}\n\n");
+
+	ZX_LABEL *r = labelres->rows;
+	for (int i = 0; i < labelres->rows; i++, r++)
+	{
+		if (r->address > 0x38) break;
+		if ((r->address & 0x38) == r->address)
+			tc += sprintf_s(tc, 1000, "#define _0x%04X() %s()\n", r->address, Csafe(r->name));
+	}
+	tc += sprintf_s(tc, 1000, "\n");
+
+	tc += sprintf_s(tc, 1000, "static void run(void *p)\n{\n\tp;\n");
+	tc += sprintf_s(tc, 1000, "\t_0x0000();\n");
+	tc += sprintf_s(tc, 1000, "}\n\n");
 
 	for (int i = 0; i < n_rows; i++)
 	{
 		row = rows[i];
-		if (!in_sub && row.label != NULL && row.label->address == row.address && (row.label->type == LT_SUB || row.label->type == LT_JUMP))
+		if (!in_sub && row.label != NULL && row.label->address == row.address /* && (row.label->type == LT_SUB || row.label->type == LT_JUMP)*/)
 		{
 			tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
 			in_sub = 1;
@@ -497,7 +525,7 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 		}
 		//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
 
-		tc += sprintf_s(tc, 1000, "\t%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+		tc += sprintf_s(tc, 1000, "\t%s\t\t\t\t\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
 		tc += sprintf_s(tc, 1000, "\n");
 
 		if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ", 5) == 0))
@@ -507,8 +535,6 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 		}
 	}
 
-	td += sprintf_s(td, 1000, "}\n\n");
-	tc += sprintf_s(tc, 1000, "}\n\n");
 
 	FILE *f;
 	fopen_s(&f, "quazatron.c", "w");
