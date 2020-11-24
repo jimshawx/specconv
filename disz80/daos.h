@@ -77,6 +77,7 @@ typedef enum
 	SCREEN=0,
 	SPRITE=1,
 	CHARACTER=2,
+	RAW=3,
 	ATTRIBUTES = 0x8000
 } ZX_GFX_TYPE;
 

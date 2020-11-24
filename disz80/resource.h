@@ -44,6 +44,7 @@
 #define IDC_SPRITE_FORMAT               1010
 #define IDC_SCREEN_FORMAT               1011
 #define IDC_RAW_FORMAT                  1012
+#define IDC_SCREEN_FORMAT2              1012
 #define IDC_CHAR_FORMAT                 1013
 #define IDC_LOAD                        1014
 #define IDC_OFFSET_EDIT                 1017

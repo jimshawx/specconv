@@ -150,7 +150,9 @@ static void generate()
 
 	screen_format = ((SendDlgItemMessage(zxgfx_dialog, IDC_SCREEN_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*SCREEN)+
 						((SendDlgItemMessage(zxgfx_dialog, IDC_SPRITE_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*SPRITE)+
-						((SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*CHARACTER);
+						((SendDlgItemMessage(zxgfx_dialog, IDC_CHAR_FORMAT, BM_GETCHECK, 0, 0)==BST_CHECKED)*CHARACTER)+
+						((SendDlgItemMessage(zxgfx_dialog, IDC_RAW_FORMAT, BM_GETCHECK, 0, 0) == BST_CHECKED) * RAW);
+
 	use_attributes = SendDlgItemMessage(zxgfx_dialog, IDC_ATTRIBUTES, BM_GETCHECK, 0, 0)==BST_CHECKED;
 
 	curr_width = GetDlgItemInt(zxgfx_dialog, IDC_WIDTH_EDIT, NULL, 0);
@@ -255,6 +257,24 @@ static void generate()
 		}
 
 		memcpy(gfx_out, dst2, size*sizeof(unsigned int));
+		free(dst2);
+	}
+	else if (screen_format == RAW)
+	{
+		int size;
+		unsigned int *src = gfx_out;
+		unsigned int *dst, *dst2;
+
+		size = curr_width * curr_height;
+		dst = dst2 = malloc(size * sizeof(unsigned int));
+
+		for (int y = 0; y < curr_height; y++)
+		{
+			memcpy(dst, src, curr_width * sizeof(unsigned int));
+			dst += curr_width;
+			src += curr_width;
+		}
+		memcpy(gfx_out, dst2, size * sizeof(unsigned int));
 		free(dst2);
 	}
 
@@ -378,6 +398,7 @@ char *get_gfx_type(ZX_GFX_TYPE type)
 		case SCREEN: return "SCREEN";
 		case SPRITE: return "SPRITE";
 		case CHARACTER: return "CHARACTER";
+		case RAW: return "RAW";
 		default: assert(0);
 	}
 	return "UNKNOWN";
@@ -436,6 +457,7 @@ static void set_dialog_status(HWND hwndDlg)
 	SendDlgItemMessage(hwndDlg, IDC_SCREEN_FORMAT, BM_SETCHECK, screen_format == SCREEN ? BST_CHECKED : BST_UNCHECKED, 0);
 	SendDlgItemMessage(hwndDlg, IDC_SPRITE_FORMAT, BM_SETCHECK, screen_format == SPRITE ? BST_CHECKED : BST_UNCHECKED, 0);
 	SendDlgItemMessage(hwndDlg, IDC_CHAR_FORMAT, BM_SETCHECK, screen_format == CHARACTER ? BST_CHECKED : BST_UNCHECKED, 0);
+	SendDlgItemMessage(hwndDlg, IDC_RAW_FORMAT, BM_SETCHECK, screen_format == RAW ? BST_CHECKED : BST_UNCHECKED, 0);
 
 	SendDlgItemMessage(hwndDlg, IDC_ATTRIBUTES, BM_SETCHECK, use_attributes ? BST_CHECKED : BST_UNCHECKED, 0);
 }
@@ -522,6 +544,7 @@ LRESULT CALLBACK GfxDialogProc(
 				case IDC_SCREEN_FORMAT:
 				case IDC_SPRITE_FORMAT:
 				case IDC_CHAR_FORMAT:
+				case IDC_RAW_FORMAT:
 				case IDC_ATTRIBUTES:
 					generate();
 					break;
