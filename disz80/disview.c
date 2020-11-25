@@ -1031,6 +1031,6 @@ void disassemble_advanced(void)
 
 	free(output);
 
-	GetC2(labelres, typeres);
+	GetC(labelres, typeres);
 }
 

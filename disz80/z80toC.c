@@ -1,7 +1,7 @@
 //--------------------------------------------------------------------------------------
-// (C) Copyright 2004 James Shaw. All Rights Reserved.
+// (C) Copyright 2020 James Shaw. All Rights Reserved.
 //--------------------------------------------------------------------------------------
-#include <Windows.h>
+#include <windows.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,7 +37,7 @@ static unsigned short *memoryw = (unsigned short *)memory;\n\
 static unsigned short af,bc,de,hl,sp,ix,iy;\n\
 static unsigned char i,r;\n\
 static unsigned short af_,bc_,de_,hl_;\n\
-static char Z,C,S,P;\n\
+static unsigned char Z,C,S,P;\n\
 static unsigned char im_,iff1,iff2;\n\
 volatile char hlt;\n\
 \n\
@@ -83,8 +83,8 @@ static void push(unsigned short p){sp-=2;memoryw[sp]=p;}\n\
 static unsigned short pop(void){unsigned short tmp=memory[sp];sp+=2;return tmp;}\n\
 static unsigned char rlc(unsigned char v){C=v>>7;return (v<<1)|C;}\n\
 static unsigned char rrc(unsigned char v){C=v&1; return (v>>1)|(C<<7);}\n\
-static unsigned char rl(unsigned char v){char OC=C;C=v>>7;return (v<<1)|OC;}\n\
-static unsigned char rr(unsigned char v){char OC=C;C=v&1;return (v>>1)|(OC<<7);}\n\
+static unsigned char rl(unsigned char v){unsigned char OC=C;C=v>>7;return (v<<1)|OC;}\n\
+static unsigned char rr(unsigned char v){unsigned char OC=C;C=v&1;return (v>>1)|(OC<<7);}\n\
 static unsigned char sla(unsigned char v){C=v>>7;return v<<1;}\n\
 static unsigned char sra(unsigned char v){C=v&1;return (v>>1)|(v&0x80);}\n\
 static unsigned char sll(unsigned char v){C=v>>7;return (v<<1)|1;}\n\
@@ -95,7 +95,7 @@ static void di(void){iff1=iff2=0;}\n\
 static void ei(void){iff1=iff2=1;}\n\
 static void reti(void){/*iff1=iff2;*/}\n\
 static void retn(void){iff1=iff2;}\n\
-static void halt(void){hlt=1;while(hlt);}\n\
+static void halt(void){hlt=1;while(hlt) YieldProcessor();}\n\
 static unsigned char in(unsigned char p){p;return 0xFF;}\n\
 static void out(unsigned char p, unsigned char v){p;v;}\n\
 \n\
@@ -105,14 +105,17 @@ static void run(void *);\n\
 int main(void)\n\
 {\n\
 	init_memory();\n\
-	_beginthread(run,0,NULL);\n\
+	HANDLE t = _beginthread(run,0,NULL);\n\
 	for (;;) {\n\
 		Sleep(50);\n\
 		if (iff1) {\n\
+		SuspendThread(t);\n\
 		iff1 = iff2 = 0;\n\
 		if (im_ == 0 || im_ == 1) _0x0038();\n\
-		else memoryw[(i<<8)|0xff]();\n\
-		hlt=0; }\n\
+		else ISR();//memoryw[((unsigned short)i<<8)|0xff]\n\
+		hlt=0;\n\
+		ResumeThread(t);\n\
+		}\n\
 	}\n\
 	return 0;\n\
 }\n\n\
@@ -154,7 +157,7 @@ typedef struct
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-void GetC2(DB_RES *labelres, DB_RES *typeres)
+void GetC(DB_RES *labelres, DB_RES *typeres)
 {
 	ZX_LABEL *label = (ZX_LABEL *)labelres->rows;
 	ZX_LABEL *finallabel = label + labelres->count;
@@ -508,7 +511,7 @@ void GetC2(DB_RES *labelres, DB_RES *typeres)
 	td += sprintf_s(td, 1000, "}\n\n");
 
 	ZX_LABEL *r = labelres->rows;
-	for (int i = 0; i < labelres->rows; i++, r++)
+	for (int i = 0; i < labelres->count; i++, r++)
 	{
 		if (r->address > 0x38) break;
 		if ((r->address & 0x38) == r->address)

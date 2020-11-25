@@ -2,5 +2,5 @@
 // (C) Copyright 2004 James Shaw. All Rights Reserved.
 //---------------------------------------------------------------------------------------
 
-void GetC2(DB_RES *labelres, DB_RES *typeres);
+void GetC(DB_RES *labelres, DB_RES *typeres);
 char *Csafe(char *name);
