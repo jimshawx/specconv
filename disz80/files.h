@@ -103,6 +103,8 @@ char *show_tape_info(void);
 void set_tape_position(int index);
 char *generic_load(char *filter, char *caption, char *defext, char *suggested);
 char *generic_save(char *filter, char *caption, char *defext, char *suggested);
+void save_sna(char *fname);
+void *prepare_snapshot(void);
 
 void load_tape_file(char *file);
 START_REGS *load_snapshot_file(char *file);

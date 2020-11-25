@@ -28,9 +28,9 @@ IDR_MENU1 MENU
 BEGIN
     POPUP "&File"
     BEGIN
-        MENUITEM "&Load...",                    40001
+        MENUITEM "&Load Snapshot...",           40001
         MENUITEM "Load &Tape...",               40015
-        MENUITEM "&Save...",                    40002, INACTIVE
+        MENUITEM "&Save Snapshot...",           40002
         MENUITEM SEPARATOR
         MENUITEM "E&xit",                       40003
     END

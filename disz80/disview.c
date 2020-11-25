@@ -955,7 +955,7 @@ void disassemble_advanced(void)
 		//comment
 		row.comment = NULL;
 
-		t += sprintf_s(t, 1000, "%1s%04X %-15s %-20s ; %s %-5s %s %s", row.breakpoint?row.breakpoint:" ", row.address, row.label ? row.label : "", row.asm, row.cycles?row.cycles:"", row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
+		t += sprintf_s(t, 2000, "%1s%04X %-15s %-20s ; %s %-5s %s %s", row.breakpoint?row.breakpoint:" ", row.address, row.label ? row.label : "", row.asm, row.cycles?row.cycles:"", row.autocomment ? row.autocomment : "", row.xrefs ? row.xrefs : "", row.comment ? row.comment : "");
 		t += sprintf_s(t, 1000, "\r\n");
 		//t += sprintf_s(t, 1000, "\\par");
 

@@ -244,7 +244,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 					if (mask)
 					{
 						//dis[x] instruction is the supplier of flags to this instruction
-						if (mask & FLAGS_ZF)
+						if ((mask & FLAGS_ZF && !strstr(dis[x].instr, "Z=")))
 						{
 							if (dis[x].instr[0] != 'Z')
 							{
@@ -254,14 +254,14 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 							}
 						}
 												//dis[x] instruction is the supplier of flags to this instruction
-						if (mask & FLAGS_SF)
+						if ((mask & FLAGS_SF) && !strstr(dis[x].instr, "S="))
 						{
 							char tmp[20];
 							sprintf_s(tmp, 20, "S=(%c&0x80);", dis[x].instr[0]);
 							strcat_s(dis[x].instr, 100, tmp);
 						}
 
-						if (mask & FLAGS_CF)
+						if ((mask & FLAGS_CF) && !strstr(dis[x].instr, "C="))
 						{
 							if (dis[x].instr[0] != 'C'
 								&& !strstr(dis[x].instr, "rl(")
@@ -280,7 +280,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 								if (strstr(dis[x].instr, "&=") || strstr(dis[x].instr, "^=") || strstr(dis[x].instr, "|="))
 								{
 									//and/xor/or clear the CF
-									sprintf_s(tmp, 20, "C=0;");
+									sprintf_s(tmp, 40, "C=0;");
 								}
 								else
 								{
@@ -293,23 +293,33 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 										for (char *c = cmp + 2; c < e; c++)
 											t2[k++] = *c;
 										t2[k++] = '\0';
-										sprintf_s(tmp, 20, "C=(%c<%s);", *(cmp - 1), t2);
+										sprintf_s(tmp, 40, "C=(%c<%s);", *(cmp - 1), t2);
 									}
 									else if (strncmp(dis[x].instr, "hl+=", 4) == 0)
 									{
 										char *sxt = strstr(dis[x].instr, "hl+=");
-										sprintf_s(tmp, 40, "C=((int)hl+%c%c>=0x10000);", *(sxt+4), *(sxt + 5));
+										if (*(sxt+6)=='+')
+											sprintf_s(tmp, 40, "C=((int)hl+%c%c+C>=0x10000);", *(sxt + 4), *(sxt + 5));
+										else
+											sprintf_s(tmp, 40, "C=((int)hl+%c%c>=0x10000);", *(sxt+4), *(sxt + 5));
+									}
+									else if (strncmp(dis[x].instr, "hl-=", 4) == 0)
+									{
+										char *sxt = strstr(dis[x].instr, "hl-=");
+										sprintf_s(tmp, 40, "C=((int)hl<(int)%c%c+C);", *(sxt + 4), *(sxt + 5));
 									}
 									else
 									{
-										sprintf_s(tmp, 20, "C=??;//for %04X", pc);
+										sprintf_s(tmp, 40, "C=??;//for %04X", pc);
 									}
 								}
+								if (strlen(dis[x].instr) + strlen(tmp) > 100)
+									DebugBreak();
 								strcat_s(dis[x].instr, 100, tmp);
 							}
 						}
 
-						if (mask & FLAGS_PF)
+						if ((mask & FLAGS_PF) && !strstr(dis[x].instr, "P="))
 						{
 							char tmp[30];
 							sprintf_s(tmp, 30, "P=parity[%c];//for %04X", dis[x].instr[0], pc);

@@ -57,6 +57,68 @@ typedef struct
 } SNA_HEADER;
 #pragma pack(pop)
 
+void *prepare_snapshot(void)
+{
+	SNA_HEADER s;
+
+	unsigned char *snapshot = malloc(49152+sizeof s);
+	if (!snapshot)
+		return NULL;
+	
+	REG_PACK *regs = get_regs();
+
+	//push pc on to the stack
+	regs->sp -= 2;
+	unsigned short savestack = peek_fastw(regs->sp);
+	poke_fastw(regs->sp, regs->pc);
+
+	s.I = regs->i;
+	s.HL_alt = regs->exregs.hl;
+	s.DE_alt = regs->exregs.de;
+	s.BC_alt = regs->exregs.bc;
+	s.AF_alt = regs->exregs.af;
+	s.HL = regs->w.hl;
+	s.DE = regs->w.de;
+	s.BC = regs->w.bc;
+	s.IY = regs->ix[1].i;
+	s.IX = regs->ix[0].i;
+	s.interrupt = regs->iff2 << 2;
+	s.R = regs->r;
+	s.AF = regs->w.af;
+	s.SP = regs->sp;
+	s.interrupt_mode = regs->im;
+	s.border_colour = 0;
+
+	memcpy(snapshot, &s, sizeof s);
+
+	for (int i = 16384; i < 65536; i++)
+		snapshot[sizeof s+i-16384] = peek_fast((unsigned short)i);
+
+	//put the old value back on the stack
+	poke_fastw(regs->sp, savestack);
+	regs->sp += 2;
+
+	return snapshot;
+}
+
+void save_sna(char *fname)
+{
+	void *s = prepare_snapshot();
+	if (!s)
+		return;
+
+	FILE *f;
+	fopen_s(&f, fname, "wb");
+	if (!f)
+	{
+		free(s);
+		return;
+	}
+	fwrite(s, sizeof(SNA_HEADER)+49152, 1, f);
+	fclose(f);
+	free(s);
+}
+
 void load_sna(char *fname)
 {
 	FILE *f;
@@ -1701,14 +1763,6 @@ static int loadopts(char *fname, int type, int insidezip)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
-static char *get_text(void)
-{
-	return NULL;
-}
-
-//--------------------------------------------------------------------------------------
-//
-//--------------------------------------------------------------------------------------
 START_REGS *load(void)
 {
 	OPENFILENAME ofn;
@@ -1852,16 +1906,7 @@ void save(void)
 	res = GetSaveFileName(&ofn);
 	if (res)
 	{
-		char *text = get_text();
-		FILE *f;
-
-		fopen_s(&f,filename, "w");
-		if (f)
-		{
-			fputs(text, f);
-			fclose(f);
-		}
-		free(text);
+		save_sna(filename);
 	}
 
 	return;
