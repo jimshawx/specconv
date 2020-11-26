@@ -990,6 +990,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		sprintf(H, "%c%s", d<0?'-':'+', hex(d<0?-d:d, useC));
 		strcat(R, H);
 		strcat(R, P+1);
+		have_offset = 0;
 	}
 	else
 	{
@@ -1173,4 +1174,13 @@ int DAsmExMem(unsigned char *memory, unsigned short address, DASM_RES *res)
 	static DASM_RES null_res;
 	if (res == NULL) res = &null_res;
 	return DAsm2(address, res, peekmem,0);
+}
+
+void test_dasm(void)
+{
+	DASM_RES res;
+	unsigned char m[] = { 0xFD, 0x36, 0x31, 0x02 };
+	int size = DAsmExMem(m, 0, &res);
+	assert(size == 4);
+	assert(strcmp(res.instr, "ld (iy+31h),02h")==0);
 }

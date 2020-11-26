@@ -310,7 +310,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 									}
 									else
 									{
-										sprintf_s(tmp, 40, "C=??;//for %04X", pc);
+										sprintf_s(tmp, 40, "C=??;");
 									}
 								}
 								if (strlen(dis[x].instr) + strlen(tmp) > 100)
@@ -322,7 +322,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 						if ((mask & FLAGS_PF) && !strstr(dis[x].instr, "P="))
 						{
 							char tmp[30];
-							sprintf_s(tmp, 30, "P=parity[%c];//for %04X", dis[x].instr[0], pc);
+							sprintf_s(tmp, 30, "P=parity[%c];", dis[x].instr[0]);
 							strcat_s(dis[x].instr, 100, tmp);
 						}
 
@@ -548,7 +548,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		}
 		//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
 
-		tc += sprintf_s(tc, 1000, "\t%s\t\t\t\t\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+		tc += sprintf_s(tc, 1000, "\t%-45s//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
 		tc += sprintf_s(tc, 1000, "\n");
 
 		if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ", 5) == 0))

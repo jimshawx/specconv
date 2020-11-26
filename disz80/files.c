@@ -1786,7 +1786,7 @@ START_REGS *load(void)
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER; 
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 
-	ofn.lpstrDefExt="bin"; 
+	ofn.lpstrDefExt="sna"; 
 	ofn.lCustData=0; 
 	ofn.lpfnHook=NULL; 
 	ofn.lpTemplateName=""; 
@@ -1833,7 +1833,7 @@ int load_tape(void)
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER; 
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 
-	ofn.lpstrDefExt="bin"; 
+	ofn.lpstrDefExt="tzx"; 
 	ofn.lCustData=0; 
 	ofn.lpfnHook=NULL; 
 	ofn.lpTemplateName=""; 
@@ -1885,7 +1885,7 @@ void save(void)
 	ofn.lStructSize = sizeof(OPENFILENAME); 
 	ofn.hwndOwner = dis_window; 
 	ofn.hInstance = NULL;
-	ofn.lpstrFilter = "Text Files\0*.txt\0All Files\0*.*\0"; 
+	ofn.lpstrFilter = "Snapshot Files\0*.SNA\0All Files\0*.*\0"; 
 	ofn.lpstrCustomFilter = NULL;
 	ofn.nMaxCustFilter = 0; 
 	ofn.nFilterIndex = 0; 
@@ -1894,11 +1894,11 @@ void save(void)
 	ofn.lpstrFileTitle = NULL; 
 	ofn.nMaxFileTitle = 0; 
 	ofn.lpstrInitialDir = NULL; 
-	ofn.lpstrTitle = "Select Output File"; 
+	ofn.lpstrTitle = "Select Snapshot File"; 
 	ofn.Flags = OFN_FILEMUSTEXIST|OFN_EXPLORER;
 	ofn.nFileOffset=0; 
 	ofn.nFileExtension=0; 
-	ofn.lpstrDefExt="txt";
+	ofn.lpstrDefExt="sna";
 	ofn.lCustData=0; 
 	ofn.lpfnHook=NULL; 
 	ofn.lpTemplateName=""; 

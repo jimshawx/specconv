@@ -44,3 +44,4 @@ void DAsmBlock(unsigned short address, int length);
 int DAsmExMem(unsigned char *memory, unsigned short address, DASM_RES *res);
 
 int DCEx(unsigned short address, DASM_RES *res);
+void test_dasm(void);

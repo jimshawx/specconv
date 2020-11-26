@@ -3838,6 +3838,7 @@ int WINAPI WinMain(
 	if (err != S_OK) return 0;
 
 	test_asm();
+	test_dasm();
 
 	InitCommonControls();
 	
