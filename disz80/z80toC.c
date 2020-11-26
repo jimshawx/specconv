@@ -268,12 +268,10 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 								&& !strstr(dis[x].instr, "rr(")
 								&& !strstr(dis[x].instr, "rlc(")
 								&& !strstr(dis[x].instr, "rrc(")
-								&& !strstr(dis[x].instr, "rla(")
-								&& !strstr(dis[x].instr, "rra(")
 								&& !strstr(dis[x].instr, "sla(")
 								&& !strstr(dis[x].instr, "sra(")
 								&& !strstr(dis[x].instr, "sll(")
-								&& !strstr(dis[x].instr, "rrc(")
+								&& !strstr(dis[x].instr, "srl(")
 								)
 							{
 								char tmp[40];
@@ -313,8 +311,6 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 										sprintf_s(tmp, 40, "C=??;");
 									}
 								}
-								if (strlen(dis[x].instr) + strlen(tmp) > 100)
-									DebugBreak();
 								strcat_s(dis[x].instr, 100, tmp);
 							}
 						}

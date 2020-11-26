@@ -413,7 +413,13 @@ static void compute_data_access(void)
 		DASM_RES asm;
 		unsigned short target;
 
-		if (types[pc]->type == CODE)
+		if (types[pc] == NULL)
+		{
+			//should never happen
+			eloglevel(LOG_ERROR, "[DIS] there's no type for location %04X", pc);
+			pc++;
+		}
+		else if (types[pc]->type == CODE)
 		{
 			if (peek_fast((unsigned short)pc) == 0xCF)//rst 8h, 207 - 'ERROR-1' error handler
 			{
