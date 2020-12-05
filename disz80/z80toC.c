@@ -144,15 +144,22 @@ char *Csafe(char *name)
 //--------------------------------------------------------------------------------------
 //
 //--------------------------------------------------------------------------------------
+typedef enum
+{
+	CR_IS_DJNZ_TARGET = 1,
+	CR_IS_DJNZ = 2,
+} CROWFLAGS;
+
 typedef struct
 {
 	unsigned short address;
 	ZX_LABEL *label;
-	char *asm;
+	char *code;
 	char *xrefs;
 	char *comment;
 	char *autocomment;
-} ASM_ROW;
+	CROWFLAGS flags;
+} C_ROW;
 
 //--------------------------------------------------------------------------------------
 //
@@ -165,7 +172,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 	static char code[10000000];
 	static char data[10000000];
 	static DASM_RES dis[65536];
-	static ASM_ROW rows[65536];
+	static C_ROW rows[65536];
 	int n_rows = 0;
 	int n_dasm = 0;
 	code[0] = '\0';
@@ -177,7 +184,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 
 	int pc = 0;
 
-	ASM_ROW row = { 0 };
+	C_ROW row = { 0 };
 
 	static ZX_TYPE *types[65536];
 	memset(types, 0, sizeof types);
@@ -215,6 +222,8 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 	char in_sub = 0;
 	while (pc < 65536)
 	{
+		memset(&row, 0, sizeof row);
+
 		//address
 		row.address = (unsigned short)pc;
 
@@ -233,6 +242,27 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 			dis[n_dasm++] = asm;
 
 			row.comment = _strdup(comment.instr);
+
+			if (asm.bytes[0] == 0x10) //16 djnz
+			{
+				//for (int x = n_dasm - 2; x >= 0; x--)
+				//{
+				//	if (dis[x].address == code.target)
+				//	{
+				//		row.flags |= CR_IS_DJNZ_TARGET;
+				//		break;
+				//	}
+				//}
+				for (int x = n_rows - 1; x >= 0; x--)
+				{
+					if (rows[x].address == asm.target)
+					{
+						rows[x].flags |= CR_IS_DJNZ_TARGET;
+						row.flags |= CR_IS_DJNZ;
+						break;
+					}
+				}
+			}
 
 			if (asm.flags.in)
 			{
@@ -331,18 +361,18 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 				}
 			}
 
-			row.asm = dis[n_dasm-1].instr;
+			row.code = dis[n_dasm-1].instr;
 
 			//autocomment
 			row.autocomment = dis[n_dasm - 1].autocomment[0] != '\0' ? dis[n_dasm - 1].autocomment : NULL;
 		}
 		else if (types[pc]->type == DEFB || types[pc]->type == DEFM || types[pc]->type == STRUCT)
 		{
-			//asm
+			//code
 			static char defb[100];
 			unsigned char b = peek_fast((unsigned short)pc);
 			sprintf_s(defb, 100, "memory[0x%04X]=0x%02X;", pc, b);
-			row.asm = defb;
+			row.code = defb;
 
 			//autocomment
 			static char autoc[100];
@@ -364,13 +394,13 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		}
 		else if (types[pc]->type == DEFN)
 		{
-			//asm
+			//code
 			static char defn[500];
 			unsigned char bytes[5];
 			for (int i = 0; i < 5; i++)
 				bytes[i] = peek_fast((unsigned short)(pc + i));
 			sprintf_s(defn, 500, "memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X;", pc, bytes[0], pc + 1, bytes[1], pc + 2, bytes[2], pc + 3, bytes[3], pc + 4, bytes[4]);
-			row.asm = defn;
+			row.code = defn;
 
 			//autocomment
 			static char number[100];
@@ -383,7 +413,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		{
 			//first byte / 0x40 + 1 is how many bytes follow
 
-			//asm
+			//code
 			static char defn[500];
 			unsigned char bytes[6] = { 0 };
 			bytes[0] = peek_fast((unsigned short)pc);
@@ -397,7 +427,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 				case 3: sprintf_s(defn, 500, "memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X;", pc, bytes[0], pc + 1, bytes[1], pc + 2, bytes[2], pc + 3, bytes[3]);
 				case 4: sprintf_s(defn, 500, "memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X; memory[0x%04X]=0x%02X;", pc, bytes[0], pc + 1, bytes[1], pc + 2, bytes[2], pc + 3, bytes[3], pc + 4, bytes[4]);
 			}
-			row.asm = defn;
+			row.code = defn;
 			size = (bytes[0] >> 6) + 2;
 
 			//autocomment
@@ -417,11 +447,11 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		}
 		else if (types[pc]->type == DEFC)
 		{
-			//asm
+			//code
 			static char defb[100];
 			unsigned char b = peek_fast((unsigned short)pc);
 			sprintf_s(defb, 100, "memory[0x%04X]=0x%02X;", pc, b);
-			row.asm = defb;
+			row.code = defb;
 
 			//autocomment
 			row.autocomment = (char *)get_calculator_label(b);
@@ -430,11 +460,11 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		}
 		else if (types[pc]->type == DEFW)
 		{
-			//asm
+			//code
 			static char defw[100];
 			unsigned short b = peek_fastw((unsigned short)pc);
 			sprintf_s(defw, 100, "memoryw[0x%04X]=0x%04X;", pc, b);
-			row.asm = defw;
+			row.code = defw;
 
 			//autocomment
 			row.autocomment = pc_to_label(b, 0, 0, 0);
@@ -448,10 +478,10 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 			while (defb < 65536 && types[defb++] == curr_type)
 				size++;
 
-			//asm
+			//code
 			static char defs[100];
 			sprintf_s(defs, 100, "//defs %d", size);
-			row.asm = defs;
+			row.code = defs;
 
 			//autocomment
 			row.autocomment = NULL;
@@ -462,10 +492,10 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 
 			size = get_gfx_size(curr_type->gfxtype, curr_type->gfxwidth, curr_type->gfxheight);
 
-			//asm
+			//code
 			static char defs[100];
 			sprintf_s(defs, 100, "//gfx %d x %d %s (%d bytes) ", curr_type->gfxwidth, curr_type->gfxheight, get_gfx_type(curr_type->gfxtype), size);
-			row.asm = defs;
+			row.code = defs;
 
 			//autocomment
 			row.autocomment = NULL;
@@ -508,7 +538,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 			if (row.label != NULL && row.label->address == pc)// && row.label->type == LT_DATA)
 				td += sprintf_s(td, 1000, "#define %s memory[0x%04X]\n", Csafe(row.label->name), row.address);
 
-			td += sprintf_s(td, 1000, "%s\t\t//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+			td += sprintf_s(td, 1000, "%s\t\t//0x%04X %s %s", row.code, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
 			td += sprintf_s(td, 1000, "\n");
 			in_sub = 0;
 		}
@@ -533,7 +563,14 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 	for (int i = 0; i < n_rows; i++)
 	{
 		row = rows[i];
-		if (!in_sub && row.label != NULL && row.label->address == row.address /* && (row.label->type == LT_SUB || row.label->type == LT_JUMP)*/)
+
+		//label part
+
+		if (row.flags & CR_IS_DJNZ_TARGET)
+		{
+			tc += sprintf_s(tc, 1000, "\tdo {\n");
+		}
+		else if (!in_sub && row.label != NULL && row.label->address == row.address /* && (row.label->type == LT_SUB || row.label->type == LT_JUMP)*/)
 		{
 			tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
 			in_sub = 1;
@@ -545,15 +582,27 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		}
 		//tc += sprintf_s(tc, 1000, "_0x%04X:\n", row.address);
 
-		tc += sprintf_s(tc, 1000, "\t%-45s//0x%04X %s %s", row.asm, row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+		//code part
+		tc += sprintf_s(tc, 1000 , "\t");
+		if (row.flags & CR_IS_DJNZ)
+		{
+			tc += sprintf_s(tc, 1000, "} while (--b);//%s", row.code);
+		}
+		else
+		{
+			tc += sprintf_s(tc, 1000, "%-45s", row.code);
+		}
+		tc += sprintf_s(tc, 1000, "//0x%04X %s %s", row.address, row.autocomment ? row.autocomment : "", row.comment ? row.comment : "");
+
 		tc += sprintf_s(tc, 1000, "\n");
 
-		if (in_sub && (strcmp(row.asm, "return;") == 0 || strncmp(row.asm, "goto ", 5) == 0))
+		if (in_sub && (strcmp(row.code, "return;") == 0 || strncmp(row.code, "goto ", 5) == 0))
 		{
 			tc += sprintf_s(tc, 1000, "}\n\n");
 			in_sub = 0;
 		}
 	}
+
 	for (int i = 0; i < n_rows; i++)
 	{
 		row = rows[i];

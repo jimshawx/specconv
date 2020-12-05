@@ -28,6 +28,7 @@ typedef struct
 
 typedef struct
 {
+	unsigned short address;
 	char instr[100];
 	unsigned char bytes[10];
 	M_TYPE type;

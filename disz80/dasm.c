@@ -924,6 +924,8 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 	unsigned char ins = peeker(address++);
 	*bytes++ = ins;
 
+	res->address = address;
+
 	switch(ins)
 	{
 		case 0xCB:
