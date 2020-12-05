@@ -12,13 +12,13 @@
 typedef enum
 {
 	M_UNKNOWN=0,
-	M_CDST = 1,
+	M_CDST = 1,//jp
 	M_DDSTB = 2,
 	M_DSRCB = 4,
 	M_DDSTW = 16,
 	M_DSRCW = 32,
-	M_CDSTR = 8,
-	M_CDSTS = 64,
+	M_CDSTR = 8,//jr/djnz
+	M_CDSTS = 64,//call
 } M_TYPE;
 
 typedef struct

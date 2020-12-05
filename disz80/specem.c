@@ -1725,7 +1725,7 @@ static void poke_incb(void)
 		unsigned char b = peek_fast((unsigned short)i);
 		if (b <= pokes[i].lastvalue)
 			pokes[i].interesting = 0;
-		//pokes[i].lastvalue = b;
+		pokes[i].lastvalue = b;
 	}
 	has_search = 1;
 	update_interesting();
@@ -1737,8 +1737,8 @@ static void poke_incw(void)
 		unsigned short b = peek_fastw((unsigned short)i);
 		if (b <= pokes[i].lastvalue + ((unsigned short)pokes[i+1].lastvalue<<8))
 			pokes[i].interesting = 0;
-		//pokes[i].lastvalue = (unsigned char)b;
-		//pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
+		pokes[i].lastvalue = (unsigned char)b;
+		pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
 	}
 	has_search = 1;
 	update_interesting();
@@ -1750,7 +1750,7 @@ static void poke_decb(void)
 		unsigned char b = peek_fast((unsigned short)i);
 		if (b >= pokes[i].lastvalue)
 			pokes[i].interesting = 0;
-		//pokes[i].lastvalue = b;
+		pokes[i].lastvalue = b;
 	}
 	has_search = 1;
 	update_interesting();
@@ -1762,8 +1762,8 @@ static void poke_decw(void)
 		unsigned short b = peek_fastw((unsigned short)i);
 		if (b >= pokes[i].lastvalue + ((unsigned short)pokes[i + 1].lastvalue << 8))
 			pokes[i].interesting = 0;
-		//pokes[i].lastvalue = (unsigned char)b;
-		//pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
+		pokes[i].lastvalue = (unsigned char)b;
+		pokes[i + 1].lastvalue = (unsigned char)(b >> 8);
 	}
 	has_search = 1;
 	update_interesting();
@@ -2184,10 +2184,10 @@ static void con_define_code(PARMS *p)
 
 static void con_label(PARMS *p)
 {
-	if (p->n_tokens < 2) return;
+	if (p->n_tokens < 3) return;
 	unsigned short address;
 	address = (unsigned short)number(p->tokens[1]);
-	make_label(p->tokens[1], SR_MANUAL, address, LT_SUB);
+	make_label(p->tokens[2], SR_MANUAL, address, LT_SUB);
 }
 
 static void con_run(PARMS *p) { p; go(); }

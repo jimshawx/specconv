@@ -9,7 +9,7 @@
 #include <ctype.h>
 #include <assert.h>
 
-#include "dbgmem.h"
+//#include "dbgmem.h"
 #include "logger.h"
 #include "machine.h"
 #include "dasm.h"
@@ -239,7 +239,8 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 				//this instruction needs flags, work out where to get them from
 				for (int x = n_dasm - 2; x >= 0; x--)
 				{
-					row.comment = "needs flags";
+					free(row.comment);
+					row.comment = _strdup("needs flags");
 					unsigned char mask = dis[x].flags.out & asm.flags.in;
 					if (mask)
 					{
@@ -552,6 +553,11 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 			tc += sprintf_s(tc, 1000, "}\n\n");
 			in_sub = 0;
 		}
+	}
+	for (int i = 0; i < n_rows; i++)
+	{
+		row = rows[i];
+		if (row.comment) free(row.comment);
 	}
 
 	FILE *f;

@@ -204,7 +204,8 @@ void disview_get_labels(void)
 	int count = labelres->count;
 	while (count--)
 	{
-		SendDlgItemMessage(dis_dialog, IDC_LABELS, LB_ADDSTRING, 0, (LPARAM)label->name);
+		if (label->type != LT_LOCAL)
+			SendDlgItemMessage(dis_dialog, IDC_LABELS, LB_ADDSTRING, 0, (LPARAM)label->name);
 		label++;
 	}
 }
@@ -486,6 +487,27 @@ static void compute_data_access(void)
 					case M_DDSTB:
 						make_data(SR_DATAACCESS, target, 1);
 						break;
+					case M_CDSTR://jr/djnz
+					{
+						char tmp[10];
+						sprintf_s(tmp, 10, "L%04X", target);
+						make_label(tmp, SR_DATAACCESS, target, LT_LOCAL);
+					}
+					break;
+					case M_CDST://jp
+					{
+						char tmp[10];
+						sprintf_s(tmp, 10, "SUB%04X", target);
+						make_label(tmp, SR_DATAACCESS, target, LT_JUMP);
+					}
+					break;
+					case M_CDSTS://call
+					{
+						char tmp[10];
+						sprintf_s(tmp, 10, "SUB%04X", target);
+						make_label(tmp, SR_DATAACCESS, target, LT_SUB);
+					}
+					break;
 				}
 
 				pc += size;
