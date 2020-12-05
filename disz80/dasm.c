@@ -955,8 +955,6 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			*bytes++ = ins;
 			if (ins != 0xCB)
 			{
-				offset = peeker(address++);
-				have_offset = 1;
 				*code = mnemtypeXX[ins];
 				T = useC ? mnemC_XX[ins] : mnemonicsXX[ins];
 				res->cycles = mnemtimeXX[ins];
@@ -965,6 +963,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 			else
 			{
 				offset = peeker(address++);
+				have_offset = 1;
 				ins = peeker(address++);
 				*bytes++ = offset;
 				*bytes++ = ins;
@@ -987,12 +986,13 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 	{
 		strncpy(R, T, P-T);
 		R[P-T] = '\0';
+		if (!have_offset)
+			offset = peeker(address++);
 		signed char d = offset;
 		*bytes++ = (unsigned char)d;
 		sprintf(H, "%c%s", d<0?'-':'+', hex(d<0?-d:d, useC));
 		strcat(R, H);
 		strcat(R, P+1);
-		have_offset = 0;
 	}
 	else
 	{
@@ -1010,11 +1010,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm8
 		strncpy(instr, R, P-R);
 		instr[P-R] = '\0';
-		unsigned char d;
-		if (have_offset)
-			d = offset;
-		else
-			d = peeker(address++);
+		unsigned char d = peeker(address++);
 		*bytes++ = d;
 		sprintf(H, "%s", hex(d, useC));
 		strcat(instr, H);
@@ -1051,10 +1047,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm16 (ld)
 		strncpy(instr, R, P - R);
 		instr[P - R] = '\0';
-		if (have_offset)
-			*loc = offset | ((unsigned short)peeker(address++) << 8);
-		else
-			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
+		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%s", hexw(*loc,useC));
@@ -1066,10 +1059,7 @@ static int DAsm2(unsigned short address, DASM_RES *res, unsigned char (*peeker)(
 		// imm16 (ld, ref)
 		strncpy(instr, R, P - R);
 		instr[P - R] = '\0';
-		if (have_offset)
-			*loc = offset | ((unsigned short)peeker(address++) << 8);
-		else
-			*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
+		*loc = peeker(address) | ((unsigned short)peeker(address + 1) << 8); address += 2;
 		*bytes++ = (unsigned char)*loc;
 		*bytes++ = (unsigned char)(*loc >> 8);
 		sprintf(H, "%s", pc_to_label((unsigned short)*loc, 0, 0,useC));
@@ -1185,4 +1175,45 @@ void test_dasm(void)
 	int size = DAsmExMem(m, 0, &res);
 	assert(size == 4);
 	assert(strcmp(res.instr, "ld (iy+31h),02h")==0);
+
+	m[0] = 0xDD;
+	m[1] = 0xE1;
+	m[2] = 0x00;
+	m[3] = 0x00;
+	size = DAsmExMem(m, 0, &res);
+	assert(size == 2);
+	assert(strcmp(res.instr, "pop ix") == 0);
+
+	m[0] = 0xdd;
+	m[1] = 0x21;
+	m[2] = 0x56;
+	m[3] = 0x78;
+	size = DAsmExMem(m, 0, &res);
+	assert(size == 4);
+	assert(strcmp(res.instr, "ld ix,7856h") == 0);
+
+	m[0] = 0xdd;
+	m[1] = 0x22;
+	m[2] = 0x56;
+	m[3] = 0x78;
+	size = DAsmExMem(m, 0, &res);
+	assert(size == 4);
+	assert(strcmp(res.instr, "ld (7856h),ix") == 0);
+
+	m[0] = 0xdd;
+	m[1] = 0x26;
+	m[2] = 0x56;
+	m[3] = 0x00;
+	size = DAsmExMem(m, 0, &res);
+	assert(size == 3);
+	assert(strcmp(res.instr, "ld ixh,56h") == 0);
+
+	m[0] = 0xdd;
+	m[1] = 0xcb;
+	m[2] = 0x56;
+	m[3] = 0x0d;
+	size = DAsmExMem(m, 0, &res);
+	assert(size == 4);
+	assert(strcmp(res.instr, "rrc (ix+56h),l") == 0);
 }
+
