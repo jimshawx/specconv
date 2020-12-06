@@ -837,7 +837,7 @@ void disassemble_advanced(void)
 
 			//autocomment
 			static char number[100];
-			sprintf_s(number, 100, "%g", decodeFP(bytes));
+			sprintf_s(number, 100, "%24.12g", decodeFP(bytes));
 			row.autocomment = number;
 
 			//breakpoint
@@ -875,13 +875,13 @@ void disassemble_advanced(void)
 			if ((bytes[0] & 0x3F) == 0)
 			{
 				bytes[1] += 0x50;
-				sprintf_s(number, 100, "%g", decodeFP(bytes+1));
+				sprintf_s(number, 100, "%24.12f", decodeFP(bytes+1));
 			}
 			else
 			{
 				bytes[0] &= 0x3F;
 				bytes[0] += 0x50;
-				sprintf_s(number, 100, "%g", decodeFP(bytes));
+				sprintf_s(number, 100, "%24.12f", decodeFP(bytes));
 			}
 			row.autocomment = number;
 

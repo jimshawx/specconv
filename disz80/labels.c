@@ -1178,6 +1178,7 @@ static void gen_rom_data_48k(void)
 		{0x345A,0x345F, CODE},
 		{0x3469,0x3469, CODE},
 		{0x32C5,0x32d6, DEFFPSTK},
+		{0x36b7,0x36c2, DEFC},
 	};
 
 	for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
@@ -1190,6 +1191,8 @@ static void gen_rom_data_48k(void)
 		//save_type(&zx);
 		if (data[i].type == CODE)
 			make_code_with_size(SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
+		else if (data[i].type == DEFFPSTK)
+			make_fpstknumber(SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
 		else
 			make_data_type(data[i].type, SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
 	}
