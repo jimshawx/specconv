@@ -6,6 +6,7 @@ void gen_rom_labels(void);
 const char *get_calculator_label(unsigned char b);
 void dedupe(void);
 void fill_type_gaps(void);
+void apply_library_labels(void);
 
 typedef enum
 {

@@ -195,13 +195,15 @@
 #define ID_POPUP_DATA                   40045
 #define ID_VIEW_CONSOLE                 40046
 #define ID_VIEW_POKES                   40047
+#define ID_DATABASE_APPLYLIBRARYSYMBOLS 40048
+#define ID_DATABASE_APPLYLIBRARY        40049
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        145
-#define _APS_NEXT_COMMAND_VALUE         40048
+#define _APS_NEXT_COMMAND_VALUE         40050
 #define _APS_NEXT_CONTROL_VALUE         1109
 #define _APS_NEXT_SYMED_VALUE           104
 #endif

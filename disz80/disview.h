@@ -5,6 +5,7 @@
 void disassemble_advanced(void);
 unsigned short find_next_pc(void);
 unsigned short get_pc_at_line(int line);
+void reload_database(void);
 
 void disview_database_changed(void);
 void disview_get_labels(void);

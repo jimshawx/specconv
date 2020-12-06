@@ -119,6 +119,15 @@ void disview_database_changed(void)
 	gfx_database_changed();
 }
 
+void reload_database(void)
+{
+	disview_close();
+	labelres = search_labels();
+	typeres = search_types();
+	disview_get_labels();
+	disassemble_advanced();
+}
+
 DB_RES *get_db_labels(void)
 {
 	if (labelres == NULL) return NULL;
@@ -408,7 +417,7 @@ static void compute_data_access(void)
 
 	bulk_insert_begin();
 
-	int pc = 16384;
+	int pc = 0;
 	while (pc < 65536)
 	{
 		DASM_RES asm;
@@ -417,7 +426,7 @@ static void compute_data_access(void)
 		if (types[pc] == NULL)
 		{
 			//should never happen
-			eloglevel(LOG_ERROR, "[DIS] there's no type for location %04X", pc);
+			eloglevel(LOG_ERROR, "[DIS] there's no type for location %04X\n", pc);
 			pc++;
 		}
 		else if (types[pc]->type == CODE)
@@ -489,23 +498,32 @@ static void compute_data_access(void)
 						break;
 					case M_CDSTR://jr/djnz
 					{
-						char tmp[10];
-						sprintf_s(tmp, 10, "L%04X", target);
-						make_label(tmp, SR_DATAACCESS, target, LT_LOCAL);
+						if (target > 16384)
+						{
+							char tmp[10];
+							sprintf_s(tmp, 10, "L%04X", target);
+							make_label(tmp, SR_DATAACCESS, target, LT_LOCAL);
+						}
 					}
 					break;
 					case M_CDST://jp
 					{
-						char tmp[10];
-						sprintf_s(tmp, 10, "SUB%04X", target);
-						make_label(tmp, SR_DATAACCESS, target, LT_JUMP);
+						if (target > 16384)
+						{
+							char tmp[10];
+							sprintf_s(tmp, 10, "SUB%04X", target);
+							make_label(tmp, SR_DATAACCESS, target, LT_JUMP);
+						}
 					}
 					break;
 					case M_CDSTS://call
 					{
-						char tmp[10];
-						sprintf_s(tmp, 10, "SUB%04X", target);
-						make_label(tmp, SR_DATAACCESS, target, LT_SUB);
+						if (target > 16384)
+						{
+							char tmp[10];
+							sprintf_s(tmp, 10, "SUB%04X", target);
+							make_label(tmp, SR_DATAACCESS, target, LT_SUB);
+						}
 					}
 					break;
 				}
@@ -588,7 +606,13 @@ static void compute_xrefs(void)
 		DASM_RES asm;
 		unsigned short target;
 
-		if (types[pc]->type == CODE)
+		if (types[pc] == NULL)
+		{
+			//should never happen
+			eloglevel(LOG_ERROR, "[DIS] there's no type for location %04X\n", pc);
+			pc++;
+		}
+		else if (types[pc]->type == CODE)
 		{
 			int size = DAsmEx((unsigned short)pc, &asm);
 

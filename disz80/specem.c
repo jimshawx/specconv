@@ -1290,6 +1290,10 @@ LRESULT CALLBACK WindowProc(
 						}
 					}
 					break;
+					case ID_DATABASE_APPLYLIBRARY:
+						apply_library_labels();
+						reload_database();
+						break;
 
 				//display menu
 					case ID_DISPLAY_X1:

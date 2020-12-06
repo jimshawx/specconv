@@ -42,6 +42,8 @@ BEGIN
         MENUITEM SEPARATOR
         MENUITEM "&Import JSON...",             ID_DATABASE_IMPORTASJSON
         MENUITEM "E&xport as JSON...",          ID_DATABASE_EXPORTASJSON
+        MENUITEM SEPARATOR
+        MENUITEM "Apply Library Symbols",       ID_DATABASE_APPLYLIBRARY
     END
     POPUP "&Machine"
     BEGIN
