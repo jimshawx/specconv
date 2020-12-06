@@ -1174,7 +1174,9 @@ static void gen_rom_data_48k(void)
 		{0x386e,0x3cff, DEFB},//spare
 		{0x3d00,0x3fff, DEFB},//character set
 		{0x344d,0x345a, DEFC},//two hard-to-detect calculator stacks
-		{0x3460,0x3469, DEFC}
+		{0x3460,0x3469, DEFC},
+		{0x345A,0x345F, CODE},
+		{0x3469,0x3469, CODE},
 	};
 
 	for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
@@ -1185,7 +1187,10 @@ static void gen_rom_data_48k(void)
 		//zx.type = data[i].type;
 		//zx.source = SR_LIBRARY;
 		//save_type(&zx);
-		make_data_type(data[i].type, SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
+		if (data[i].type == CODE)
+			make_code_with_size(SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
+		else
+			make_data_type(data[i].type, SR_LIBRARY, data[i].start, data[i].end - data[i].start + 1);
 	}
 }
 
