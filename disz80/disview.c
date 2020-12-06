@@ -452,7 +452,7 @@ static void compute_data_access(void)
 					ZX_SOURCE source = i < 16384 ? SR_LIBRARY : SR_DATAACCESS;
 					make_datac(source, (unsigned short)i, 1);
 					unsigned char op = peek_fast((unsigned short)i);
-					if (op == 0x34)
+					if (op == 0x34)//stk-data
 					{
 						//first byte / 0x40 + 1 is how many bytes follow
 						unsigned char b0 = peek_fast((unsigned short)(i + 1));
@@ -460,14 +460,34 @@ static void compute_data_access(void)
 						i += (b0 >> 6) + 1;
 						pc += (b0 >> 6) + 1;
 					}
-					else if (op == 0x00 || op == 0x33)
+					else if (op == 0x86 || op == 0x88 || op == 0x8C)//series-06, series-08, series-0C
+					{
+						int count = op - 0x80;
+						i++;
+						pc++;
+						while (count--)
+						{
+							unsigned char b0 = peek_fast((unsigned short)(i));
+							make_fpstknumber(source, (unsigned short)(i), (b0 >> 6) + 2);
+							i += (b0 >> 6) + 2;
+							pc += (b0 >> 6) + 2;
+						}
+					}
+					else if (op == 0x00)//jump-true
 					{
 						make_data(source, (unsigned short)(i + 1), 1);
 						i++;
 						pc++;
 					}
-					else if (op == 0x38)
+					else if (op == 0x33)//jump
+					{
+						make_data(source, (unsigned short)(i + 1), 1);
 						break;
+					}
+					else if (op == 0x38)//end-calc
+					{
+						break;
+					}
 					i++;
 					pc++;
 				}
@@ -834,7 +854,8 @@ void disassemble_advanced(void)
 			unsigned char bytes[6] = { 0 };
 			bytes[0] = peek_fast((unsigned short)pc);
 			unsigned char extrabytes = (bytes[0] >> 6) + 1;
-			for (int i = 1; i < extrabytes; i++)
+			if ((bytes[0] & 0x3f) == 0) extrabytes++;
+			for (int i = 1; i <= extrabytes; i++)
 				bytes[i] = peek_fast((unsigned short)(pc + i));
 			switch (extrabytes)
 			{
@@ -844,7 +865,7 @@ void disassemble_advanced(void)
 				case 4: sprintf_s(defn, 100, "defb %02Xh,%02Xh,%02Xh,%02Xh,%02Xh", bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]); break;
 			}
 			row.asm = defn;
-			size = (bytes[0] >> 6) + 2;
+			size = extrabytes+1;
 
 			//cycles
 			row.cycles = NULL;

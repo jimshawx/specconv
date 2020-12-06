@@ -3607,18 +3607,18 @@ void update_stats_view(void)
 			// * - immediate byte
 			// @ - immediate byte offset
 			// # - immediate word (load)
-			// : - immediate word (load relative)
-			// ' - immediate word (call/jump)
-			// $ - immediate byte offset from IX/IY
+			// ! - immediate word (load relative)
+			// & - immediate word (call/jump)
+			// ^ - immediate byte offset from IX/IY
 
 			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';
 			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
 			if (p = strstr(last, "*")) *p = 'N';
 			if (p = strstr(last, "@")) *p = 'N';
 			if (p = strstr(last, "#")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, ":")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, "'")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, "$")) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
+			if (p = strstr(last, "!")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strstr(last, "&")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strstr(last, "^")) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
 		}
 		out -= 3;
 		out += sprintf_s(out, mem_text - out + 50000, "\x0d\x0a");

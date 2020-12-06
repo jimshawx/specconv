@@ -159,6 +159,7 @@ typedef struct
 	char *comment;
 	char *autocomment;
 	CROWFLAGS flags;
+	unsigned short jumpto;
 } C_ROW;
 
 //--------------------------------------------------------------------------------------
@@ -245,14 +246,6 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 
 			if (asm.bytes[0] == 0x10) //16 djnz
 			{
-				//for (int x = n_dasm - 2; x >= 0; x--)
-				//{
-				//	if (dis[x].address == code.target)
-				//	{
-				//		row.flags |= CR_IS_DJNZ_TARGET;
-				//		break;
-				//	}
-				//}
 				for (int x = n_rows - 1; x >= 0; x--)
 				{
 					if (rows[x].address == asm.target)
@@ -262,6 +255,15 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 						break;
 					}
 				}
+			}
+
+			//if this instruction is a jump, keep the destination
+			switch (asm.type)
+			{
+				case M_CDSTR:
+				//case M_CDST:
+					row.jumpto = (unsigned short)asm.target;
+					break;
 			}
 
 			if (asm.flags.in)
@@ -560,11 +562,21 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 	tc += sprintf_s(tc, 1000, "\t_0x0000();\n");
 	tc += sprintf_s(tc, 1000, "}\n\n");
 
+	unsigned short max_jump = 0;
 	for (int i = 0; i < n_rows; i++)
 	{
 		row = rows[i];
 
 		//label part
+
+		if (in_sub)
+		{
+			if (row.jumpto > max_jump)
+			{
+				max_jump = row.jumpto;
+				elog("%04X jumps to %04X\n", row.address, max_jump);
+			}
+		}
 
 		if (row.flags & CR_IS_DJNZ_TARGET)
 		{
@@ -574,6 +586,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 		{
 			tc += sprintf_s(tc, 1000, "void %s(void)\n{\n", Csafe(row.label->name));
 			in_sub = 1;
+			max_jump = 0;
 		}
 		else
 		{
@@ -596,7 +609,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 
 		tc += sprintf_s(tc, 1000, "\n");
 
-		if (in_sub && (strcmp(row.code, "return;") == 0 || strncmp(row.code, "goto ", 5) == 0))
+		if (in_sub && max_jump <= row.address && (strcmp(row.code, "return;") == 0 || strncmp(row.code, "goto ", 5) == 0))
 		{
 			tc += sprintf_s(tc, 1000, "}\n\n");
 			in_sub = 0;

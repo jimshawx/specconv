@@ -1177,6 +1177,7 @@ static void gen_rom_data_48k(void)
 		{0x3460,0x3469, DEFC},
 		{0x345A,0x345F, CODE},
 		{0x3469,0x3469, CODE},
+		{0x32C5,0x32d6, DEFFPSTK},
 	};
 
 	for (int i = 0; i < sizeof(data) / sizeof data[0]; i++)
