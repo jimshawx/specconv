@@ -10,6 +10,8 @@ void set_border(int scanline, unsigned char value);
 void set_border_colour(unsigned char value);
 void repaint_screen(void);
 void dirty_whole_screen(void);
+void gfx_init(void);
+void gfx_shutdown(void);
 
 #define GFX_SCREEN 1
 #define GFX_SPRITE 2

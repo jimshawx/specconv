@@ -3290,7 +3290,9 @@ LRESULT CALLBACK CtlDialogProc(
 					break;
 
 				case IDC_APPLY_COVERAGE:
+					set_wait_cursor();
 					disview_apply_coverage();
+					unset_wait_cursor();
 					update_display();
 					break;
 
@@ -3856,6 +3858,8 @@ int WINAPI WinMain(
 
 	graph_init();
 
+	gfx_init();
+
 	GetCurrentDirectory(_MAX_PATH, working_directory);
 	CreateDirectory("databases", NULL);
 	daos_init();
@@ -4074,6 +4078,7 @@ int WINAPI WinMain(
 	kill_gfxview();
 	graph_shutdown();
 	daos_shutdown();
+	gfx_shutdown();
 
 	DeleteObject(background);
 	timeEndPeriod(1);

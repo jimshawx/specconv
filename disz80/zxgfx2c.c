@@ -7,6 +7,8 @@
 
 #include <assert.h>
 
+#include "hqx/hqx.h"
+
 #include "machine.h"
 #include "zxgfx.h"
 #include "emu.h"
@@ -69,6 +71,30 @@ static const BITMAPINFO spec_screen_bmi=
 	0,
 	0,
 };
+
+//----------------------------------------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------------------------------------
+static uint32_t *os2;
+static uint32_t *os3;
+static uint32_t *os4;
+void gfx_init(void)
+{
+	hqxInit();
+	os2 = malloc(SCANLINE_WIDTH * SCREEN_HEIGHT * 2 * 2 * sizeof(unsigned int));
+	os3 = malloc(SCANLINE_WIDTH * SCREEN_HEIGHT * 3 * 3 * sizeof(unsigned int));
+	os4 = malloc(SCANLINE_WIDTH * SCREEN_HEIGHT * 4 * 4 * sizeof(unsigned int));
+}
+
+//----------------------------------------------------------------------------------------------------------
+//
+//----------------------------------------------------------------------------------------------------------
+void gfx_shutdown(void)
+{
+	free(os4);
+	free(os3);
+	free(os2);
+}
 
 //----------------------------------------------------------------------------------------------------------
 //
@@ -371,7 +397,38 @@ void paint_screen(HDC hdc)
 
 	if (scale1 < scale0) scale0 = scale1;
 
-	StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), BORDER_WIDTH - PRETTY_BORDER_WIDTH, BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5, 2 * PRETTY_BORDER_WIDTH + 256, 2 * PRETTY_BORDER_WIDTH + 192, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
+	//yuck
+	//SetStretchBltMode(hdc, HALFTONE);
+	//SetBrushOrgEx(hdc, 0, 0, NULL);
+
+	if (scale0 == 2.0f)
+	{
+		BITMAPINFO bmi = spec_screen_bmi;
+		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 2;
+		bmi.bmiHeader.biHeight = -SCREEN_HEIGHT * 2;
+		hq2x_32(output_screen, os2, SCANLINE_WIDTH, SCREEN_HEIGHT);
+		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), 2*(BORDER_WIDTH - PRETTY_BORDER_WIDTH), 2*(BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5), 2*(2 * PRETTY_BORDER_WIDTH + 256), 2*(2 * PRETTY_BORDER_WIDTH + 192), os2, &bmi, DIB_RGB_COLORS, SRCCOPY);
+	}
+	else if (scale0 == 3.0f)
+	{
+		BITMAPINFO bmi = spec_screen_bmi;
+		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 3;
+		bmi.bmiHeader.biHeight = -SCREEN_HEIGHT * 3;
+		hq3x_32(output_screen, os3, SCANLINE_WIDTH, SCREEN_HEIGHT);
+		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), 3*( BORDER_WIDTH - PRETTY_BORDER_WIDTH), 3*(BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5), 3*(2 * PRETTY_BORDER_WIDTH + 256), 3*(2 * PRETTY_BORDER_WIDTH + 192), os3, &bmi, DIB_RGB_COLORS, SRCCOPY);
+	}
+	else if (scale0 == 4.0f)
+	{
+		BITMAPINFO bmi = spec_screen_bmi;
+		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 4;
+		bmi.bmiHeader.biHeight = -SCREEN_HEIGHT * 4;
+		hq4x_32(output_screen, os4, SCANLINE_WIDTH, SCREEN_HEIGHT);
+		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), 4*(BORDER_WIDTH - PRETTY_BORDER_WIDTH), 4*(BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5), 4*(2 * PRETTY_BORDER_WIDTH + 256), 4*(2 * PRETTY_BORDER_WIDTH + 192), os4, &bmi, DIB_RGB_COLORS, SRCCOPY);
+	}
+	else
+	{
+		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), BORDER_WIDTH - PRETTY_BORDER_WIDTH, BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5, 2 * PRETTY_BORDER_WIDTH + 256, 2 * PRETTY_BORDER_WIDTH + 192, output_screen, &spec_screen_bmi, DIB_RGB_COLORS, SRCCOPY);
+	}
 }
 
 //----------------------------------------------------------------------------------------------------------
