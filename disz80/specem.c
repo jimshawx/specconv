@@ -848,9 +848,11 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 					SendDlgItemMessage(hwndDlg, IDC_DATABASENAME, WM_GETTEXT, MAX_DB_NAME_LEN, (LPARAM)dbname);
 					if (create_db(dbname) != -1)
 					{
+						set_wait_cursor();
 						gen_rom_labels();
 						set_database_caption(dbname);
 						disview_database_changed();
+						unset_wait_cursor();
 					}
 					else
 					{
@@ -2139,11 +2141,20 @@ static void console_out_bulk(char *txt)
 	SendMessage(hwndDlg, EM_REPLACESEL, 0, (LPARAM)txt);
 }
 
-static void console_out(char *txt)
+static void console_out(char *fmt, ...)
 {
+	char *txt = malloc(max(strlen(fmt)+1, 1000));
+
+	va_list v;
+	va_start(v, fmt);
+	vsprintf_s(txt, 1000, fmt, v);
+	va_end(v);
+
 	console_out_start();
 	console_out_bulk(txt);
 	console_out_end();
+
+	free(txt);
 }
 //---------------------------------------------------------------------------------------
 
@@ -2155,6 +2166,7 @@ static void con_define_byte(PARMS *p)
 	address = (unsigned short)number(p->tokens[1]);
 	if (p->n_tokens > 2)
 		size = number(p->tokens[2]);
+	console_out("defb %04Xh,%04Xh\n", address, size);
 	make_data(SR_MANUAL, address, size);
 }
 
@@ -2166,6 +2178,7 @@ static void con_define_word(PARMS *p)
 	address = (unsigned short)number(p->tokens[1]);
 	if (p->n_tokens > 2)
 	size = number(p->tokens[2]);
+	console_out("defw %04Xh,%04Xh\n", address, size);
 	make_dataw(SR_MANUAL, address, size);
 }
 
@@ -2178,10 +2191,12 @@ static void con_define_code(PARMS *p)
 	if (p->n_tokens > 2)
 	{
 		size = number(p->tokens[2]);
+		console_out("defc %04Xh,%04Xh\n", address, size);
 		make_code_with_size(SR_MANUAL, address, size);
 	}
 	else
 	{
+		console_out("defc %04Xh,%04Xh\n", address);
 		make_code(SR_MANUAL, address);
 	}
 }
@@ -2191,25 +2206,32 @@ static void con_label(PARMS *p)
 	if (p->n_tokens < 3) return;
 	unsigned short address;
 	address = (unsigned short)number(p->tokens[1]);
+	console_out("label %04Xh,%s\n", address, p->tokens[2]);
 	make_label(p->tokens[2], SR_MANUAL, address, LT_SUB);
 }
 
-static void con_run(PARMS *p) { p; go(); }
-static void con_out(PARMS *p) { p; stepout(); }
-static void con_step(PARMS *p) { p; stepover(); }
-static void con_stepin(PARMS *p) { p; stepinto(); }
-static void con_stop(PARMS *p) { p; stop(); }
-static void con_close(PARMS *p) { p; SendMessage(console_dialog, WM_CLOSE, 0,0); }
+static void con_run(PARMS *p) { p; console_out("run\n");  go(); }
+static void con_out(PARMS *p) { p; console_out("out\n"); stepout(); }
+static void con_step(PARMS *p) { p; console_out("over\n"); stepover(); }
+static void con_stepin(PARMS *p) { p; console_out("into\n"); stepinto(); }
+static void con_stop(PARMS *p) { p; console_out("break\n"); stop(); }
+static void con_close(PARMS *p) { p; console_out("quit\n"); SendMessage(console_dialog, WM_CLOSE, 0,0); }
 static void con_breakpoint(PARMS *p)
 {
 	if (p->n_tokens < 2) return;
-	set_breakpoint((unsigned short)number(p->tokens[2]));
+	unsigned int address = number(p->tokens[1]);
+	console_out("bpt %04Xh\n", address);
+	set_breakpoint((unsigned short)address);
 }
-static void con_assemble(PARMS *p) { p;  console_state.mode = ASSEMBLY; }
+static void con_assemble(PARMS *p) { p; console_out("asm mode\n"); console_state.mode = ASSEMBLY; }
 static void con_disassemble(PARMS *p)
 {
-	if (p->n_tokens >= 2) console_state.pc = (unsigned short)number(p->tokens[1]);
-	
+	if (p->n_tokens >= 2)
+	{
+		unsigned int pc = number(p->tokens[1]);
+		console_out("dis %04Xh\n", pc);
+		console_state.pc = (unsigned short)pc;
+	}
 	console_out_start();
 	for (int x = 0; x < 20; x++)
 	{
@@ -2232,17 +2254,17 @@ static void con_disassemble(PARMS *p)
 static void con_peek(PARMS *p)
 {
 	if (p->n_tokens < 2) return;
-	char txt[5];
-	sprintf_s(txt, 5, "%02Xh", peek_fast((unsigned short)number(p->tokens[1])));
-	console_out(txt);
+	unsigned int address = number(p->tokens[1]);
+	console_out("peek %04Xh\n", address);
+	console_out("%02Xh", peek_fast((unsigned short)address));
 }
 
 static void con_peekw(PARMS *p)
 {
 	if (p->n_tokens < 2) return;
-	char txt[7];
-	sprintf_s(txt, 7, "%04Xh", peek_fastw((unsigned short)number(p->tokens[1])));
-	console_out(txt);
+	unsigned int address = number(p->tokens[1]);
+	console_out("peekw %04Xh\n", address);
+	console_out("%04Xh", peek_fastw((unsigned short)address));
 }
 
 static void con_poke(PARMS *p)
@@ -2250,6 +2272,7 @@ static void con_poke(PARMS *p)
 	if (p->n_tokens < 3) return;
 	unsigned short address = (unsigned short)number(p->tokens[1]);
 	unsigned char value = (unsigned char)number(p->tokens[2]);
+	console_out("poke %04Xh,%02Xh\n", address, value);
 	poke_fast(address, value);
 }
 
@@ -2258,6 +2281,7 @@ static void con_pokew(PARMS *p)
 	if (p->n_tokens < 3) return;
 	unsigned short address = (unsigned short)number(p->tokens[1]);
 	unsigned short value = (unsigned short)number(p->tokens[2]);
+	console_out("pokew %04Xh,%04Xh\n", address, value);
 	poke_fastw(address, value);
 }
 
@@ -2290,9 +2314,16 @@ static void con_memory(PARMS *p)
 	console_out(memory);
 }
 
+static void con_reset(PARMS *p)
+{
+	p;
+	reset_machine();
+}
+
 typedef struct
 {
 	char *cmd;
+	char *longcmd;
 	void (*fn)(PARMS *p);
 	char *usage;
 } CONSOLE_CMD;
@@ -2301,26 +2332,26 @@ static void con_help(PARMS *);
 
 static CONSOLE_CMD commands[] =
 {
-	{"db", con_define_byte, "define byte: db address [size]"},
-	{"dw", con_define_word, "define word: dw address [size]"},
-	{"c", con_define_code, "define code: c address [size]"},
-	{"l", con_label, "define a label: l address name"},
-	{"r", con_run, "go"},
-	{"o", con_out, "step out"},
-	{"n", con_step, "step over"},
-	{"s", con_stepin, "step into"},
-	{"q", con_close, "close console"},
-	{"x", con_stop, "break"},
-	{"m", con_memory, "dump memory: m address"},
-	{"b", con_breakpoint, "define breakpoint: b address"},
-	{"a", con_assemble, "enter assembly mode: a address"},
-	{"d", con_disassemble, "disassembly: d [address]"},
-	{"pw", con_pokew, "poke word: pw address,value"},
-	{"p", con_poke, "poke byte: p address,value"},
-	{"kw", con_peekw, "peek word: kw address"},
-	{"k", con_peek, "peek byte: k address"},
-	{"help", con_help, "help,?"},
-	{"?", con_help, "help,?"},
+	{"db", "defb", con_define_byte, "define byte: db address [,size]"},
+	{"dw", "defw", con_define_word, "define word: dw address [,size]"},
+	{"c", "defc", con_define_code, "define code: c address [,size]"},
+	{"l", "label", con_label, "define a label: l address,name"},
+	{"r", "run", con_run, "go"},
+	{"o", "out", con_out, "step out"},
+	{"n", "over", con_step, "step over"},
+	{"s", "into", con_stepin, "step into"},
+	{"q", "quit", con_close, "close console"},
+	{"x", "break", con_stop, "break"},
+	{"m", "mem", con_memory, "dump memory: m address"},
+	{"b", "bpt", con_breakpoint, "define breakpoint: b address"},
+	{"a", "asm", con_assemble, "enter assembly mode: a address"},
+	{"d", "dasm", con_disassemble, "disassembly: d [address]"},
+	{"pw", "pokew", con_pokew, "poke word: pw address,value"},
+	{"p", "poke", con_poke, "poke byte: p address,value"},
+	{"kw", "peekw", con_peekw, "peek word: kw address"},
+	{"k", "poke", con_peek, "peek byte: k address"},
+	{"rx", "reset", con_reset, "reset machine: rx"},
+	{"?", "help", con_help, "help"},
 	{NULL, NULL}
 };
 
@@ -2365,7 +2396,7 @@ static void add_history(char *cmd)
 {
 	if (cmd != NULL)
 	{
-		for (int i = 0; i < strlen(cmd); i++)
+		for (unsigned int i = 0; i < strlen(cmd); i++)
 			elog("%02X ", cmd[i]);
 		elog("\n");
 		int s = (int)strlen(cmd) - 1;
@@ -2426,7 +2457,6 @@ static char *history_down()
 	return NULL;
 }
 
-
 //---------------------------------------------------------------------------------------
 //
 //---------------------------------------------------------------------------------------
@@ -2434,19 +2464,19 @@ static void exec_console_command(char *cmdx)
 {
 	PARMS p;
 
-	//elog("[CONSOLE] exec: %s\n", cmdx);
 	strcpy_s(p.cmd, 1000, cmdx);
 	
 	add_history(cmdx);
 
-	const char *sep = "\t\r\n ";
+	const char *sep = ",\t\r\n ";
 	char *context = NULL;
-	char *token = strtok_s(p.cmd, sep, &context);
+	char *token = smart_strtok_s(p.cmd, sep, &context);
 	p.n_tokens = 0;
 	while (token)
 	{
+		sep = ",\t\r\n";
 		p.tokens[p.n_tokens++] = token;
-		token = strtok_s(NULL, sep, &context);
+		token = smart_strtok_s(NULL, sep, &context);
 	}
 	p.tokens[p.n_tokens] = NULL;
 
@@ -2456,7 +2486,7 @@ static void exec_console_command(char *cmdx)
 		CONSOLE_CMD *command = commands;
 		while (command->cmd != NULL)
 		{
-			if (_stricmp(command->cmd, p.tokens[0]) == 0)
+			if (_stricmp(command->cmd, p.tokens[0]) == 0 || _stricmp(command->longcmd, p.tokens[0]) == 0)
 			{
 				command->fn(&p);
 				update_display();
@@ -2468,16 +2498,10 @@ static void exec_console_command(char *cmdx)
 		if (!found)
 		{
 			int value;
-			if (expr_eval(p.tokens[0], 0, &value, get_db_labels()))
-			{
-				char tmp[100];
-				sprintf_s(tmp, 100, "%d %04X\r\n", value, value);
-				console_out(tmp);
-			}
+			if (expr_eval(cmdx, 0, &value, get_db_labels()))
+				console_out("%d %04X\r\n", value, value);
 			else
-			{
 				console_out("unknown command\r\n");
-			}
 		}
 	}
 }
@@ -2526,7 +2550,7 @@ LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wPara
 						CHARRANGE cr;
 						SendMessage(hwndDlg, EM_EXGETSEL, 0, (LPARAM)&cr);
 						int lineidx = (int)SendMessage(hwndDlg, EM_LINEINDEX, (WPARAM)-1, 0);
-						if (cr.cpMax - lineidx <= strlen(CONSOLE_PROMPT)) return 0;
+						if (cr.cpMax - lineidx <= (int)strlen(CONSOLE_PROMPT)) return 0;
 					}
 					break;
 

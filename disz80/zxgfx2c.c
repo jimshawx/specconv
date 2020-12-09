@@ -75,11 +75,13 @@ static const BITMAPINFO spec_screen_bmi=
 //----------------------------------------------------------------------------------------------------------
 //
 //----------------------------------------------------------------------------------------------------------
+int enable_hqx = 0;
 static uint32_t *os2;
 static uint32_t *os3;
 static uint32_t *os4;
 void gfx_init(void)
 {
+
 	hqxInit();
 	os2 = malloc(SCANLINE_WIDTH * SCREEN_HEIGHT * 2 * 2 * sizeof(unsigned int));
 	os3 = malloc(SCANLINE_WIDTH * SCREEN_HEIGHT * 3 * 3 * sizeof(unsigned int));
@@ -401,7 +403,7 @@ void paint_screen(HDC hdc)
 	//SetStretchBltMode(hdc, HALFTONE);
 	//SetBrushOrgEx(hdc, 0, 0, NULL);
 
-	if (scale0 == 2.0f)
+	if (scale0 == 2.0f && enable_hqx)
 	{
 		BITMAPINFO bmi = spec_screen_bmi;
 		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 2;
@@ -409,7 +411,7 @@ void paint_screen(HDC hdc)
 		hq2x_32(output_screen, os2, SCANLINE_WIDTH, SCREEN_HEIGHT);
 		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), 2*(BORDER_WIDTH - PRETTY_BORDER_WIDTH), 2*(BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5), 2*(2 * PRETTY_BORDER_WIDTH + 256), 2*(2 * PRETTY_BORDER_WIDTH + 192), os2, &bmi, DIB_RGB_COLORS, SRCCOPY);
 	}
-	else if (scale0 == 3.0f)
+	else if (scale0 == 3.0f && enable_hqx)
 	{
 		BITMAPINFO bmi = spec_screen_bmi;
 		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 3;
@@ -417,7 +419,7 @@ void paint_screen(HDC hdc)
 		hq3x_32(output_screen, os3, SCANLINE_WIDTH, SCREEN_HEIGHT);
 		StretchDIBits(hdc, 0, 0, (int)((PRETTY_BORDER_WIDTH * 2 + 256) * scale0), (int)((PRETTY_BORDER_WIDTH * 2 + 192) * scale0), 3*( BORDER_WIDTH - PRETTY_BORDER_WIDTH), 3*(BORDER_WIDTH - PRETTY_BORDER_WIDTH + 5), 3*(2 * PRETTY_BORDER_WIDTH + 256), 3*(2 * PRETTY_BORDER_WIDTH + 192), os3, &bmi, DIB_RGB_COLORS, SRCCOPY);
 	}
-	else if (scale0 == 4.0f)
+	else if (scale0 == 4.0f && enable_hqx)
 	{
 		BITMAPINFO bmi = spec_screen_bmi;
 		bmi.bmiHeader.biWidth = SCANLINE_WIDTH * 4;

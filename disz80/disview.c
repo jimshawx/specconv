@@ -998,25 +998,25 @@ void disassemble_advanced(void)
 		}
 
 		//xrefs
-		static char xrefs[1000];
+		static char xrefs[10000];
 		char *x = xrefs;
 		if (cxrefs[(unsigned short)pc])
 		{
-			x += sprintf_s(x, 1000, "CODE XREF: ");
+			x += sprintf_s(x, 10000, "CODE XREF: ");
 			XREF *cxref = cxrefs[pc];
 			do
 			{
-				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0, 0));
+				x += sprintf_s(x, xrefs - x + 10000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0, 0));
 				cxref = cxref->next;
 			} while (cxref);
 		}
 		if (dxrefs[(unsigned short)pc])
 		{
-			x += sprintf_s(x, 1000, "DATA XREF: ");
+			x += sprintf_s(x, 10000, "DATA XREF: ");
 			XREF *dxref = dxrefs[pc];
 			do
 			{
-				x += sprintf_s(x, xrefs - x + 1000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0, 0));
+				x += sprintf_s(x, xrefs - x + 10000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0, 0));
 				dxref = dxref->next;
 			} while (dxref);
 		}

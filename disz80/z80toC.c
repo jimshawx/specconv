@@ -133,7 +133,7 @@ char *Csafe(char *name)
 
 	if (isdigit((unsigned char)csafe[0])) csafe[0] = '_';
 
-	for (int i = 0; i < strlen(csafe); i++)
+	for (unsigned int i = 0; i < strlen(csafe); i++)
 	{
 		if (ispunct((unsigned char)csafe[i])) csafe[i] = '_';
 	}
@@ -574,7 +574,7 @@ void GetC(DB_RES *labelres, DB_RES *typeres)
 			if (row.jumpto > max_jump)
 			{
 				max_jump = row.jumpto;
-				elog("%04X jumps to %04X\n", row.address, max_jump);
+				//elog("%04X jumps to %04X\n", row.address, max_jump);
 			}
 		}
 
