@@ -2503,6 +2503,7 @@ static void exec_console_command(char *cmdx)
 			else
 				console_out("unknown command\r\n");
 		}
+		SetFocus(console_dialog);
 	}
 }
 
@@ -2516,7 +2517,6 @@ static WNDPROC old_console_richedit_proc;
 LRESULT CALLBACK ConsoleRichEditDialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	LRESULT result;
-
 
 	switch (uMsg)
 	{
