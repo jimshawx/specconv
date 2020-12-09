@@ -1019,9 +1019,12 @@ LOADER *loaders[] =
 
 int n_failed_patches = 0;
 unsigned short failed_patches[100];
-
+int loaders_enabled = 0;
 void detect_loader(unsigned short pc)
 {
+	if (!loaders_enabled)
+		return;
+
 	for (int i = 0; i < n_failed_patches; i++)
 		if (failed_patches[i] == pc)
 			return;

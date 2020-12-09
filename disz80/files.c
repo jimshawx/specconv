@@ -1869,6 +1869,7 @@ START_REGS *load_snapshot_file(char *file)
 //---------------------------------------------------------------------------------------
 void load_tape_file(char *file)
 {
+	free_tape();
 	loadopts(file, 0, FALSE);
 }
 

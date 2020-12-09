@@ -113,6 +113,7 @@ void disview_database_changed(void)
 		db_loaded = 0;
 	}
 
+	set_database_caption(get_db_name());
 	reset_coverage();
 	disview_get_labels();
 	disassemble_advanced();
@@ -1000,6 +1001,7 @@ void disassemble_advanced(void)
 		//xrefs
 		static char xrefs[10000];
 		char *x = xrefs;
+		int cnt = 0;
 		if (cxrefs[(unsigned short)pc])
 		{
 			x += sprintf_s(x, 10000, "CODE XREF: ");
@@ -1008,7 +1010,8 @@ void disassemble_advanced(void)
 			{
 				x += sprintf_s(x, xrefs - x + 10000, "%04Xh,%s ", cxref->from, pc_to_label(cxref->from, 0, 0, 0));
 				cxref = cxref->next;
-			} while (cxref);
+				cnt++;
+			} while (cxref && cnt < 20);
 		}
 		if (dxrefs[(unsigned short)pc])
 		{
@@ -1018,7 +1021,8 @@ void disassemble_advanced(void)
 			{
 				x += sprintf_s(x, xrefs - x + 10000, "%04Xh,%c,%s ", dxref->from, (dxref->rw==XREF_RD)?'r':'w', pc_to_label(dxref->from, 0, 0, 0));
 				dxref = dxref->next;
-			} while (dxref);
+				cnt++;
+			} while (dxref && cnt < 20);
 		}
 		if (x != xrefs)
 			row.xrefs = xrefs;

@@ -690,7 +690,7 @@ char *get_vars(void)
 				var = decode_array_of_char(&t, var); break;
 			default:
 				elog("don't know VARS format %02x\n", c & 0xE0);
-				assert(0);
+				//assert(0);
 				var++;
 		}
 	}
