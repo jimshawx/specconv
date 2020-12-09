@@ -2633,7 +2633,7 @@ static char *pad(const char *m)
 	}
 
 	//make uppercase
-	for (int i = 0; i < strlen(mnem); i++)
+	for (unsigned int i = 0; i < strlen(mnem); i++)
 		mnem[i] = (char)toupper(mnem[i]);
 
 	return mnem;

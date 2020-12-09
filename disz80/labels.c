@@ -1996,7 +1996,7 @@ void make_dataw(ZX_SOURCE source, unsigned short address, unsigned int size)
 {
 	make_type(DEFW, source, address, size&(~1UL));
 	if (size & 1UL)
-		make_type(DEFB, source, address + (size & (~1UL)), 1);
+		make_type(DEFB, source, (unsigned short)(address + (size & (~1UL))), 1);
 }
 
 void make_datac(ZX_SOURCE source, unsigned short address, unsigned int size)

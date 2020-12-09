@@ -4035,11 +4035,12 @@ int WINAPI WinMain(
 	AY_init();
 	init_tape();
 	init_machine(SPEC_48K);
-	disassemble_advanced();
 
 	zxgfx_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_GFXDIALOG, dis_window, (DLGPROC)GfxDialogProc);
 	ShowWindow(zxgfx_dialog, SW_SHOWNORMAL);
 	ShowWindow(zxgfx_dialog, SW_HIDE);
+
+	disassemble_advanced();
 
 	pokes_dialog = CreateDialog(hInstance, (LPCTSTR)IDD_POKES, dis_window, (DLGPROC)PokesDialogProc);
 	ShowWindow(pokes_dialog, SW_SHOWNORMAL);
