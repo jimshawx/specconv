@@ -3630,21 +3630,21 @@ void update_stats_view(void)
 			out += sprintf_s(out, mem_text - out + 50000, "%-*.*s %8d | ", 13, 13, mnemtab[x][y], code_stats[x][y]);
 
 			// % - IX or IY
-			// * - immediate byte
-			// @ - immediate byte offset
-			// # - immediate word (load)
-			// ! - immediate word (load relative)
-			// & - immediate word (call/jump)
-			// ^ - immediate byte offset from IX/IY
+			// \1 - immediate byte
+			// \2 - immediate byte offset
+			// \3 - immediate word (load)
+			// \4 - immediate word (load relative)
+			// \5 - immediate word (call/jump)
+			// \6 - immediate byte offset from IX/IY
 
-			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';
-			if (p = strstr(last, "%")) *p = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
-			if (p = strstr(last, "*")) *p = 'N';
-			if (p = strstr(last, "@")) *p = 'N';
-			if (p = strstr(last, "#")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, "!")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, "&")) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
-			if (p = strstr(last, "^")) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
+			if (p = strchr(last, '%')) *p = ((x - 3) & 1) ? 'y' : 'x';
+			if (p = strchr(last, '%')) *p = ((x - 3) & 1) ? 'y' : 'x';//can be in twice
+			if (p = strchr(last, '\1')) *p = 'N';
+			if (p = strchr(last, '\2')) *p = 'N';
+			if (p = strchr(last, '\3')) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strchr(last, '\4')) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strchr(last, '\5')) { memmove(p + 1, p, 10); *p = 'N', *(p + 1) = 'N'; }
+			if (p = strchr(last, '\6')) { memmove(p + 1, p, 10); *p = '+', *(p + 1) = 'd'; }
 		}
 		out -= 3;
 		out += sprintf_s(out, mem_text - out + 50000, "\x0d\x0a");
