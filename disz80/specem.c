@@ -851,6 +851,7 @@ LRESULT CALLBACK DatabaseCreateDialogProc(
 						set_wait_cursor();
 						gen_rom_labels();
 						set_database_caption(dbname);
+						save_mru(MRU_DB, dbname);
 						disview_database_changed();
 						unset_wait_cursor();
 					}
