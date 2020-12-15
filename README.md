@@ -1,12 +1,20 @@
-# Chomp!
+# SpecConv
 
-## A ZX Spectrum Emulator with built-in code and graphics reverse engineering tools, with the aim of exporting the results to assembler or C. By Jim.
+## A ZX Spectrum Emulator with built-in code and graphics reverse engineering tools, with the aim of exporting the results to assembler and C. By Jim.
 
 Binaries built from the following sources are included in this project:  
-cJSON https://github.com/DaveGamble/cJSON \n\t\xA9 Copyright 2009-2017 Dave Gamble and cJSON contributors. MIT License.  
-SQLite https://www.sqlite.org Public Domain.  
-Kubazip https://github.com/kuba--/zip Public Domain.  
-Graphviz https://graphviz.org/ Common Public License V1.0.  
+
+cJSON https://github.com/DaveGamble/cJSON  
+Copyright 2009-2017 Dave Gamble and cJSON contributors. MIT License.
+
+SQLite https://www.sqlite.org  
+Public Domain.
+
+Kubazip https://github.com/kuba--/zip  
+Public Domain.  
+
+Graphviz https://graphviz.org/  
+Common Public License V1.0.
 
 Many, many thanks to the people who have contributed to these projects.
 
