@@ -2562,22 +2562,23 @@ static char xy = 'x';
 static char *pad(const char *m)
 {
 // % - IX or IY
-// * - immediate byte
-// @ - immediate byte offset
-// # - immediate word (load)
-// & - immediate word (call/jump)
-// ^ - immediate byte offset from IX/IY
+// \1 - immediate byte
+// \2 - immediate byte offset
+// \3 - immediate word (load)
+// \4 - immediate word (load relative)
+// \5 - immediate word (call/jump)
+// \6 - immediate byte offset from IX/IY
 	static char mnem[100];
 	mnem[0] = '\t';
 	strcpy_s(mnem+1, 99, m);
 	
 	char *pc = strchr(mnem, '%');
-	char *star = strchr(mnem, '*');
-	char *at = strchr(mnem, '@');
-	char *hash = strchr(mnem, '#');
-	char *and = strchr(mnem, '&');
-	char *caret = strchr(mnem, '^');
-	char *pling = strchr(mnem, '!');
+	char *star = strchr(mnem, '\1');
+	char *at = strchr(mnem, '\2');
+	char *hash = strchr(mnem, '\3');
+	char *and = strchr(mnem, '\5');
+	char *caret = strchr(mnem, '\6');
+	char *pling = strchr(mnem, '\4');
 
 	if (pc)
 		*pc = xy;
