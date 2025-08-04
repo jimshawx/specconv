@@ -324,6 +324,7 @@ static HWND setup_window(SIZE *size, HFONT *font)
 
 		HFONT of = SelectObject(edc, *font);
 
+		char* test1 = "01234567801234567801234678012345678901234";
 		char *test = "01234567801234567801234678012345678901234\r\n0\r\n";
 
 		RECT rect = { 0 };
@@ -331,6 +332,12 @@ static HWND setup_window(SIZE *size, HFONT *font)
 		elog("DT (%d,%d)-(%d,%d)\n", rect.left, rect.top, rect.right, rect.bottom);
 		size->cx = rect.right;
 		size->cy = rect.bottom / 2;
+		elog("%d %d\n", size->cx, size->cy);
+
+		int bottom = rect.bottom;
+		DrawText(edc, test1, -1, &rect, DT_CALCRECT | DT_EDITCONTROL);
+		size->cy = bottom - rect.bottom;
+		elog("%d %d\n", size->cx, size->cy);
 
 		SelectObject(edc, of);
 		ReleaseDC(NULL, edc);

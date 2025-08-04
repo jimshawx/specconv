@@ -6,9 +6,7 @@
 /disz80/parity.txt
 **/Debug
 **/Release
-/resources/VBSPEC-MIN
-/resources/VBSPEC-src
-/resources/vbSpec.C#
-/resources/vbSpec.NET
+/resources/*
+!/resources/roms
 /disz80/databases
 /zxgfx2c/x64/Debug
